@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Services\NotificationDispatchService;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerIdentity;
 use Ecommerce\KafkaConsume\Concerns\ManualCommitKafkaConsume;
 use Ecommerce\KafkaConsume\ReliableKafkaMessageRunner;
-use App\Services\NotificationDispatchService;
 use Illuminate\Console\Command;
 use JsonException;
 use longlang\phpkafka\Consumer\ConsumeMessage;

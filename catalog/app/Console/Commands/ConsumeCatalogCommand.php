@@ -13,7 +13,6 @@ use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Illuminate\Console\Command;
 use longlang\phpkafka\Consumer\ConsumeMessage;
 use longlang\phpkafka\Consumer\ConsumerConfig;
-use Throwable;
 
 class ConsumeCatalogCommand extends Command
 {

@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Concerns\ResolvesGatewayUser;
 use App\Http\Requests\ListNotificationsRequest;
-use Illuminate\Http\Request;
 use App\Models\NotificationLog;
 use App\Services\NotificationDispatchService;
 use App\Services\NotificationHistoryService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use InvalidArgumentException;
 use RuntimeException;
 

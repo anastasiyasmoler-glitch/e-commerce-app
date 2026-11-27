@@ -2,10 +2,12 @@
 
 namespace Tests\Unit;
 
+use App\Contracts\PaymentGatewayInterface;
 use App\Dto\PaymentWebhookNotification;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentWebhookOutcome;
+use App\Infrastructure\Payments\FakePaymentGateway;
 use App\Models\Order;
 use App\Models\OutboxMessage;
 use App\Models\Payment;
@@ -89,8 +91,8 @@ class OrderPaymentServiceTest extends TestCase
         $order = $this->seedPaymentPendingOrder('pi_test_cancel_1');
         $order->update(['status' => OrderStatus::Cancelled->value]);
 
-        $gateway = new \App\Infrastructure\Payments\FakePaymentGateway;
-        $this->app->instance(\App\Contracts\PaymentGatewayInterface::class, $gateway);
+        $gateway = new FakePaymentGateway;
+        $this->app->instance(PaymentGatewayInterface::class, $gateway);
 
         $this->app->make(OrderPaymentService::class)->handleWebhookNotification(
             new PaymentWebhookNotification(
@@ -115,9 +117,9 @@ class OrderPaymentServiceTest extends TestCase
             'currency' => 'USD',
         ]);
 
-        $gateway = new \App\Infrastructure\Payments\FakePaymentGateway;
+        $gateway = new FakePaymentGateway;
         $gateway->throwOnStart = true;
-        $this->app->instance(\App\Contracts\PaymentGatewayInterface::class, $gateway);
+        $this->app->instance(PaymentGatewayInterface::class, $gateway);
 
         $order->update(['status' => OrderStatus::PaymentPending->value]);
         Payment::query()->create([
@@ -171,8 +173,8 @@ class OrderPaymentServiceTest extends TestCase
     public function test_payment_succeeded_with_currency_mismatch_triggers_refund(): void
     {
         $order = $this->seedPaymentPendingOrder('pi_test_bad_currency');
-        $gateway = new \App\Infrastructure\Payments\FakePaymentGateway;
-        $this->app->instance(\App\Contracts\PaymentGatewayInterface::class, $gateway);
+        $gateway = new FakePaymentGateway;
+        $this->app->instance(PaymentGatewayInterface::class, $gateway);
 
         $this->app->make(OrderPaymentService::class)->handleWebhookNotification(
             new PaymentWebhookNotification(
@@ -192,8 +194,8 @@ class OrderPaymentServiceTest extends TestCase
     public function test_payment_succeeded_with_amount_mismatch_triggers_refund(): void
     {
         $order = $this->seedPaymentPendingOrder('pi_test_mismatch');
-        $gateway = new \App\Infrastructure\Payments\FakePaymentGateway;
-        $this->app->instance(\App\Contracts\PaymentGatewayInterface::class, $gateway);
+        $gateway = new FakePaymentGateway;
+        $this->app->instance(PaymentGatewayInterface::class, $gateway);
 
         $this->app->make(OrderPaymentService::class)->handleWebhookNotification(
             new PaymentWebhookNotification(

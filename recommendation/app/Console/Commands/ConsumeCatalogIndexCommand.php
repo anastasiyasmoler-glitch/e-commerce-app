@@ -2,17 +2,16 @@
 
 namespace App\Console\Commands;
 
+use App\Services\CatalogIndexIngestService;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerIdentity;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerSession;
 use Ecommerce\KafkaConsume\Concerns\DecodesKafkaMessagePayload;
 use Ecommerce\KafkaConsume\Concerns\HandlesPoisonKafkaMessages;
 use Ecommerce\KafkaConsume\Concerns\ManualCommitKafkaConsume;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
-use App\Services\CatalogIndexIngestService;
 use Illuminate\Console\Command;
 use longlang\phpkafka\Consumer\ConsumeMessage;
 use longlang\phpkafka\Consumer\ConsumerConfig;
-use Throwable;
 
 class ConsumeCatalogIndexCommand extends Command
 {

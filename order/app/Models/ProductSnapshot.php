@@ -14,6 +14,7 @@ class ProductSnapshot extends Model
             'is_published' => 'boolean',
         ];
     }
+
     protected $primaryKey = 'product_id';
 
     public $incrementing = false;

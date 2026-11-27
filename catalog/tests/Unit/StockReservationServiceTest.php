@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Models\Store;
+use App\Repositories\Contracts\StockRepositoryInterface;
 use App\Services\StockReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -183,9 +184,9 @@ class StockReservationServiceTest extends TestCase
         $kafka = new ArrayKafkaPublisher;
         $this->app->instance(KafkaPublisherInterface::class, $kafka);
 
-        $mockStocks = $this->createMock(\App\Repositories\Contracts\StockRepositoryInterface::class);
+        $mockStocks = $this->createMock(StockRepositoryInterface::class);
         $mockStocks->method('lockForUpdate')->willThrowException(new \PDOException('connection lost'));
-        $this->app->instance(\App\Repositories\Contracts\StockRepositoryInterface::class, $mockStocks);
+        $this->app->instance(StockRepositoryInterface::class, $mockStocks);
 
         $store = Store::query()->create(['name' => 'S', 'slug' => 's-infra']);
         $category = Category::query()->create([

@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Contracts\KafkaPublisherInterface;
+use App\Models\Product;
 use App\Models\Stock;
 use App\Services\CatalogReadService;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,10 @@ class StockObserver
     public function saved(Stock $stock): void
     {
         $stock->loadMissing('product');
-        $version = $stock->product?->updated_at?->getTimestamp() ?? time();
+        $product = $stock->product;
+        $version = $product instanceof Product && $product->updated_at !== null
+            ? $product->updated_at->getTimestamp()
+            : time();
 
         DB::afterCommit(function () use ($stock, $version): void {
             $this->cache->invalidateProduct($stock->store_id, $stock->product_id);

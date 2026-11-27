@@ -4,9 +4,9 @@ namespace App\Providers;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Kafka\LonglangKafkaPublisher;
-use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
 use App\Repositories\MongoNotificationLogRepository;
+use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider

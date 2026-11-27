@@ -18,10 +18,6 @@ class ProductObserver
 
     public function saving(Product $product): void
     {
-        if ($product->category_id === null) {
-            return;
-        }
-
         $category = Category::query()->find($product->category_id);
 
         if ($category === null) {

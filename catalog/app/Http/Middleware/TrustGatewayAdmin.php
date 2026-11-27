@@ -3,8 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
-use Ecommerce\GatewayTrust\GatewayIdentityHmac;
 use Closure;
+use Ecommerce\GatewayTrust\GatewayIdentityHmac;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;

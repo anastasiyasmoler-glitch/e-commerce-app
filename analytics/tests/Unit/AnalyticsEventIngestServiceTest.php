@@ -103,7 +103,7 @@ class AnalyticsEventIngestServiceTest extends TestCase
         ]);
     }
 
-  /**
+    /**
      * @param  array<string, int|string>  $row
      */
     private function clickHouseStatement(array $row): Statement

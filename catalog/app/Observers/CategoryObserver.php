@@ -20,7 +20,7 @@ class CategoryObserver
             return;
         }
 
-        if ($category->id !== null && $category->parent_id === $category->id) {
+        if ($category->exists && $category->parent_id === $category->id) {
             throw ValidationException::withMessages([
                 'parent_id' => 'A category cannot be its own parent.',
             ]);

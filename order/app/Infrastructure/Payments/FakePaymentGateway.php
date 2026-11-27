@@ -32,8 +32,7 @@ class FakePaymentGateway implements PaymentGatewayInterface
         string $currency,
         array $metadata,
         ?string $idempotencyKey = null,
-    ): PaymentCheckoutResult
-    {
+    ): PaymentCheckoutResult {
         if ($this->throwOnStart) {
             throw new \RuntimeException('payment_provider_unavailable');
         }

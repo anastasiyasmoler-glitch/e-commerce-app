@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\OrderStatus;
 use App\Models\Order;
 
 class ExpireStaleOrdersService

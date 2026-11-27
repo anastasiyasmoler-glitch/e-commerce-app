@@ -97,9 +97,7 @@ class OutboxPublisherServiceTest extends TestCase
     {
         return new class($array) extends LonglangKafkaPublisher
         {
-            public function __construct(private readonly ArrayKafkaPublisher $inner)
-            {
-            }
+            public function __construct(private readonly ArrayKafkaPublisher $inner) {}
 
             public function publish(string $topic, array $body, ?string $partitionKey = null): void
             {

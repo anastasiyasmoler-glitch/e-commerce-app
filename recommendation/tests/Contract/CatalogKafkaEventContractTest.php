@@ -3,11 +3,11 @@
 namespace Tests\Contract;
 
 use App\Jobs\EmbedProductJob;
-use Illuminate\Support\Facades\Queue;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
 use App\Services\CatalogIndexIngestService;
 use App\Services\ProductEmbeddingTextBuilder;
+use Illuminate\Support\Facades\Queue;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;

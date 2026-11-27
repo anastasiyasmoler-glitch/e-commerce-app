@@ -2,23 +2,22 @@
 
 namespace App\Console\Commands;
 
-use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerIdentity;
+use App\Services\AnalyticsEventIngestService;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerFetchSize;
+use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerIdentity;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerSession;
 use Ecommerce\KafkaConsume\Concerns\DecodesKafkaMessagePayload;
 use Ecommerce\KafkaConsume\Concerns\HandlesPoisonKafkaMessages;
 use Ecommerce\KafkaConsume\Concerns\ManualCommitKafkaConsume;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
-use App\Services\AnalyticsEventIngestService;
 use Illuminate\Console\Command;
 use longlang\phpkafka\Consumer\ConsumeMessage;
 use longlang\phpkafka\Consumer\ConsumerConfig;
-use Throwable;
 
 class ConsumeAnalyticsEventsCommand extends Command
 {
-    use AppliesKafkaConsumerIdentity;
     use AppliesKafkaConsumerFetchSize;
+    use AppliesKafkaConsumerIdentity;
     use AppliesKafkaConsumerSession;
     use DecodesKafkaMessagePayload;
     use HandlesPoisonKafkaMessages;

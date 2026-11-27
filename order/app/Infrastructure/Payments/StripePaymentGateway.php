@@ -27,8 +27,7 @@ class StripePaymentGateway implements PaymentGatewayInterface
         string $currency,
         array $metadata,
         ?string $idempotencyKey = null,
-    ): PaymentCheckoutResult
-    {
+    ): PaymentCheckoutResult {
         Stripe::setApiKey((string) config('services.stripe.secret'));
 
         $options = [];
