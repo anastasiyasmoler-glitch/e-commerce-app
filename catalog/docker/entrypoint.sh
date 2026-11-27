@@ -36,7 +36,11 @@ if [ "$1" = "php-fpm" ]; then
 
     run_as_www_data php artisan migrate --force --no-interaction
 
-    run_as_www_data php artisan catalog:seed-demo-if-empty --no-interaction
+    case "${APP_ENV:-local}" in
+        local|testing)
+            run_as_www_data php artisan catalog:seed-demo-if-empty --no-interaction
+            ;;
+    esac
 
     run_as_www_data php artisan filament:assets --ansi --no-interaction 2>/dev/null || true
 

@@ -4,7 +4,9 @@ Consumer group: `analytics-service-group`. Command: `php artisan kafka:consume-a
 
 ## Consumed topics
 
-Each message is stored in ClickHouse `events_raw` with topic name, JSON payload, and timestamp.
+Each message is stored in ClickHouse `events_raw` with `event_id`, topic, JSON payload, and `occurred_at` (from the producer envelope when present).
+
+Ingest is at-least-once. The consumer skips rows when the same `(topic, event_id)` is already present, and `ReplacingMergeTree` collapses accidental duplicates on merge.
 
 | Topic | Typical source |
 | --- | --- |
@@ -28,4 +30,4 @@ Materialized views aggregate `events_raw` into daily tables (`registrations_dail
 
 ## Message format
 
-UTF-8 JSON record values. Ingestion is at-least-once; consumers use Kafka consumer group offsets.
+UTF-8 JSON record values. Producers should include `event_id`, `occurred_at`, and `schema_version` (see shared `ecommerce-kafka-consume` envelope). `user.registered` PII is redacted before storage (email → `email_hash`).

@@ -6,6 +6,8 @@ Full-text search and faceted product discovery.
 
 Go HTTP service indexing catalog Kafka events into OpenSearch. Serves public search queries with optional Redis caching and publishes search analytics events.
 
+**Indexing:** drafts and `is_published: false` updates remove (or skip) product documents; the public API filters unpublished rows. **Consumer:** new groups start at `FirstOffset` (env-configurable); handler failures retry with backoff and commit only after success (see `internal/kafka/consumer.go`). **`search.performed`** is published asynchronously after the HTTP response (`RequireOne` acks). **Ops:** `/metrics` may require `METRICS_BEARER_TOKEN`; API rate limits are configurable (`SEARCH_RATE_LIMIT_*`).
+
 ## Stack
 
 | Component | Technology |

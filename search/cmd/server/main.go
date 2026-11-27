@@ -39,6 +39,11 @@ func main() {
 	}
 
 	publisher := kafka.NewPublisher(cfg.KafkaBrokers)
+	defer func() {
+		if err := publisher.Close(); err != nil {
+			slog.Warn("kafka publisher close failed", "err", err)
+		}
+	}()
 	facetKeys := config.FacetAttributeKeysFromEnv()
 	baseEngine := &search.OpenSearchEngine{
 		Client:             osClient,

@@ -1,0 +1,31 @@
+x-catalog-prod-env: &catalog-prod-env
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:?Set GATEWAY_TRUST_SECRET in catalog/.env}
+  KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in catalog/.env}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID (MinIO) in catalog/.env}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY (MinIO) in catalog/.env}
+
+services:
+  minio:
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID in catalog/.env}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY in catalog/.env}
+  back:
+    volumes: !reset
+      - ./.env:/var/www/html/.env:ro
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+    environment:
+      <<: *catalog-prod-env
+  consumer:
+    volumes: !reset []
+    environment:
+      <<: *catalog-prod-env
+  outbox:
+    volumes: !reset []
+    environment:
+      <<: *catalog-prod-env
+  nginx:
+    volumes: !reset
+      - ./docker/nginx/certs:/etc/nginx/certs

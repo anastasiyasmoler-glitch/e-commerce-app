@@ -1,0 +1,26 @@
+x-analytics-prod-env: &analytics-prod-env
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:?Set GATEWAY_TRUST_SECRET in analytics/.env}
+  KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in analytics/.env}
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in analytics/.env}
+
+services:
+  clickhouse:
+    environment:
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in analytics/.env}
+  back:
+    volumes: !reset
+      - ./.env:/var/www/html/.env:ro
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+      - ./database:/var/www/html/database
+    environment:
+      <<: *analytics-prod-env
+  consumer:
+    volumes: !reset []
+    environment:
+      <<: *analytics-prod-env
+  nginx:
+    volumes: !reset
+      - ./docker/nginx/certs:/etc/nginx/certs

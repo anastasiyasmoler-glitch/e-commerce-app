@@ -8,7 +8,9 @@ use App\Http\Requests\Api\DeleteProfileRequest;
 use App\Http\Requests\Api\UpdatePasswordRequest;
 use App\Http\Requests\Api\UpdateProfileRequest;
 use App\Http\Requests\Api\VerifyEmailRequest;
+use App\Mail\EmailVerificationMail;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use App\Services\AuthService;
 use App\Services\ProfileService;
 use Illuminate\Http\JsonResponse;
@@ -62,7 +64,8 @@ class ProfileController extends Controller
         /** @var User $user */
         $user = $request->user('api');
 
-        $this->profiles->createEmailVerificationToken($user);
+        $token = $this->profiles->createEmailVerificationToken($user);
+        Mail::to($user->email)->send(new EmailVerificationMail($token));
 
         return response()->json(['message' => 'Verification code sent.']);
     }

@@ -11,5 +11,7 @@ readonly class PaymentWebhookNotification
         public string $providerPaymentId,
         public PaymentWebhookOutcome $outcome,
         public ?string $failureReason = null,
+        public ?int $amountCents = null,
+        public ?string $currency = null,
     ) {}
 }

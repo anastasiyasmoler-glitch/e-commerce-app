@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Contracts\KafkaPublisherInterface;
 use App\Models\Category;
 use App\Services\CatalogReadService;
+use Illuminate\Validation\ValidationException;
 
 class CategoryObserver
 {
@@ -12,6 +13,31 @@ class CategoryObserver
         private readonly KafkaPublisherInterface $kafka,
         private readonly CatalogReadService $cache,
     ) {}
+
+    public function saving(Category $category): void
+    {
+        if ($category->parent_id === null) {
+            return;
+        }
+
+        if ($category->id !== null && $category->parent_id === $category->id) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'A category cannot be its own parent.',
+            ]);
+        }
+
+        $parent = Category::query()->find($category->parent_id);
+
+        if ($parent === null) {
+            return;
+        }
+
+        if ($parent->store_id !== $category->store_id) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'Parent category must belong to the same store.',
+            ]);
+        }
+    }
 
     public function created(Category $category): void
     {

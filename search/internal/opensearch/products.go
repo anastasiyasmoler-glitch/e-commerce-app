@@ -55,6 +55,54 @@ func (c *Client) UpsertProduct(ctx context.Context, doc ProductDocument) error {
 	return nil
 }
 
+// UpsertProductCatalog updates catalog fields without overwriting search availability (stock.changed owns it).
+func (c *Client) UpsertProductCatalog(ctx context.Context, doc ProductDocument) error {
+	if doc.ID == "" {
+		return fmt.Errorf("product id is required")
+	}
+
+	payload := map[string]any{
+		"doc": map[string]any{
+			"id":          doc.ID,
+			"store_id":    doc.StoreID,
+			"category_id": doc.CategoryID,
+			"name":        doc.Name,
+			"slug":        doc.Slug,
+			"sku":         doc.SKU,
+			"description": doc.Description,
+			"price":       doc.Price,
+			"attributes":  doc.Attributes,
+			"image":       doc.Image,
+		},
+		"doc_as_upsert": true,
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+
+	url := fmt.Sprintf("%s/%s/_update/%s", c.baseURL, productsIndex, doc.ID)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return fmt.Errorf("upsert product catalog: status %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+	}
+
+	return nil
+}
+
 func (c *Client) PatchProductAvailability(ctx context.Context, productID string, available bool) error {
 	if productID == "" {
 		return fmt.Errorf("product id is required")

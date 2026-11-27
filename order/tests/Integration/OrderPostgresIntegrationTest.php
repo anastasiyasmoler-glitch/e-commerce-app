@@ -40,12 +40,9 @@ class OrderPostgresIntegrationTest extends TestCase
             'items' => [
                 ['product_id' => 501, 'quantity' => 1],
             ],
-        ], [
-            'X-Auth-User-Id' => '9001',
-            'X-Auth-User-Email' => 'integration@example.com',
-            'X-Auth-User-Roles' => 'customer',
+        ], array_merge($this->gatewayHeaders(9001, 'integration@example.com', 'customer'), [
             'Idempotency-Key' => 'integration-'.uniqid(),
-        ]);
+        ]));
 
         $response->assertCreated();
         $this->assertDatabaseCount('orders', 1);

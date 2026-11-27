@@ -54,7 +54,7 @@ export function mapOrderRow(order: OrderApiRecord): AdminOrderRow {
   return {
     id: `#${order.id}`,
     numericId: order.id,
-    customer: `User ${order.user_id}`,
+    customer: order.user_email?.trim() || `User ${order.user_id}`,
     date: formatOrderDate(order.created_at),
     total: formatOrderMoney(order.total_cents, order.currency),
     status: orderStatusLabel(order.status),

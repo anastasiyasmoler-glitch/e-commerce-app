@@ -1,0 +1,10 @@
+# Pre-built GHCR image (CI: ghcr.io/<org>/<repo>/notification).
+services:
+  back:
+    image: ${GHCR_IMAGE_NOTIFICATION:?set GHCR_IMAGE_NOTIFICATION}
+  consumer:
+    image: ${GHCR_IMAGE_NOTIFICATION:?set GHCR_IMAGE_NOTIFICATION}
+  queue:
+    image: ${GHCR_IMAGE_NOTIFICATION:?set GHCR_IMAGE_NOTIFICATION}
+  dlq-consumer:
+    image: ${GHCR_IMAGE_NOTIFICATION:?set GHCR_IMAGE_NOTIFICATION}

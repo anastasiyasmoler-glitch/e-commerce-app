@@ -1,0 +1,59 @@
+x-notification-prod-env: &notification-prod-env
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:?Set GATEWAY_TRUST_SECRET in notification/.env}
+  KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in notification/.env}
+
+services:
+  mongo:
+    ports: !reset []
+  kafka:
+    ports: !reset []
+  mail:
+    profiles:
+      - dev
+    ports: !reset []
+  back:
+    depends_on: !reset
+      mongo:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    volumes: !reset
+      - ./.env:/var/www/html/.env:ro
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+    environment:
+      <<: *notification-prod-env
+  consumer:
+    depends_on: !reset
+      mongo:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    volumes: !reset []
+    environment:
+      <<: *notification-prod-env
+  queue:
+    depends_on: !reset
+      mongo:
+        condition: service_healthy
+      back:
+        condition: service_healthy
+    volumes: !reset []
+    environment:
+      <<: *notification-prod-env
+  dlq-consumer:
+    depends_on: !reset
+      mongo:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      back:
+        condition: service_healthy
+    volumes: !reset []
+    environment:
+      <<: *notification-prod-env
+  nginx:
+    volumes: !reset
+      - ./docker/nginx/certs:/etc/nginx/certs

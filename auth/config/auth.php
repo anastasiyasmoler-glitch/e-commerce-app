@@ -118,7 +118,7 @@ return [
 
     'refresh_cookie' => [
         'name' => env('JWT_REFRESH_COOKIE', 'refresh_token'),
-        'path' => env('JWT_REFRESH_COOKIE_PATH', '/'),
+        'path' => env('JWT_REFRESH_COOKIE_PATH', '/refresh'),
         'secure' => filter_var(env('JWT_REFRESH_COOKIE_SECURE', true), FILTER_VALIDATE_BOOLEAN),
         'same_site' => env('JWT_REFRESH_COOKIE_SAME_SITE', 'none'),
     ],

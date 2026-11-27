@@ -5,10 +5,11 @@ namespace App\Repositories;
 use App\Models\OrderIdempotencyKey;
 use App\Repositories\Contracts\OrderIdempotencyRepositoryInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class EloquentOrderIdempotencyRepository implements OrderIdempotencyRepositoryInterface
 {
-    public function lockForKey(int $userId, string $idempotencyKey): ?int
+    public function lockForKey(int $userId, string $idempotencyKey, string $requestFingerprint): ?int
     {
         $hash = $this->hash($idempotencyKey);
 
@@ -24,6 +25,19 @@ class EloquentOrderIdempotencyRepository implements OrderIdempotencyRepositoryIn
             ->where('idempotency_key_hash', $hash)
             ->lockForUpdate()
             ->firstOrFail();
+
+        $storedFingerprint = $row->request_fingerprint;
+
+        if ($storedFingerprint !== null && $storedFingerprint !== $requestFingerprint) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => ['This Idempotency-Key was already used with a different request body.'],
+            ])->status(409);
+        }
+
+        if ($storedFingerprint === null) {
+            $row->request_fingerprint = $requestFingerprint;
+            $row->save();
+        }
 
         return $row->order_id;
     }

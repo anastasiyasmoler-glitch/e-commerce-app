@@ -17,4 +17,6 @@ interface ProductSnapshotRepositoryInterface
      * @param  array<string, mixed>  $payload
      */
     public function upsertFromCatalogEvent(array $payload): void;
+
+    public function deleteByProductId(int $productId): void;
 }

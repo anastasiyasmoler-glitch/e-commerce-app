@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Contracts\LlmClient;
+use App\Jobs\EmbedProductJob;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
 use Illuminate\Support\Facades\Log;
@@ -14,7 +14,6 @@ class CatalogIndexIngestService
         private readonly CatalogProductProjectionRepositoryInterface $projections,
         private readonly ProductVectorIndexInterface $vectors,
         private readonly ProductEmbeddingTextBuilder $embeddingText,
-        private readonly LlmClient $llm,
     ) {}
 
     /**
@@ -89,7 +88,13 @@ class CatalogIndexIngestService
         $reserved = (int) ($payload['reserved'] ?? 0);
         $inStock = max(0, $quantity - $reserved) > 0;
 
-        $flags = $this->projections->syncStockAvailability($productId, $storeId, $inStock);
+        $incomingVersion = (int) ($payload['catalog_version'] ?? 0);
+        $flags = $this->projections->syncStockAvailability(
+            $productId,
+            $storeId,
+            $inStock,
+            $incomingVersion > 0 ? $incomingVersion : null,
+        );
         if ($flags === null) {
             return;
         }
@@ -164,31 +169,14 @@ class CatalogIndexIngestService
             return false;
         }
 
-        try {
-            $text = $this->embeddingText->fromCatalogPayload($payload);
-            if ($text === '') {
-                return false;
-            }
-
-            $embedding = $this->llm->embed($text);
-            $this->vectors->upsertProductVector(
-                $productId,
-                $storeId,
-                $embedding,
-                (bool) ($payload['is_published'] ?? false),
-                (bool) ($payload['in_stock'] ?? true),
-            );
-
-            return true;
-        } catch (Throwable $exception) {
-            Log::warning('catalog_vector_index_failed', [
-                'product_id' => $productId,
-                'store_id' => $storeId,
-                'error' => $exception->getMessage(),
-            ]);
-
+        $text = $this->embeddingText->fromCatalogPayload($payload);
+        if ($text === '') {
             return false;
         }
+
+        EmbedProductJob::dispatch($productId, $storeId, $payload)->afterCommit();
+
+        return true;
     }
 
     /**

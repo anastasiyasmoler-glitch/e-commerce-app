@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Concerns\ResolvesGatewayUser;
 use App\Http\Requests\ListNotificationsRequest;
+use Illuminate\Http\Request;
 use App\Models\NotificationLog;
 use App\Services\NotificationDispatchService;
 use App\Services\NotificationHistoryService;
@@ -12,6 +14,8 @@ use RuntimeException;
 
 class NotificationHistoryController extends Controller
 {
+    use ResolvesGatewayUser;
+
     public function __construct(
         private readonly NotificationHistoryService $history,
     ) {}
@@ -25,8 +29,12 @@ class NotificationHistoryController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
+        if (! $this->gatewayIsStaff($request)) {
+            abort(403, 'Only staff can view notification history.');
+        }
+
         $log = $this->history->find($id);
 
         if ($log === null) {
@@ -36,13 +44,21 @@ class NotificationHistoryController extends Controller
         return response()->json(['data' => $this->present($log)]);
     }
 
-    public function replay(string $id, NotificationDispatchService $dispatch): JsonResponse
+    public function replay(Request $request, string $id, NotificationDispatchService $dispatch): JsonResponse
     {
+        if (! $this->gatewayIsAdmin($request)) {
+            abort(403, 'Only admins can replay notifications.');
+        }
+
         try {
             $log = $dispatch->replayNotificationLog($id);
-        } catch (RuntimeException) {
-            abort(404);
         } catch (InvalidArgumentException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        } catch (RuntimeException $exception) {
+            if (str_contains($exception->getMessage(), 'not found')) {
+                abort(404);
+            }
+
             return response()->json(['message' => $exception->getMessage()], 422);
         }
 

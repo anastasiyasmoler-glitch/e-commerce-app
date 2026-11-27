@@ -3,8 +3,11 @@
 namespace App\Observers;
 
 use App\Contracts\KafkaPublisherInterface;
+use App\Models\Category;
 use App\Models\Product;
+use App\Models\Stock;
 use App\Services\CatalogReadService;
+use Illuminate\Validation\ValidationException;
 
 class ProductObserver
 {
@@ -13,8 +16,37 @@ class ProductObserver
         private readonly CatalogReadService $cache,
     ) {}
 
+    public function saving(Product $product): void
+    {
+        if ($product->category_id === null) {
+            return;
+        }
+
+        $category = Category::query()->find($product->category_id);
+
+        if ($category === null) {
+            return;
+        }
+
+        if ($category->store_id !== $product->store_id) {
+            throw ValidationException::withMessages([
+                'category_id' => 'Category must belong to the same store.',
+            ]);
+        }
+    }
+
     public function created(Product $product): void
     {
+        if (! $product->stock()->exists()) {
+            Stock::query()->create([
+                'product_id' => $product->id,
+                'store_id' => $product->store_id,
+                'quantity' => 0,
+                'reserved' => 0,
+            ]);
+            $product->unsetRelation('stock');
+        }
+
         $this->cache->invalidateProduct($product->store_id, $product->id);
         $this->kafka->publish('product.created', $this->body($product));
 

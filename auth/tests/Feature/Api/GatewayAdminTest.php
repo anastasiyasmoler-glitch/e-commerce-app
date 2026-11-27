@@ -17,7 +17,7 @@ class GatewayAdminTest extends TestCase
 
         $token = (string) $this->postJson('/login', [
             'email' => 'gate-admin@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ])->json('access_token');
 
         $this->get('/_gateway/admin', [
@@ -36,7 +36,7 @@ class GatewayAdminTest extends TestCase
 
         $token = (string) $this->postJson('/login', [
             'email' => 'gate-analyst@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ])->json('access_token');
 
         $this->get('/_gateway/admin', [

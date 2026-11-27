@@ -6,9 +6,9 @@ Auth publishes domain events to Kafka. Configuration: `config/kafka.php`, `KAFKA
 
 ### `user.registered`
 
-Published when a new user account is created (password registration or first OAuth signup for that email).
+Published when a new user account is created via `POST /register`.
 
-**Producer:** `App\Listeners\PublishUserRegisteredToKafka`  
+**Producer:** `App\Jobs\PublishUserRegisteredJob` (dispatched from `PublishUserRegisteredToKafka` on `Registered`, `afterCommit`, up to 5 tries with backoff)  
 **Trigger:** Laravel `Registered` event
 
 **Payload (JSON value):**
@@ -29,7 +29,7 @@ Published when a new user account is created (password registration or first OAu
 | `email` | string | Email address |
 | `name` | string | Display name |
 
-Login and OAuth sign-in for an existing account do not emit this event.
+`POST /login` for an existing account does not emit this event.
 
 ## Consumed topics
 

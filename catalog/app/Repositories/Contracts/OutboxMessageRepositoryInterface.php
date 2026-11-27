@@ -9,9 +9,11 @@ interface OutboxMessageRepositoryInterface
     /**
      * @param  array<string, mixed>  $payload
      */
-    public function enqueue(string $topic, array $payload): OutboxMessage;
+    public function enqueue(string $topic, array $payload, ?string $key = null): OutboxMessage;
 
-    public function nextPending(): ?OutboxMessage;
+    public function claimPending(int $lockSeconds = 30): ?OutboxMessage;
 
     public function markPublished(OutboxMessage $message): void;
+
+    public function markFailed(OutboxMessage $message, string $error): void;
 }

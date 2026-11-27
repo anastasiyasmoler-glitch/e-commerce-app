@@ -6,6 +6,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
@@ -21,12 +22,23 @@ class ProductForm
                     ->relationship('store', 'name')
                     ->required(),
                 Select::make('category_id')
-                    ->relationship('category', 'name')
-                    ->required(),
+                    ->relationship(
+                        name: 'category',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn ($query, $get) => $query->where('store_id', (int) $get('store_id')),
+                    )
+                    ->required()
+                    ->searchable()
+                    ->preload(),
                 TextInput::make('name')
                     ->required(),
                 TextInput::make('slug')
-                    ->required(),
+                    ->required()
+                    ->unique(ignoreRecord: true, modifyRuleUsing: function ($rule, $get) {
+                        $storeId = (int) $get('store_id');
+
+                        return $storeId > 0 ? $rule->where('store_id', $storeId) : $rule;
+                    }),
                 TextInput::make('sku')
                     ->label('SKU'),
                 TextInput::make('price')
@@ -59,10 +71,12 @@ class ProductForm
                     ->columnSpanFull(),
                 FileUpload::make('image')
                     ->image()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->disk('s3')
                     ->directory('products')
                     ->visibility('public'),
                 Textarea::make('description')
+                    ->maxLength(16_000)
                     ->columnSpanFull(),
                 Fieldset::make('Stock')
                     ->relationship('stock')
@@ -72,19 +86,20 @@ class ProductForm
                             ->minValue(0)
                             ->default(0)
                             ->required(),
-                        TextInput::make('reserved')
-                            ->numeric()
-                            ->minValue(0)
-                            ->default(0)
-                            ->required(),
+                        Placeholder::make('reserved_display')
+                            ->label('Reserved')
+                            ->content(fn ($get): string => (string) ($get('reserved') ?? '0'))
+                            ->helperText('Managed by order saga only; not editable here.'),
                     ])
                     ->mutateRelationshipDataBeforeCreateUsing(function (array $data, $get): array {
                         $data['store_id'] = (int) $get('store_id');
+                        unset($data['reserved']);
 
                         return $data;
                     })
                     ->mutateRelationshipDataBeforeSaveUsing(function (array $data, $get): array {
                         $data['store_id'] = (int) $get('store_id');
+                        unset($data['reserved']);
 
                         return $data;
                     }),

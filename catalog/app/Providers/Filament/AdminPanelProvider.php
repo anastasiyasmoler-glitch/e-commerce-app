@@ -28,6 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('catalog-admin')
             ->brandName('Domo Catalog')
+            ->databaseTransactions()
             ->colors([
                 'primary' => Color::Amber,
             ])

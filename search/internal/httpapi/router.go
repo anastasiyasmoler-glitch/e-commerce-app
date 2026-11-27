@@ -25,7 +25,7 @@ func NewRouter(deps Dependencies) http.Handler {
 	})
 	registerDocsRoutes(mux)
 
-	return mux
+	return withMetricsAuth(withSearchRateLimit(mux))
 }
 
 func handleReadyz(w http.ResponseWriter, r *http.Request, deps Dependencies) {
@@ -44,7 +44,6 @@ func handleReadyz(w http.ResponseWriter, r *http.Request, deps Dependencies) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"message": "opensearch not ready",
-			"error":   err.Error(),
 		})
 		return
 	}

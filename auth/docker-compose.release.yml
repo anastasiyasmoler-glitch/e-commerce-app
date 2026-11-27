@@ -1,0 +1,31 @@
+# VM / production overlay (used with COMPOSE_RELEASE=1 in scripts/fullstack.sh).
+# Mailhog is profile "dev" only — it does not start in this mode.
+services:
+  mail:
+    profiles:
+      - dev
+    ports: !reset []
+  back:
+    depends_on: !reset
+      sql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in auth/.env}
+      GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:?Set GATEWAY_TRUST_SECRET in auth/.env}
+      KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in auth/.env}
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST in auth/.env}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    volumes: !reset
+      - ./.env:/var/www/html/.env:ro
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+  nginx:
+    volumes: !reset
+      - ./docker/nginx/certs:/etc/nginx/certs

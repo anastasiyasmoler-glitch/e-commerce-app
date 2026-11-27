@@ -59,11 +59,11 @@ services:
 
   back:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: catalog/Dockerfile
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost
       GATEWAY_URL: https://localhost
       ADMIN_APP_URL: http://localhost:5174
@@ -92,6 +92,7 @@ services:
       KAFKA_CONSUMER_GROUP: catalog-service-group
     volumes:
       - .:/var/www/html
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);\""]
@@ -113,13 +114,13 @@ services:
 
   consumer:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: catalog/Dockerfile
     command: ["php", "artisan", "kafka:consume-catalog"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost
       GATEWAY_URL: https://localhost
       ADMIN_APP_URL: http://localhost:5174
@@ -148,6 +149,7 @@ services:
       KAFKA_CONSUMER_GROUP: catalog-service-group
     volumes:
       - .:/var/www/html
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     depends_on:
       sql:
@@ -158,13 +160,13 @@ services:
 
   outbox:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: catalog/Dockerfile
     command: ["php", "artisan", "kafka:publish-outbox"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost
       GATEWAY_URL: https://localhost
       ADMIN_APP_URL: http://localhost:5174
@@ -193,6 +195,7 @@ services:
       KAFKA_CONSUMER_GROUP: catalog-service-group
     volumes:
       - .:/var/www/html
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     depends_on:
       sql:

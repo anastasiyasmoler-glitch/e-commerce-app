@@ -4,21 +4,36 @@ const gatewayUrl = (import.meta.env.VITE_AUTH_URL as string | undefined) ?? 'htt
 
 const catalogAdminPath = '/catalog-admin'
 
-/** Gateway URL for Catalog Filament (includes access JWT query param when logged in). */
+/** Gateway URL for Catalog Filament (no JWT in the query string). */
 export function buildCatalogAdminUrl(): string {
-  const url = new URL(`${gatewayUrl}${catalogAdminPath}`)
-  const token = getAccessToken()
-  if (token) {
-    url.searchParams.set('token', token)
-  }
-
-  return url.toString()
+  return `${gatewayUrl}${catalogAdminPath}`
 }
 
 /**
- * Open Catalog Filament on the gateway. Token is only needed on the first request;
- * Catalog TrustGatewayAdmin logs you in and redirects to the same path without ?token=.
+ * Open Catalog Filament on the gateway. Uses Authorization (not ?token=) via a priming POST
+ * so access tokens do not land in nginx access logs.
  */
-export function openCatalogAdmin(): void {
+export async function openCatalogAdmin(): Promise<void> {
+  const token = getAccessToken()
+  if (!token) {
+    window.location.assign(buildCatalogAdminUrl())
+    return
+  }
+
+  const bootstrap = `${gatewayUrl}/api/catalog/catalog-admin/gateway-login`
+  const response = await fetch(bootstrap, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (response.ok || response.redirected) {
+    window.location.assign(buildCatalogAdminUrl())
+    return
+  }
+
   window.location.assign(buildCatalogAdminUrl())
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Contracts\LlmClient;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
+use Ecommerce\GatewayTrust\GatewayTestHeaders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -41,11 +42,7 @@ class ChatEndpointTest extends TestCase
         $this->postJson('/recommendations/chat', [
             'message' => 'help',
             'store_id' => 1,
-        ], [
-            'X-Auth-User-Id' => '1',
-            'X-Auth-User-Email' => 'admin@example.com',
-            'X-Auth-User-Roles' => 'admin',
-        ])->assertOk();
+        ], GatewayTestHeaders::identity(1, 'admin@example.com', 'admin'))->assertOk();
     }
 
     public function test_chat_returns_image_url_from_projection_payload(): void
@@ -92,11 +89,7 @@ class ChatEndpointTest extends TestCase
         $this->postJson('/recommendations/chat', [
             'message' => 'grey sofa',
             'store_id' => 1,
-        ], [
-            'X-Auth-User-Id' => '42',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ])
+        ], $this->customerHeaders())
             ->assertOk()
             ->assertJsonPath('products.0.image_url', 'https://localhost/product-images/sofa-grey.jpg');
     }
@@ -135,11 +128,7 @@ class ChatEndpointTest extends TestCase
             'message' => 'table',
             'store_id' => 1,
             'conversation_id' => $conversationId,
-        ], [
-            'X-Auth-User-Id' => '42',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ]);
+        ], $this->customerHeaders());
 
         $response->assertOk()
             ->assertJsonPath('conversation_id', fn (string $id): bool => $id !== $conversationId);
@@ -194,11 +183,7 @@ class ChatEndpointTest extends TestCase
         $response = $this->postJson('/recommendations/chat', [
             'message' => 'pink sofa',
             'store_id' => 1,
-        ], [
-            'X-Auth-User-Id' => '42',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ]);
+        ], $this->customerHeaders());
 
         $response->assertOk()
             ->assertJsonPath('products.0.name', 'Rose Sofa')
@@ -226,11 +211,7 @@ class ChatEndpointTest extends TestCase
         $response = $this->postJson('/recommendations/chat', [
             'message' => 'help me',
             'store_id' => 1,
-        ], [
-            'X-Auth-User-Id' => '42',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ]);
+        ], $this->customerHeaders());
 
         $response->assertOk()
             ->assertJsonPath('answer', 'What product type do you need?')
@@ -256,11 +237,7 @@ class ChatEndpointTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
 
-        $headers = [
-            'X-Auth-User-Id' => '9001',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ];
+        $headers = GatewayTestHeaders::identity(9001, 'buyer@example.com', 'customer');
         $body = ['message' => 'help me', 'store_id' => 1];
 
         $this->postJson('/recommendations/chat', $body, $headers)->assertOk();
@@ -290,14 +267,18 @@ class ChatEndpointTest extends TestCase
         $response = $this->postJson('/recommendations/chat', [
             'message' => 'sofa',
             'store_id' => 1,
-        ], [
-            'X-Auth-User-Id' => '77',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ]);
+        ], GatewayTestHeaders::identity(77, 'buyer@example.com', 'customer'));
 
         $response->assertOk()
             ->assertJsonPath('products', [])
             ->assertJsonPath('answer', 'Search is temporarily unavailable. Please try again in a moment or refine your product request.');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function customerHeaders(): array
+    {
+        return GatewayTestHeaders::identity(42, 'buyer@example.com', 'customer');
     }
 }

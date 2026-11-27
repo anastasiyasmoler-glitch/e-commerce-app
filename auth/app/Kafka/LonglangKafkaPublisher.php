@@ -3,12 +3,14 @@
 namespace App\Kafka;
 
 use App\Contracts\Kafka\KafkaPublisherInterface;
+use Ecommerce\KafkaConsume\Concerns\AppliesKafkaSasl;
 use JsonException;
 use longlang\phpkafka\Producer\Producer;
 use longlang\phpkafka\Producer\ProducerConfig;
 
 class LonglangKafkaPublisher implements KafkaPublisherInterface
 {
+    use AppliesKafkaSasl;
     /**
      * @param  array<string, mixed>  $body
      *
@@ -20,6 +22,7 @@ class LonglangKafkaPublisher implements KafkaPublisherInterface
         $config->setBootstrapServer((string) config('kafka.brokers'));
         $config->setUpdateBrokers(true);
         $config->setAcks(-1);
+        $this->applyKafkaSasl($config);
 
         $producer = new Producer($config);
 

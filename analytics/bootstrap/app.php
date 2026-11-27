@@ -14,7 +14,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        $trusted = (string) env('TRUSTED_PROXIES', '');
+        $appEnv = (string) env('APP_ENV', 'production');
+        $at = match (true) {
+            $trusted === '*' => '*',
+            $trusted !== '' => array_values(array_filter(array_map('trim', explode(',', $trusted)))),
+            default => in_array($appEnv, ['local', 'testing'], true) ? '*' : [],
+        };
+        $middleware->trustProxies(
+            at: $at,
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
         $middleware->alias([
             'staff.analytics' => RequireAnalystOrAdmin::class,
         ]);

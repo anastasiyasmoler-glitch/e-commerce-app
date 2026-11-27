@@ -2,7 +2,8 @@
 
 namespace Tests\Contract;
 
-use App\Contracts\LlmClient;
+use App\Jobs\EmbedProductJob;
+use Illuminate\Support\Facades\Queue;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
 use App\Services\CatalogIndexIngestService;
@@ -89,20 +90,20 @@ class CatalogKafkaEventContractTest extends TestCase
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
         $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
 
-        $vectors = Mockery::mock(ProductVectorIndexInterface::class);
-        $vectors->shouldReceive('upsertProductVector')->once();
+        Queue::fake();
 
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldReceive('embed')->once()->andReturn([0.1, 0.2, 0.3]);
+        $vectors = Mockery::mock(ProductVectorIndexInterface::class);
+        $vectors->shouldNotReceive('upsertProductVector');
 
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
 
         $service->handle('product.created', $payload);
+
+        Queue::assertPushed(EmbedProductJob::class);
     }
 
     public function test_kafka_consumer_json_decode_then_ingest_product_updated_fixture(): void
@@ -115,20 +116,20 @@ class CatalogKafkaEventContractTest extends TestCase
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
         $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
 
-        $vectors = Mockery::mock(ProductVectorIndexInterface::class);
-        $vectors->shouldReceive('upsertProductVector')->once();
+        Queue::fake();
 
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldReceive('embed')->once()->andReturn([0.4, 0.5]);
+        $vectors = Mockery::mock(ProductVectorIndexInterface::class);
+        $vectors->shouldNotReceive('upsertProductVector');
 
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
 
         $service->handle('product.updated', $payload);
+
+        Queue::assertPushed(EmbedProductJob::class);
     }
 
     /**

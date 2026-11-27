@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 use Tymon\JWTAuth\Facades\JWTAuth;
@@ -65,19 +66,19 @@ class JwtProfileTest extends TestCase
         $headers = $this->bearerForEmail('pwd@example.com');
 
         $this->putJson('/profile/password', [
-            'current_password' => 'password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'current_password' => static::VALID_PASSWORD,
+            'password' => static::NEW_VALID_PASSWORD,
+            'password_confirmation' => static::NEW_VALID_PASSWORD,
         ], $headers)->assertOk();
 
         $this->postJson('/login', [
             'email' => 'pwd@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ])->assertUnauthorized();
 
         $this->postJson('/login', [
             'email' => 'pwd@example.com',
-            'password' => 'new-password',
+            'password' => static::NEW_VALID_PASSWORD,
         ])->assertOk();
     }
 
@@ -87,9 +88,9 @@ class JwtProfileTest extends TestCase
             'name' => 'Gone',
             'email' => 'gone@example.com',
             'phone' => '375295555555',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
+            'password' => static::VALID_PASSWORD,
+            'password_confirmation' => static::VALID_PASSWORD,
+        ])->assertCreated();
 
         $access = $login->json('access_token');
         $cookie = $login->getCookie((string) config('auth.refresh_cookie.name'), false);
@@ -97,7 +98,7 @@ class JwtProfileTest extends TestCase
 
         $this->withUnencryptedCookie($cookie->getName(), (string) $cookie->getValue())
             ->deleteJson('/profile', [
-                'password' => 'password',
+                'password' => static::VALID_PASSWORD,
             ], [
                 'Authorization' => 'Bearer '.$access,
             ])
@@ -115,41 +116,22 @@ class JwtProfileTest extends TestCase
             'name' => 'Revoked',
             'email' => 'revoked@example.com',
             'phone' => '375297777777',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
+            'password' => static::VALID_PASSWORD,
+            'password_confirmation' => static::VALID_PASSWORD,
+        ])->assertCreated();
 
         $access = (string) $login->json('access_token');
         $refresh = (string) $login->getCookie((string) config('auth.refresh_cookie.name'), false)?->getValue();
 
         $this->putJson('/profile/password', [
-            'current_password' => 'password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'current_password' => static::VALID_PASSWORD,
+            'password' => static::NEW_VALID_PASSWORD,
+            'password_confirmation' => static::NEW_VALID_PASSWORD,
         ], ['Authorization' => 'Bearer '.$access])->assertOk();
 
         $this->withUnencryptedCookie((string) config('auth.refresh_cookie.name'), $refresh)
             ->postJson('/refresh')
             ->assertUnauthorized();
-    }
-
-    public function test_oauth_user_can_delete_account_without_password(): void
-    {
-        $user = User::factory()->create([
-            'email' => 'oauth@example.com',
-            'password' => null,
-            'provider' => 'google',
-            'provider_id' => 'sub-oauth',
-        ]);
-        $user->assignRole('customer');
-
-        $token = JWTAuth::fromUser($user);
-
-        $this->withToken($token)
-            ->deleteJson('/profile')
-            ->assertOk();
-
-        $this->assertSoftDeleted('users', ['email' => 'oauth@example.com']);
     }
 
     public function test_phone_must_match_expected_format(): void
@@ -165,6 +147,8 @@ class JwtProfileTest extends TestCase
 
     public function test_email_verification_flow(): void
     {
+        Mail::fake();
+
         $headers = $this->bearerForEmail('verify@example.com');
 
         $this->patchJson('/profile', [
@@ -178,6 +162,8 @@ class JwtProfileTest extends TestCase
         $this->postJson('/profile/email-verification', [], $headers)
             ->assertOk()
             ->assertJsonMissingPath('token');
+
+        Mail::assertSent(\App\Mail\EmailVerificationMail::class);
 
         $user = User::query()->where('email', 'verify-new@example.com')->firstOrFail();
         $token = Cache::get('email_verify:'.$user->id);
@@ -207,8 +193,8 @@ class JwtProfileTest extends TestCase
 
         $login = $this->postJson('/login', [
             'email' => $email,
-            'password' => 'password',
-        ]);
+            'password' => static::VALID_PASSWORD,
+        ])->assertOk();
 
         return ['Authorization' => 'Bearer '.$login->json('access_token')];
     }

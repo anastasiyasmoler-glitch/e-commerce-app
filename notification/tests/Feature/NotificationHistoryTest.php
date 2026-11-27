@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendNotificationEmailJob;
 use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
+use Ecommerce\GatewayTrust\GatewayTestHeaders;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -20,14 +21,14 @@ class NotificationHistoryTest extends TestCase
         $log = $this->log();
         $this->bindLogs($log);
 
-        $this->getJson('/api/notifications')
+        $this->getJson('/api/notifications', $this->staffHeaders())
             ->assertOk()
             ->assertJsonPath('data.0.id', '507f1f77bcf86cd799439011')
             ->assertJsonPath('data.0.event', 'user.registered')
             ->assertJsonPath('data.0.recipient', 'ada@example.com')
             ->assertJsonPath('data.0.status', NotificationLog::STATUS_SENT);
 
-        $this->getJson('/api/notifications/507f1f77bcf86cd799439011')
+        $this->getJson('/api/notifications/507f1f77bcf86cd799439011', $this->staffHeaders())
             ->assertOk()
             ->assertJsonPath('data.id', '507f1f77bcf86cd799439011')
             ->assertJsonPath('data.event', 'user.registered');
@@ -57,21 +58,50 @@ class NotificationHistoryTest extends TestCase
             'recipient' => 'ada',
             'from' => '2026-01-01',
             'to' => '2026-01-31',
-        ]))
+        ]), $this->staffHeaders())
             ->assertOk()
             ->assertJsonCount(1, 'data');
     }
 
     public function test_rejects_invalid_status_filter(): void
     {
-        $this->getJson('/api/notifications?status=unknown')->assertUnprocessable();
+        $this->getJson('/api/notifications?status=unknown', $this->staffHeaders())->assertUnprocessable();
+    }
+
+    public function test_list_requires_gateway_identity_headers(): void
+    {
+        $this->getJson('/api/notifications')->assertUnauthorized();
+    }
+
+    public function test_customer_cannot_list_notifications(): void
+    {
+        $this->getJson(
+            '/api/notifications',
+            GatewayTestHeaders::identity(9, 'buyer@example.com', 'customer'),
+        )->assertForbidden();
+    }
+
+    public function test_customer_cannot_show_notification(): void
+    {
+        $this->bindLogs($this->log());
+
+        $this->getJson(
+            '/api/notifications/507f1f77bcf86cd799439011',
+            GatewayTestHeaders::identity(9, 'buyer@example.com', 'customer'),
+        )->assertForbidden();
+    }
+
+    public function test_analyst_cannot_replay_notifications(): void
+    {
+        $this->postJson('/api/notifications/507f1f77bcf86cd799439011/replay', [], $this->staffHeaders())
+            ->assertForbidden();
     }
 
     public function test_receives_not_found_for_an_unknown_id(): void
     {
         $this->bindLogs($this->log());
 
-        $this->getJson('/api/notifications/missing')
+        $this->getJson('/api/notifications/missing', $this->staffHeaders())
             ->assertNotFound();
     }
 
@@ -107,7 +137,7 @@ class NotificationHistoryTest extends TestCase
 
         $this->app->instance(NotificationLogRepositoryInterface::class, $logs);
 
-        $this->postJson('/api/notifications/507f1f77bcf86cd799439011/replay')
+        $this->postJson('/api/notifications/507f1f77bcf86cd799439011/replay', [], $this->adminHeaders())
             ->assertAccepted()
             ->assertJsonPath('message', 'Notification replay queued.')
             ->assertJsonPath('data.status', NotificationLog::STATUS_PENDING)
@@ -125,7 +155,7 @@ class NotificationHistoryTest extends TestCase
         $log = $this->log();
         $this->bindLogs($log);
 
-        $this->postJson('/api/notifications/507f1f77bcf86cd799439011/replay')
+        $this->postJson('/api/notifications/507f1f77bcf86cd799439011/replay', [], $this->adminHeaders())
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Only notifications moved to DLQ can be replayed.');
     }
@@ -136,7 +166,23 @@ class NotificationHistoryTest extends TestCase
         $logs->shouldReceive('findById')->andReturn(null);
         $this->app->instance(NotificationLogRepositoryInterface::class, $logs);
 
-        $this->postJson('/api/notifications/missing/replay')->assertNotFound();
+        $this->postJson('/api/notifications/missing/replay', [], $this->adminHeaders())->assertNotFound();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function staffHeaders(): array
+    {
+        return GatewayTestHeaders::identity(1, 'analyst@example.com', 'analyst');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function adminHeaders(): array
+    {
+        return GatewayTestHeaders::identity(2, 'admin@example.com', 'admin');
     }
 
     private function log(): NotificationLog

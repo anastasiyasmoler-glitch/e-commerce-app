@@ -25,8 +25,8 @@ class JwtAuthTest extends TestCase
             'name' => 'Api User',
             'email' => 'api@example.com',
             'phone' => '375291111111',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => static::VALID_PASSWORD,
+            'password_confirmation' => static::VALID_PASSWORD,
         ]);
 
         $response->assertCreated()
@@ -40,6 +40,18 @@ class JwtAuthTest extends TestCase
         $this->assertRefreshCookieIsJwt($response);
     }
 
+    public function test_register_rejects_weak_password(): void
+    {
+        $this->postJson('/register', [
+            'name' => 'Weak',
+            'email' => 'weak@example.com',
+            'phone' => '375299999999',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['password']);
+    }
+
     public function test_login_and_me_return_user_with_roles(): void
     {
         $user = User::factory()->create(['email' => 'jwt@example.com']);
@@ -47,7 +59,7 @@ class JwtAuthTest extends TestCase
 
         $login = $this->postJson('/login', [
             'email' => 'jwt@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ]);
 
         $login->assertOk();
@@ -138,8 +150,8 @@ class JwtAuthTest extends TestCase
             'name' => 'Api User',
             'email' => 'rotate@example.com',
             'phone' => '375292222222',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => static::VALID_PASSWORD,
+            'password_confirmation' => static::VALID_PASSWORD,
         ]);
     }
 

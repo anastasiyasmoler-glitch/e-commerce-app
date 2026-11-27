@@ -13,8 +13,7 @@ Customer and admin UIs are separate applications in the monorepo; they call Auth
 | Component | Technology |
 | --- | --- |
 | Runtime | PHP 8.5, Laravel 13 |
-| API auth | `tymon/jwt-auth`, Spatie Permission |
-| OAuth | Laravel Socialite (Google / mock OIDC in dev) |
+| API auth | `tymon/jwt-auth`, Spatie Permission (email + password registration and login) |
 | Database | PostgreSQL 16 |
 | Cache / tokens | Redis 7 (sessions, JWT blacklist, refresh rotation) |
 | Edge | Nginx (HTTP→HTTPS redirect, self-signed TLS) |
@@ -38,9 +37,8 @@ docker compose up -d --build
 | API / gateway | `https://localhost` |
 | OpenAPI (Swagger UI) | `https://localhost/docs` |
 | Mailhog | `http://localhost:8025` |
-| Mock OIDC | `http://localhost:8080` |
 
-Default admin (seeder): `admin@example.com` / `password`.
+Default admin (seeder, local/testing only): `admin@example.com` — see service seeder for the password.
 
 ## Documentation
 
@@ -67,15 +65,11 @@ Send access tokens as `Authorization: Bearer <token>` on protected routes.
 
 Require valid access JWT (`auth:api`, `auth.access` middleware): `/logout`, `/me`, `/profile/*`, `/admin/*`.
 
-### OAuth
-
-`GET /auth/google` → `GET /auth/google/callback` — same token response as password login.
-
 ## Authorization
 
 | Role | Assignment |
 | --- | --- |
-| `customer` | Registration or first OAuth signup |
+| `customer` | Assigned on `POST /register` |
 | `analyst` | Admin via `PATCH /admin/users/{id}/analyst` |
 | `admin` | Database seeder |
 
@@ -111,11 +105,10 @@ Nginx validates JWTs via internal subrequests to Laravel (`/_gateway/customer`, 
 | `sql` | PostgreSQL |
 | `redis` | Token and session storage |
 | `mail` | Mailhog |
-| `oidc` | Mock identity provider |
 
 ## Configuration
 
-Environment variables: see `.env.example` (`JWT_*`, `REDIS_*`, `KAFKA_*`, `CORS_ALLOWED_ORIGINS`, database, OAuth).
+Environment variables: see `.env.example` (`JWT_*`, `REDIS_*`, `KAFKA_*`, `GATEWAY_TRUST_SECRET`, `CORS_ALLOWED_ORIGINS`, database).
 
 ## Testing
 

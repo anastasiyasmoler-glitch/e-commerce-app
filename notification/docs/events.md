@@ -10,10 +10,19 @@ Configuration: `config/kafka.php`. Consumer group: `notification-service-group`.
 | `order.paid` | Order paid | OrderPaidMail |
 | `order.confirmed` | Order confirmed | OrderConfirmedMail |
 | `order.cancelled` | Order cancelled | OrderCancelledMail |
+| `order.payment_failed` | Card/network decline (order stays retryable) | OrderPaymentFailedMail |
+| `order.shipped` | Order shipped | OrderShippedMail |
+| `order.completed` | Order delivered | OrderCompletedMail |
 
-Payload JSON must include `email` or `recipient` for routing. Additional fields are passed to Blade templates (order id, names, etc., per event).
+Payload JSON must include `email` or `recipient` for routing (Order publishes `email` on all `order.*` facts). Additional fields are passed to Blade templates (order id, names, etc., per event).
 
-Delivery: up to `KAFKA_MAX_ATTEMPTS` (default 3) with exponential backoff. Failed messages are recorded in MongoDB and may be published to the DLQ topic.
+Kafka events use the shared envelope (`event_id`, `occurred_at`, `schema_version`). The consumer commits offsets only after successful handling, retries on failure, and may publish to a service DLQ topic (see `ecommerce-kafka-consume`).
+
+Order payment publishes **both** `order.paid` and `order.confirmed` in one DB transaction; notification sends a single paid email and **skips** the redundant confirmed message when a paid log already exists for the same `order_id` and recipient (SAGA-25).
+
+SMTP jobs use `SendNotificationEmailJob` with exponential backoff from `KAFKA_BACKOFF_BASE_MS` (milliseconds doubled per attempt, minimum 1 s between tries).
+
+Email delivery: up to `KAFKA_MAX_ATTEMPTS` (default 3) via Laravel queue with exponential backoff (milliseconds from `KAFKA_BACKOFF_BASE_MS`). Duplicate Kafka deliveries are suppressed by **dedupe key** on `NotificationLog`. Failed SMTP after retries is recorded in MongoDB and may be published to `notifications.dlq`.
 
 ## Published topics
 

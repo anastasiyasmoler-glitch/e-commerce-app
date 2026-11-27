@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Store;
 use App\Models\User;
+use Ecommerce\GatewayTrust\GatewayTestHeaders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,20 +18,28 @@ class FilamentAdminTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_invalid_gateway_trust_signature_is_rejected(): void
+    {
+        $headers = GatewayTestHeaders::identity(1, 'admin@example.com', 'admin', 'Admin');
+        $headers['X-Gateway-Trust'] = 'invalid';
+
+        $this->withHeaders($headers)
+            ->get('/catalog-admin')
+            ->assertUnauthorized();
+    }
+
     public function test_gateway_admin_headers_strip_token_query_and_keep_session(): void
     {
         Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
 
-        $headers = [
-            'X-Auth-User-Email' => 'admin@example.com',
-            'X-Auth-User-Name' => 'Admin',
-        ];
+        $headers = GatewayTestHeaders::identity(1, 'admin@example.com', 'admin', 'Admin');
 
         $this->withHeaders($headers)
             ->get('/catalog-admin/stores?token=access-jwt-from-memory')
             ->assertRedirect('/catalog-admin/stores');
 
-        $this->get('/catalog-admin/stores')
+        $this->withHeaders($headers)
+            ->get('/catalog-admin/stores')
             ->assertOk()
             ->assertSee('Nordic Home');
     }
@@ -39,9 +48,17 @@ class FilamentAdminTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get('/catalog-admin');
+        $headers = GatewayTestHeaders::identity(
+            (int) $user->id,
+            (string) $user->email,
+            'admin',
+            (string) $user->name,
+        );
 
-        $this->actingAs($user)
+        $this->withHeaders($headers)->actingAs($user)->get('/catalog-admin');
+
+        $this->withHeaders($headers)
+            ->actingAs($user)
             ->post('/catalog-admin/logout', ['_token' => csrf_token()])
             ->assertRedirect(rtrim((string) config('app.admin_url'), '/').'/analytics');
     }

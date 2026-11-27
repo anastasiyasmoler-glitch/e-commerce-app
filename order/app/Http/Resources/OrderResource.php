@@ -15,6 +15,7 @@ class OrderResource
         return [
             'id' => $order->id,
             'user_id' => $order->user_id,
+            'user_email' => $order->user_email,
             'status' => $order->status,
             'total_cents' => $order->total_cents,
             'currency' => $order->currency,

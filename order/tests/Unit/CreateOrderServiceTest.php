@@ -28,13 +28,18 @@ class CreateOrderServiceTest extends TestCase
             1,
             'user@example.com',
             'unit-tx-key',
+            hash('sha256', json_encode([
+                'items' => [['product_id' => 88, 'quantity' => 3]],
+                'shipping_address' => null,
+            ], JSON_THROW_ON_ERROR)),
             [['product_id' => 88, 'quantity' => 3]],
         );
 
         $this->assertDatabaseHas('orders', ['status' => 'created', 'total_cents' => 900]);
-        $this->assertDatabaseHas('outbox_messages', [
-            'topic' => 'order.created',
-        ]);
+        $outbox = OutboxMessage::query()->first();
+        $this->assertNotNull($outbox);
+        $this->assertSame('order.created', $outbox->topic);
+        $this->assertSame('user@example.com', $outbox->payload['email'] ?? null);
         $this->assertSame(1, OutboxMessage::query()->count());
     }
 }

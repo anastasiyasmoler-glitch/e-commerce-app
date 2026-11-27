@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Contracts\LlmClient;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
+use Ecommerce\GatewayTrust\GatewayTestHeaders;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
@@ -23,11 +24,8 @@ class ReindexEndpointTest extends TestCase
 
     public function test_analyst_cannot_reindex(): void
     {
-        $this->postJson('/recommendations/reindex', [], [
-            'X-Auth-User-Id' => '2',
-            'X-Auth-User-Email' => 'analyst@example.com',
-            'X-Auth-User-Roles' => 'analyst',
-        ])->assertForbidden();
+        $this->postJson('/recommendations/reindex', [], GatewayTestHeaders::identity(2, 'analyst@example.com', 'analyst'))
+            ->assertForbidden();
     }
 
     public function test_admin_can_trigger_reindex(): void
@@ -94,11 +92,7 @@ class ReindexEndpointTest extends TestCase
      */
     private function customerHeaders(): array
     {
-        return [
-            'X-Auth-User-Id' => '5',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ];
+        return GatewayTestHeaders::identity(5, 'buyer@example.com', 'customer');
     }
 
     /**
@@ -106,10 +100,6 @@ class ReindexEndpointTest extends TestCase
      */
     private function adminHeaders(): array
     {
-        return [
-            'X-Auth-User-Id' => '1',
-            'X-Auth-User-Email' => 'admin@example.com',
-            'X-Auth-User-Roles' => 'admin',
-        ];
+        return GatewayTestHeaders::identity(1, 'admin@example.com', 'admin');
     }
 }

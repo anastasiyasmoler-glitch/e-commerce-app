@@ -16,7 +16,7 @@ interface CatalogProductProjectionRepositoryInterface
     /**
      * @return array{is_published: bool, in_stock: bool}|null
      */
-    public function syncStockAvailability(int $productId, int $storeId, bool $inStock): ?array;
+    public function syncStockAvailability(int $productId, int $storeId, bool $inStock, ?int $incomingVersion = null): ?array;
 
     /**
      * @return array{is_published: bool, in_stock: bool}|null

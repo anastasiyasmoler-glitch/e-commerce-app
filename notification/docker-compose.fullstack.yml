@@ -1,10 +1,10 @@
 services:
   mongo:
-    ports: []
+    ports: !reset []
   kafka:
-    ports: []
+    ports: !reset []
   nginx:
-    ports: []
+    ports: !reset []
   mail:
     ports:
       - "8026:8025"

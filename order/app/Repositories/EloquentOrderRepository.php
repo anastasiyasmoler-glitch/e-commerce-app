@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Repositories\Contracts\OrderRepositoryInterface;
+use App\Support\OrderTransitionPolicy;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class EloquentOrderRepository implements OrderRepositoryInterface
@@ -52,6 +53,10 @@ class EloquentOrderRepository implements OrderRepositoryInterface
 
     public function transitionStatus(int $orderId, string $fromStatus, string $toStatus): bool
     {
+        if (! OrderTransitionPolicy::canTransition($fromStatus, $toStatus)) {
+            return false;
+        }
+
         return Order::query()
             ->whereKey($orderId)
             ->where('status', $fromStatus)
@@ -67,6 +72,10 @@ class EloquentOrderRepository implements OrderRepositoryInterface
             return false;
         }
 
+        if (! OrderTransitionPolicy::canTransitionFromAny($fromStatuses, $toStatus)) {
+            return false;
+        }
+
         return Order::query()
             ->whereKey($orderId)
             ->whereIn('status', $fromStatuses)
@@ -76,12 +85,16 @@ class EloquentOrderRepository implements OrderRepositoryInterface
     /**
      * @return LengthAwarePaginator<int, Order>
      */
-    public function paginate(?int $userId, int $page, int $perPage): LengthAwarePaginator
+    public function paginate(?int $userId, int $page, int $perPage, ?string $status = null): LengthAwarePaginator
     {
         $query = Order::query()->with('items')->orderByDesc('id');
 
         if ($userId !== null) {
             $query->where('user_id', $userId);
+        }
+
+        if ($status !== null && $status !== '') {
+            $query->where('status', $status);
         }
 
         return $query->paginate(perPage: $perPage, page: $page);

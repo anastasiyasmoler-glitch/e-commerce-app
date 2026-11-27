@@ -3,12 +3,10 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Ecommerce\GatewayTrust\GatewayIdentityHmac;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Identity is established by the Auth gateway (JWT validated there via auth_request).
- */
 class TrustGatewayUser
 {
     public function handle(Request $request, Closure $next): Response
@@ -21,13 +19,22 @@ class TrustGatewayUser
         }
 
         $roles = $request->header('X-Auth-User-Roles');
+        $roleCsv = is_string($roles) ? trim($roles) : '';
+        $secret = (string) config('gateway.trust_secret');
+
+        if ($secret === '') {
+            abort(503, 'Gateway trust is not configured.');
+        }
+
+        $trust = (string) $request->header('X-Gateway-Trust', '');
+
+        if (! GatewayIdentityHmac::verify($secret, $trust, (int) $userId, trim($email), $roleCsv)) {
+            abort(401, 'Invalid gateway identity.');
+        }
 
         $request->attributes->set('auth_user_id', (int) $userId);
         $request->attributes->set('auth_user_email', trim($email));
-        $request->attributes->set(
-            'auth_user_roles',
-            is_string($roles) ? trim($roles) : '',
-        );
+        $request->attributes->set('auth_user_roles', $roleCsv);
 
         return $next($request);
     }

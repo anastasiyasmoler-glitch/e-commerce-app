@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
     'locked_until',
     'attempts',
     'last_error',
+    'dead_at',
 ])]
 class OutboxMessage extends Model
 {
@@ -29,6 +30,7 @@ class OutboxMessage extends Model
             'payload' => 'array',
             'published_at' => 'datetime',
             'locked_until' => 'datetime',
+            'dead_at' => 'datetime',
         ];
     }
 }

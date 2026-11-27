@@ -9,6 +9,12 @@ use App\Enums\PaymentWebhookOutcome;
 
 class FakePaymentGateway implements PaymentGatewayInterface
 {
+    public string $lastRefundProviderPaymentId = '';
+
+    public int $refundCallCount = 0;
+
+    public bool $throwOnStart = false;
+
     public function providerName(): string
     {
         return 'stripe';
@@ -17,8 +23,17 @@ class FakePaymentGateway implements PaymentGatewayInterface
     /**
      * @param  array<string, string>  $metadata
      */
-    public function startPayment(int $amountCents, string $currency, array $metadata): PaymentCheckoutResult
+    public function startPayment(
+        int $amountCents,
+        string $currency,
+        array $metadata,
+        ?string $idempotencyKey = null,
+    ): PaymentCheckoutResult
     {
+        if ($this->throwOnStart) {
+            throw new \RuntimeException('payment_provider_unavailable');
+        }
+
         $orderId = $metadata['order_id'] ?? '0';
 
         return new PaymentCheckoutResult(
@@ -32,6 +47,12 @@ class FakePaymentGateway implements PaymentGatewayInterface
     public function clientSecretForPayment(string $providerPaymentId): string
     {
         return 'cs_fake_'.$providerPaymentId;
+    }
+
+    public function refundPaymentIntent(string $providerPaymentId, ?string $idempotencyKey = null): void
+    {
+        $this->refundCallCount++;
+        $this->lastRefundProviderPaymentId = $providerPaymentId;
     }
 
     /**
@@ -52,11 +73,18 @@ class FakePaymentGateway implements PaymentGatewayInterface
             return null;
         }
 
+        $amount = isset($decoded['amount_cents']) && is_numeric($decoded['amount_cents'])
+            ? (int) $decoded['amount_cents']
+            : null;
+        $currency = isset($decoded['currency']) ? strtoupper((string) $decoded['currency']) : null;
+
         return new PaymentWebhookNotification(
             provider: $this->providerName(),
             providerPaymentId: $providerPaymentId,
             outcome: $outcome,
             failureReason: isset($decoded['failure_reason']) ? (string) $decoded['failure_reason'] : null,
+            amountCents: $amount,
+            currency: $currency,
         );
     }
 }

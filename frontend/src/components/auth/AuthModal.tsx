@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { googleStartUrl } from '@/api/authApi'
 import { formErrorMessage } from '@/lib/form'
 import { Button } from '@/components/ui/button'
 import { useLogin } from '@/hooks/useLogin'
@@ -165,6 +164,7 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
               type="password"
               placeholder="••••••••"
               autoComplete="new-password"
+              hint="At least 12 characters with upper and lower case letters and a number."
               error={registerForm.formState.errors.password?.message}
               {...registerForm.register('password')}
             />
@@ -173,9 +173,6 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
             </Button>
           </form>
         )}
-        <Button variant="outline" size="lg" className="h-11 w-full rounded-sm" asChild>
-          <a href={googleStartUrl()}>Continue with Google</a>
-        </Button>
         <p className="text-center text-[13px] text-muted-foreground">
           {mode === 'login' ? (
             <>

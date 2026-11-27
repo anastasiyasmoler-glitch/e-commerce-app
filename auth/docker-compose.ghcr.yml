@@ -1,0 +1,4 @@
+# Pre-built GHCR image (CI: ghcr.io/<org>/<repo>/auth).
+services:
+  back:
+    image: ${GHCR_IMAGE_AUTH:?set GHCR_IMAGE_AUTH to ghcr.io/OWNER/REPO/auth:tag}

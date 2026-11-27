@@ -1,0 +1,18 @@
+{
+    "name": "ecommerce/kafka-consume",
+    "version": "1.0.0",
+    "description": "Shared Kafka consumer helpers for e-commerce Laravel services",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "longlang/phpkafka": "^1.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ecommerce\\KafkaConsume\\": "src/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

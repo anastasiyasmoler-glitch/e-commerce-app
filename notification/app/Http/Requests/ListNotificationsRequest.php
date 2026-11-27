@@ -11,7 +11,15 @@ class ListNotificationsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $raw = $this->attributes->get('auth_user_roles');
+
+        if (! is_string($raw) || trim($raw) === '') {
+            return false;
+        }
+
+        $roles = array_values(array_filter(array_map('trim', explode(',', $raw))));
+
+        return in_array('admin', $roles, true) || in_array('analyst', $roles, true);
     }
 
     /**

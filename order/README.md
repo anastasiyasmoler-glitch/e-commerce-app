@@ -12,7 +12,8 @@ Manages customer orders, local product snapshots, Stripe payments, and saga step
 | --- | --- |
 | Runtime | PHP 8.5, Laravel 13 |
 | Database | PostgreSQL 16 |
-| Cache | Redis (idempotency keys) |
+| Cache | Redis (sessions, refresh tokens) |
+| Idempotency | PostgreSQL (`order_idempotency_keys`) |
 | Payments | Stripe (test mode) |
 | Messaging | Kafka, outbox relay |
 | Edge | Nginx TLS, host port **8445** |
@@ -59,10 +60,11 @@ Optional: `docker compose --profile stripe up` for Stripe CLI forwarding.
 
 | Service | Purpose |
 | --- | --- |
-| `sql`, `redis` | State and idempotency |
+| `sql`, `redis` | PostgreSQL state + idempotency keys; Redis cache only |
 | `back` | Laravel API |
 | `consumer` | Kafka consumer |
 | `outbox-relay` | Publish outbox to Kafka |
+| `scheduler` | Runs `saga:expire-stale-orders` every five minutes (`schedule:work`) |
 | `nginx` | TLS |
 
 ## Testing

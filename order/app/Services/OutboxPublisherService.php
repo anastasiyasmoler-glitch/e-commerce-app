@@ -38,13 +38,23 @@ class OutboxPublisherService
                 $sent++;
             } catch (Throwable $exception) {
                 $this->outbox->markFailed($message, $exception->getMessage());
+                $message->refresh();
 
-                Log::warning('Order outbox publish failed', [
-                    'outbox_id' => $message->id,
-                    'topic' => $message->topic,
-                    'attempts' => $message->attempts,
-                    'error' => $exception->getMessage(),
-                ]);
+                if ($message->dead_at !== null) {
+                    Log::error('Order outbox message marked dead', [
+                        'outbox_id' => $message->id,
+                        'topic' => $message->topic,
+                        'attempts' => $message->attempts,
+                        'error' => $exception->getMessage(),
+                    ]);
+                } else {
+                    Log::warning('Order outbox publish failed', [
+                        'outbox_id' => $message->id,
+                        'topic' => $message->topic,
+                        'attempts' => $message->attempts,
+                        'error' => $exception->getMessage(),
+                    ]);
+                }
             }
         }
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Infrastructure\ClickHouseClientFactory;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use JsonException;
 
 class AnalyticsEventIngestService
@@ -18,6 +19,7 @@ class AnalyticsEventIngestService
     public function handle(string $topic, array $payload): void
     {
         $occurredAt = $this->resolveOccurredAt($payload);
+        $payload = $this->redactSensitiveFields($topic, $payload);
 
         try {
             $encoded = json_encode($payload, JSON_THROW_ON_ERROR);
@@ -25,9 +27,17 @@ class AnalyticsEventIngestService
             throw new \InvalidArgumentException('Event payload must be JSON-serializable.', 0, $exception);
         }
 
+        $eventId = isset($payload['event_id']) && is_string($payload['event_id']) && $payload['event_id'] !== ''
+            ? $payload['event_id']
+            : (string) Str::uuid();
+
+        if ($this->eventAlreadyStored($eventId, $topic)) {
+            return;
+        }
+
         $this->clickHouse->make()->insert('events_raw', [
-            [$topic, $encoded, $occurredAt->format('Y-m-d H:i:s.u')],
-        ], ['topic', 'payload', 'occurred_at']);
+            [$eventId, $topic, $encoded, $occurredAt->format('Y-m-d H:i:s.u')],
+        ], ['event_id', 'topic', 'payload', 'occurred_at']);
     }
 
     /**
@@ -42,5 +52,44 @@ class AnalyticsEventIngestService
         }
 
         return CarbonImmutable::now('UTC');
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function redactSensitiveFields(string $topic, array $payload): array
+    {
+        if ($topic !== 'user.registered') {
+            return $payload;
+        }
+
+        $redacted = $payload;
+        unset($redacted['password'], $redacted['phone'], $redacted['name']);
+
+        if (isset($redacted['email']) && is_string($redacted['email']) && $redacted['email'] !== '') {
+            $redacted['email_hash'] = hash('sha256', strtolower($redacted['email']));
+            unset($redacted['email']);
+        }
+
+        return $redacted;
+    }
+
+    private function eventAlreadyStored(string $eventId, string $topic): bool
+    {
+        $row = $this->clickHouse->make()->select(
+            <<<'SQL'
+            SELECT count() AS total
+            FROM events_raw
+            WHERE event_id = {event_id:UUID}
+              AND topic = {topic:String}
+            SQL,
+            [
+                'event_id' => $eventId,
+                'topic' => $topic,
+            ],
+        )->fetchOne();
+
+        return (int) ($row['total'] ?? 0) > 0;
     }
 }

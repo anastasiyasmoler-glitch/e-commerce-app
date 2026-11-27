@@ -32,8 +32,17 @@ export function useOrderConfirmationPage() {
   const queryClient = useQueryClient()
 
   useEffect(() => {
-    if (returnedFromStripe) {
-      cart.clear()
+    if (!returnedFromStripe) {
+      return
+    }
+    cart.clear()
+    if (typeof sessionStorage !== 'undefined') {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i)
+        if (key?.startsWith('checkout-pending-order:') || key?.startsWith('checkout-idempotency:')) {
+          sessionStorage.removeItem(key)
+        }
+      }
     }
   }, [returnedFromStripe, cart.clear])
 
@@ -67,6 +76,8 @@ export function useOrderConfirmationPage() {
     : null
   const timeline = order ? orderTimelineProgress(order.status) : null
 
+  const showPaymentForm = order?.status === 'payment_pending'
+
   return {
     orderId: validId ? orderId : null,
     query,
@@ -77,6 +88,8 @@ export function useOrderConfirmationPage() {
     banner,
     timeline,
     canCancel: order ? canCancelOrder(order.status) : false,
+    showPaymentForm,
+    returnedFromStripe,
     cancel,
   }
 }

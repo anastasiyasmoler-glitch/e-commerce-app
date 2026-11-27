@@ -5,11 +5,15 @@ namespace App\Services;
 use App\Contracts\KafkaPublisherInterface;
 use App\Jobs\SendNotificationEmailJob;
 use App\Mail\OrderCancelledMail;
+use App\Mail\OrderCompletedMail;
 use App\Mail\OrderConfirmedMail;
 use App\Mail\OrderPaidMail;
+use App\Mail\OrderPaymentFailedMail;
+use App\Mail\OrderShippedMail;
 use App\Mail\UserRegisteredMail;
 use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
+use App\Support\NotificationDedupeKey;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Mail\Mailable;
 use InvalidArgumentException;
@@ -31,9 +35,25 @@ class NotificationDispatchService
     {
         $this->assertKnownEvent($event);
 
-        $log = $this->logs->createPending($event, 'email', $recipient, $payload);
+        if ($event === 'order.confirmed' && isset($payload['order_id'])) {
+            $paidDedupe = NotificationDedupeKey::forEvent('order.paid', $recipient, $payload);
+            $paidExisting = $this->logs->findInFlightOrSentByDedupeKey($paidDedupe);
 
-        SendNotificationEmailJob::dispatch((string) $log->getKey(), $skipDlqPublish);
+            if ($paidExisting !== null) {
+                return $paidExisting;
+            }
+        }
+
+        $dedupeKey = NotificationDedupeKey::forEvent($event, $recipient, $payload);
+        $existing = $this->logs->findInFlightOrSentByDedupeKey($dedupeKey);
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $log = $this->logs->createPending($event, 'email', $recipient, $payload, $dedupeKey);
+
+        SendNotificationEmailJob::dispatch((string) $log->getKey(), $skipDlqPublish)->afterCommit();
 
         return $log;
     }
@@ -47,7 +67,14 @@ class NotificationDispatchService
     {
         $this->assertKnownEvent($event);
 
-        $log = $this->logs->createPending($event, 'email', $recipient, $payload);
+        $dedupeKey = NotificationDedupeKey::forEvent($event, $recipient, $payload);
+        $existing = $this->logs->findInFlightOrSentByDedupeKey($dedupeKey);
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $log = $this->logs->createPending($event, 'email', $recipient, $payload, $dedupeKey);
         $maxAttempts = max(1, (int) config('kafka.max_attempts'));
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
@@ -107,13 +134,20 @@ class NotificationDispatchService
             return;
         }
 
-        $this->publishDlq(
-            (string) $log->event,
-            (string) $log->recipient,
-            (array) $log->payload,
-            $log,
-        );
-        $this->logs->markDlq($log);
+        try {
+            $this->publishDlq(
+                (string) $log->event,
+                (string) $log->recipient,
+                (array) $log->payload,
+                $log,
+            );
+            $this->logs->markDlq($log);
+        } catch (Throwable $exception) {
+            $this->logs->markFailed(
+                $log,
+                'Delivery exhausted; DLQ publish failed: '.$exception->getMessage(),
+            );
+        }
     }
 
     public function replayNotificationLog(string $notificationLogId): NotificationLog
@@ -165,7 +199,7 @@ class NotificationDispatchService
      */
     private function publishDlq(string $event, string $recipient, array $payload, NotificationLog $log): void
     {
-        $this->kafka->publish((string) config('kafka.dlq_topic'), [
+        $this->kafka->publish((string) config('kafka.dlq.topic'), [
             'event' => $event,
             'recipient' => $recipient,
             'payload' => $payload,
@@ -200,6 +234,9 @@ class NotificationDispatchService
             'order.paid' => new OrderPaidMail($payload),
             'order.confirmed' => new OrderConfirmedMail($payload),
             'order.cancelled' => new OrderCancelledMail($payload),
+            'order.payment_failed' => new OrderPaymentFailedMail($payload),
+            'order.shipped' => new OrderShippedMail($payload),
+            'order.completed' => new OrderCompletedMail($payload),
             default => throw new InvalidArgumentException("Unknown notification event [{$event}]."),
         };
     }

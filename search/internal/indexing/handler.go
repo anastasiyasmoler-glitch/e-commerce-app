@@ -11,6 +11,7 @@ import (
 
 type ProductStore interface {
 	UpsertProduct(ctx context.Context, doc opensearch.ProductDocument) error
+	UpsertProductCatalog(ctx context.Context, doc opensearch.ProductDocument) error
 	DeleteProduct(ctx context.Context, productID string) error
 	PatchProductAvailability(ctx context.Context, productID string, available bool) error
 }
@@ -31,12 +32,40 @@ func NewHandler(products ProductStore, categories CategoryStore) *Handler {
 
 func (h *Handler) Handle(ctx context.Context, topic string, payload []byte) error {
 	switch topic {
-	case "product.created", "product.updated", "product.published":
-		doc, err := productDocumentFromPayload(payload)
+	case "product.created", "product.published":
+		var raw map[string]json.RawMessage
+		if err := json.Unmarshal(payload, &raw); err != nil {
+			return fmt.Errorf("decode product payload: %w", err)
+		}
+		if !productIsPublished(raw) {
+			id, err := requiredStringID(raw, "id")
+			if err != nil {
+				return err
+			}
+			return h.products.DeleteProduct(ctx, id)
+		}
+		doc, err := productDocumentFromPayload(payload, true)
 		if err != nil {
 			return err
 		}
 		return h.products.UpsertProduct(ctx, doc)
+	case "product.updated":
+		var raw map[string]json.RawMessage
+		if err := json.Unmarshal(payload, &raw); err != nil {
+			return fmt.Errorf("decode product payload: %w", err)
+		}
+		if !productIsPublished(raw) {
+			id, err := requiredStringID(raw, "id")
+			if err != nil {
+				return err
+			}
+			return h.products.DeleteProduct(ctx, id)
+		}
+		doc, err := productDocumentFromPayload(payload, false)
+		if err != nil {
+			return err
+		}
+		return h.products.UpsertProductCatalog(ctx, doc)
 	case "product.unpublished":
 		id, err := productIDFromDeletePayload(payload)
 		if err != nil {
@@ -73,7 +102,7 @@ func (h *Handler) Handle(ctx context.Context, topic string, payload []byte) erro
 	}
 }
 
-func productDocumentFromPayload(payload []byte) (opensearch.ProductDocument, error) {
+func productDocumentFromPayload(payload []byte, includeAvailability bool) (opensearch.ProductDocument, error) {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(payload, &raw); err != nil {
 		return opensearch.ProductDocument{}, fmt.Errorf("decode product payload: %w", err)
@@ -108,33 +137,47 @@ func productDocumentFromPayload(payload []byte) (opensearch.ProductDocument, err
 		Image:       image,
 		Description: description,
 		Price:       optionalInt(raw, "price"),
-		Available:   productAvailableFromPayload(raw),
+	}
+
+	if includeAvailability {
+		available, known := productAvailabilityFromPayload(raw)
+		if known {
+			doc.Available = available
+		} else {
+			doc.Available = true
+		}
 	}
 
 	if attrs, ok := raw["attributes"]; ok && len(attrs) > 0 && string(attrs) != "null" {
-		var decoded map[string]any
-		if err := json.Unmarshal(attrs, &decoded); err != nil {
-			return opensearch.ProductDocument{}, fmt.Errorf("decode attributes: %w", err)
+		trimmed := string(attrs)
+		if trimmed == "[]" {
+			doc.Attributes = map[string]any{}
+		} else {
+			var decoded map[string]any
+			if err := json.Unmarshal(attrs, &decoded); err != nil {
+				return opensearch.ProductDocument{}, fmt.Errorf("decode attributes: %w", err)
+			}
+			doc.Attributes = decoded
 		}
-		doc.Attributes = decoded
 	}
 
 	return doc, nil
 }
 
-func productAvailableFromPayload(raw map[string]json.RawMessage) bool {
+func productAvailabilityFromPayload(raw map[string]json.RawMessage) (bool, bool) {
 	if inStock, ok := raw["in_stock"]; ok && len(inStock) > 0 && string(inStock) != "null" {
 		var parsed bool
 		if err := json.Unmarshal(inStock, &parsed); err == nil {
-			return parsed
+			return parsed, true
 		}
 	}
 	quantity := optionalInt(raw, "quantity")
 	reserved := optionalInt(raw, "reserved")
 	if quantity > 0 || reserved > 0 {
-		return quantity-reserved > 0
+		return quantity-reserved > 0, true
 	}
-	return true
+
+	return false, false
 }
 
 func productIDFromDeletePayload(payload []byte) (string, error) {
@@ -162,6 +205,20 @@ func availabilityFromStockPayload(payload []byte) (string, bool, error) {
 	available := quantity-reserved > 0
 
 	return productID, available, nil
+}
+
+func productIsPublished(raw map[string]json.RawMessage) bool {
+	pub, ok := raw["is_published"]
+	if !ok || len(pub) == 0 || string(pub) == "null" {
+		return false
+	}
+
+	var published bool
+	if err := json.Unmarshal(pub, &published); err != nil {
+		return true
+	}
+
+	return published
 }
 
 func categoryDocumentFromPayload(payload []byte) (opensearch.CategoryDocument, error) {

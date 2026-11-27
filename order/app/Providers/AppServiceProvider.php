@@ -7,7 +7,9 @@ use App\Contracts\PaymentGatewayInterface;
 use App\Infrastructure\Payments\FakePaymentGateway;
 use App\Infrastructure\Payments\StripePaymentGateway;
 use App\Kafka\ArrayKafkaPublisher;
+use App\Kafka\LonglangKafkaPublisher;
 use App\Kafka\OutboxKafkaPublisher;
+use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use App\Repositories\Contracts\OrderIdempotencyRepositoryInterface;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Repositories\Contracts\OutboxMessageRepositoryInterface;
@@ -16,6 +18,9 @@ use App\Repositories\EloquentOrderIdempotencyRepository;
 use App\Repositories\EloquentOrderRepository;
 use App\Repositories\EloquentOutboxMessageRepository;
 use App\Repositories\EloquentProductSnapshotRepository;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +37,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(OrderIdempotencyRepositoryInterface::class, EloquentOrderIdempotencyRepository::class);
 
         $this->app->singleton(ArrayKafkaPublisher::class);
+        $this->app->singleton(LonglangKafkaPublisher::class);
+        $this->app->singleton(DeadLetterPublisher::class, fn () => new DeadLetterPublisher(config('kafka')));
 
         $this->app->bind(KafkaPublisherInterface::class, OutboxKafkaPublisher::class);
 
@@ -43,6 +50,30 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        RateLimiter::for('order-create', function (Request $request): Limit {
+            $userId = $request->attributes->get('auth_user_id');
+
+            return Limit::perMinute((int) config('order.rate_limits.create_per_minute', 30))
+                ->by(is_numeric($userId) ? 'user:'.(int) $userId : $request->ip());
+        });
+
+        if ($this->app->environment('production')) {
+            $gatewaySecret = config('gateway.trust_secret');
+
+            if (! is_string($gatewaySecret) || trim($gatewaySecret) === '') {
+                throw new \RuntimeException('GATEWAY_TRUST_SECRET must be set in production for order API trust.');
+            }
+
+            $secret = config('services.stripe.webhook_secret');
+
+            if (
+                ! is_string($secret)
+                || trim($secret) === ''
+                || $secret === 'whsec_'
+                || str_contains($secret, 'placeholder')
+            ) {
+                throw new \RuntimeException('STRIPE_WEBHOOK_SECRET must be set to a real webhook signing secret in production.');
+            }
+        }
     }
 }

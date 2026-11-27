@@ -12,11 +12,12 @@ class ArrayKafkaPublisher implements KafkaPublisherInterface
     /**
      * @param  array<string, mixed>  $body
      */
-    public function publish(string $topic, array $body): void
+    public function publish(string $topic, array $body, ?string $partitionKey = null): void
     {
         $this->messages[] = [
             'topic' => $topic,
             'body' => $body,
+            'key' => $partitionKey,
         ];
     }
 }

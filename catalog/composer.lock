@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "630297ef2743dfd8016be244dd498409",
+    "content-hash": "67b184e79941a121bdc48d63f385bde3",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1287,6 +1287,59 @@
                 }
             ],
             "time": "2025-10-31T18:51:33+00:00"
+        },
+        {
+            "name": "ecommerce/gateway-trust",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../packages/ecommerce-gateway-trust",
+                "reference": "ff2a97dc268c3178b0f6ef4e0994813864795c70"
+            },
+            "require": {
+                "php": "^8.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Ecommerce\\GatewayTrust\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "HMAC trust token for Auth gateway identity headers",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "ecommerce/kafka-consume",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../packages/ecommerce-kafka-consume",
+                "reference": "9ef6463a5bf4d488fef41a66ffd85d93961198c7"
+            },
+            "require": {
+                "longlang/phpkafka": "^1.2",
+                "php": "^8.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Ecommerce\\KafkaConsume\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Shared Kafka consumer helpers for e-commerce Laravel services",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
         },
         {
             "name": "egulias/email-validator",

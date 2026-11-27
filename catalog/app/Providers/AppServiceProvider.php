@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Contracts\KafkaPublisherInterface;
 use App\Http\Responses\GatewayLogoutResponse;
 use App\Kafka\ArrayKafkaPublisher;
+use App\Kafka\LonglangKafkaPublisher;
 use App\Kafka\OutboxKafkaPublisher;
+use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttributeValue;
@@ -21,6 +23,9 @@ use App\Repositories\EloquentCatalogReadRepository;
 use App\Repositories\EloquentOutboxMessageRepository;
 use App\Repositories\EloquentStockRepository;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -40,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
             EloquentOutboxMessageRepository::class,
         );
         $this->app->singleton(ArrayKafkaPublisher::class);
+        $this->app->singleton(LonglangKafkaPublisher::class);
+        $this->app->singleton(DeadLetterPublisher::class, fn () => new DeadLetterPublisher(config('kafka')));
         $this->app->bind(KafkaPublisherInterface::class, function ($app) {
             if ($app->environment('testing')) {
                 return $app->make(ArrayKafkaPublisher::class);
@@ -53,6 +60,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        RateLimiter::for('catalog-api', function (Request $request): Limit {
+            $perMinute = (int) config('catalog.rate_limit_per_minute', 120);
+
+            return Limit::perMinute($perMinute)->by($request->ip() ?? 'unknown');
+        });
+
+        if ($this->app->environment('production') && ! $this->app->runningUnitTests()) {
+            if ((string) config('gateway.trust_secret') === '') {
+                throw new \RuntimeException('GATEWAY_TRUST_SECRET must be set in production for Filament admin trust.');
+            }
+        }
+
         Product::observe(ProductObserver::class);
         ProductAttributeValue::observe(ProductAttributeValueObserver::class);
         Category::observe(CategoryObserver::class);

@@ -14,6 +14,7 @@ use MongoDB\Laravel\Eloquent\Model;
  * @property int $attempts
  * @property string|null $error_message
  * @property bool $is_dlq
+ * @property string|null $dedupe_key
  * @property Carbon|null $sent_at
  * @property Carbon|null $created_at
  */
@@ -38,6 +39,7 @@ class NotificationLog extends Model
         'attempts',
         'error_message',
         'is_dlq',
+        'dedupe_key',
         'sent_at',
     ];
 

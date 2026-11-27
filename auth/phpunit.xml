@@ -38,5 +38,7 @@
         <env name="JWT_TTL" value="15"/>
         <env name="JWT_REFRESH_TTL" value="10080"/>
         <env name="JWT_BLACKLIST_ENABLED" value="true"/>
+        <env name="GATEWAY_TRUST_SECRET" value="test-gateway-trust-secret" force="true"/>
+        <env name="KAFKA_SASL_ENABLED" value="false"/>
     </php>
 </phpunit>

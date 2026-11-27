@@ -10,7 +10,7 @@ export function useLogout() {
     onSettled: async () => {
       setAccessToken(null)
       queryClient.setQueryData(authKeys.session, false)
-      queryClient.removeQueries({ queryKey: authKeys.me })
+      queryClient.clear()
     },
   })
 }

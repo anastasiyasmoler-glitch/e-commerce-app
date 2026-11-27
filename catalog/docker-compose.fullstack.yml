@@ -1,9 +1,9 @@
 services:
   sql:
-    ports: []
+    ports: !reset []
   redis:
-    ports: []
+    ports: !reset []
   minio:
-    ports: []
+    ports: !reset []
   nginx:
-    ports: []
+    ports: !reset []

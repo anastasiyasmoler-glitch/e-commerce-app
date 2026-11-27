@@ -34,6 +34,7 @@ class OrderController extends Controller
             $this->gatewayCanViewAllOrders($request),
             $request->page(),
             $request->perPage(),
+            $request->statusFilter(),
         );
 
         return response()->json([
@@ -66,14 +67,19 @@ class OrderController extends Controller
 
     public function payment(Request $request, int $order): JsonResponse
     {
+        $userId = $this->gatewayUserId($request);
         $model = $this->orderRead->findForViewer(
-            $this->gatewayUserId($request),
+            $userId,
             $this->gatewayCanViewAllOrders($request),
             $order,
         );
 
         if ($model === null) {
             abort(404);
+        }
+
+        if ((int) $model->user_id !== $userId && ! $this->gatewayIsAdmin($request)) {
+            abort(403, 'Payment checkout is only available to the order owner.');
         }
 
         return response()->json(['data' => $this->payments->paymentDetailsForOrder($model)]);
@@ -85,9 +91,10 @@ class OrderController extends Controller
             $request->userId(),
             $request->userEmail(),
             $request->idempotencyKey(),
+            $request->requestFingerprint(),
             $request->lineItems(),
             $request->validated('shipping_address'),
-            (string) ($request->validated('currency') ?? 'USD'),
+            (string) config('order.default_currency', 'USD'),
         );
 
         return response()->json(['data' => OrderResource::toArray($order)], 201);
@@ -95,9 +102,19 @@ class OrderController extends Controller
 
     public function cancel(Request $request, int $order): JsonResponse
     {
+        $request->validate([
+            'reason' => ['sometimes', 'string', 'max:255'],
+        ]);
+
+        $isAdmin = $this->gatewayIsAdmin($request);
+
+        if (! $isAdmin && ! $this->gatewayIsCustomer($request)) {
+            abort(403, 'Only customers or admins can cancel orders.');
+        }
+
         $model = $this->cancelOrder->cancelForViewer(
             $this->gatewayUserId($request),
-            $this->gatewayCanViewAllOrders($request),
+            $isAdmin,
             $order,
             $request->input('reason') !== null ? (string) $request->input('reason') : null,
         );
@@ -107,8 +124,8 @@ class OrderController extends Controller
 
     public function ship(Request $request, int $order): JsonResponse
     {
-        if (! $this->gatewayCanViewAllOrders($request)) {
-            abort(403, 'Only staff can ship orders.');
+        if (! $this->gatewayIsAdmin($request)) {
+            abort(403, 'Only admins can ship orders.');
         }
 
         $model = $this->fulfillment->shipForStaff($order);
@@ -118,8 +135,8 @@ class OrderController extends Controller
 
     public function complete(Request $request, int $order): JsonResponse
     {
-        if (! $this->gatewayCanViewAllOrders($request)) {
-            abort(403, 'Only staff can complete orders.');
+        if (! $this->gatewayIsAdmin($request)) {
+            abort(403, 'Only admins can complete orders.');
         }
 
         $model = $this->fulfillment->completeForStaff($order);

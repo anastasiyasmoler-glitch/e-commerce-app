@@ -1,24 +1,28 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useOrders } from '@/hooks/useOrders'
 import { ORDER_STATUS_FILTER_OPTIONS } from '@/lib/order/formatOrderRow'
 
 export function useOrdersPage() {
+  const [page, setPage] = useState(1)
   const [status, setStatus] = useState('all')
-  const orders = useOrders()
+  const orders = useOrders(page, status)
 
-  const rows = useMemo(
-    () =>
-      (orders.data ?? []).filter(
-        (order) => status === 'all' || order.rawStatus === status,
-      ),
-    [orders.data, status],
-  )
+  useEffect(() => {
+    setPage(1)
+  }, [status])
+
+  const rows = orders.data?.rows ?? []
+
+  const meta = orders.data?.meta
 
   return {
+    page,
+    setPage,
     status,
     setStatus,
     orders,
     rows,
+    meta,
     statusOptions: ORDER_STATUS_FILTER_OPTIONS,
   }
 }

@@ -26,3 +26,9 @@ catalog/docker/nginx/certs/*.key
 auth/docker/nginx/certs/*.pem
 auth/docker/nginx/certs/*.key
 !auth/docker/nginx/certs/.gitkeep
+order/docker/nginx/certs/*.pem
+order/docker/nginx/certs/*.key
+!order/docker/nginx/certs/.gitkeep
+analytics/docker/nginx/certs/*.pem
+analytics/docker/nginx/certs/*.key
+!analytics/docker/nginx/certs/.gitkeep

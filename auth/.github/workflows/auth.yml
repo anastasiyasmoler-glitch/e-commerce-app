@@ -4,10 +4,18 @@ on:
   push:
     paths:
       - 'auth/**'
+      - 'scripts/check-gateway-auth-headers.sh'
+      - 'scripts/check-compose-published-ports.sh'
+      - 'scripts/check-compose-release-env.sh'
+      - '**/docker-compose*.yml'
       - '.github/workflows/auth.yml'
   pull_request:
     paths:
       - 'auth/**'
+      - 'scripts/check-gateway-auth-headers.sh'
+      - 'scripts/check-compose-published-ports.sh'
+      - 'scripts/check-compose-release-env.sh'
+      - '**/docker-compose*.yml'
       - '.github/workflows/auth.yml'
 
 concurrency:
@@ -15,6 +23,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gateway-nginx:
+    name: Gateway nginx contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Auth header propagation
+        run: ./scripts/check-gateway-auth-headers.sh
+
+      - name: Compose published ports (release fullstack)
+        run: ./scripts/check-compose-published-ports.sh
+
+      - name: Compose release env (fail-closed YAML)
+        run: chmod +x ./scripts/check-compose-release-env.sh && ./scripts/check-compose-release-env.sh
+
   lint:
     name: Lint and format
     runs-on: ubuntu-latest
@@ -58,7 +80,7 @@ jobs:
 
   test:
     name: Unit and integration tests
-    needs: static-analysis
+    needs: [static-analysis, gateway-nginx]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -114,7 +136,7 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: auth
+          context: .
           file: auth/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}

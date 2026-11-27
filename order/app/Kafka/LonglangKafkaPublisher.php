@@ -2,6 +2,8 @@
 
 namespace App\Kafka;
 
+use Ecommerce\KafkaConsume\Concerns\AppliesKafkaProducerTimeouts;
+use Ecommerce\KafkaConsume\Concerns\AppliesKafkaSasl;
 use JsonException;
 use longlang\phpkafka\Producer\Producer;
 use longlang\phpkafka\Producer\ProducerConfig;
@@ -11,6 +13,16 @@ use longlang\phpkafka\Producer\ProducerConfig;
  */
 class LonglangKafkaPublisher
 {
+    use AppliesKafkaProducerTimeouts;
+    use AppliesKafkaSasl;
+
+    private ?Producer $producer = null;
+
+    public function __destruct()
+    {
+        $this->close();
+    }
+
     /**
      * @param  array<string, mixed>  $body
      *
@@ -18,18 +30,37 @@ class LonglangKafkaPublisher
      */
     public function publish(string $topic, array $body, ?string $key = null): void
     {
+        $producer = $this->producer();
+
+        $messageKey = $key ?? (string) ($body['order_id'] ?? $body['product_id'] ?? $topic);
+        $producer->send($topic, json_encode($body, JSON_THROW_ON_ERROR), $messageKey);
+    }
+
+    public function close(): void
+    {
+        if ($this->producer === null) {
+            return;
+        }
+
+        $this->producer->close();
+        $this->producer = null;
+    }
+
+    private function producer(): Producer
+    {
+        if ($this->producer !== null) {
+            return $this->producer;
+        }
+
         $config = new ProducerConfig;
         $config->setBootstrapServer((string) config('kafka.brokers'));
         $config->setUpdateBrokers(true);
         $config->setAcks(-1);
+        $this->applyKafkaSasl($config);
+        $this->applyKafkaProducerTimeouts($config);
 
-        $producer = new Producer($config);
+        $this->producer = new Producer($config);
 
-        try {
-            $messageKey = $key ?? (string) ($body['order_id'] ?? $body['product_id'] ?? $topic);
-            $producer->send($topic, json_encode($body, JSON_THROW_ON_ERROR), $messageKey);
-        } finally {
-            $producer->close();
-        }
+        return $this->producer;
     }
 }

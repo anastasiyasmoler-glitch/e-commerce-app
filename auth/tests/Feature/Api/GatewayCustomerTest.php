@@ -17,7 +17,7 @@ class GatewayCustomerTest extends TestCase
 
         $login = $this->postJson('/login', [
             'email' => 'buyer@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ]);
 
         $token = (string) $login->json('access_token');

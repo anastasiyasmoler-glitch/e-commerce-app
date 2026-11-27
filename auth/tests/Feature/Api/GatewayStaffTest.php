@@ -17,7 +17,7 @@ class GatewayStaffTest extends TestCase
 
         $token = (string) $this->postJson('/login', [
             'email' => 'staff-admin@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ])->json('access_token');
 
         $this->get('/_gateway/staff', [
@@ -36,7 +36,7 @@ class GatewayStaffTest extends TestCase
 
         $token = (string) $this->postJson('/login', [
             'email' => 'staff-analyst@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ])->json('access_token');
 
         $this->get('/_gateway/staff', [
@@ -54,7 +54,7 @@ class GatewayStaffTest extends TestCase
 
         $token = (string) $this->postJson('/login', [
             'email' => 'buyer@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ])->json('access_token');
 
         $this->get('/_gateway/staff', [

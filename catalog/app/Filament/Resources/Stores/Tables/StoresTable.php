@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Stores\Tables;
 
+use App\Models\Store;
+use App\Services\DeleteStoreService;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -35,7 +37,11 @@ class StoresTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Support\Collection $records): void {
+                            $service = app(DeleteStoreService::class);
+                            $records->each(fn (Store $store) => $service->delete($store));
+                        }),
                 ]),
             ]);
     }

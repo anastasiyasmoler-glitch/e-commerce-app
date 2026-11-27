@@ -12,6 +12,7 @@ export type OrderItem = {
 export type OrderRecord = {
   id: number
   user_id: number
+  user_email?: string | null
   status: string
   total_cents: number
   currency: string

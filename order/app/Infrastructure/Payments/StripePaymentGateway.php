@@ -8,6 +8,7 @@ use App\Dto\PaymentWebhookNotification;
 use App\Enums\PaymentWebhookOutcome;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\PaymentIntent;
+use Stripe\Refund;
 use Stripe\Stripe;
 use Stripe\Webhook;
 
@@ -21,16 +22,26 @@ class StripePaymentGateway implements PaymentGatewayInterface
     /**
      * @param  array<string, string>  $metadata
      */
-    public function startPayment(int $amountCents, string $currency, array $metadata): PaymentCheckoutResult
+    public function startPayment(
+        int $amountCents,
+        string $currency,
+        array $metadata,
+        ?string $idempotencyKey = null,
+    ): PaymentCheckoutResult
     {
         Stripe::setApiKey((string) config('services.stripe.secret'));
+
+        $options = [];
+        if ($idempotencyKey !== null && $idempotencyKey !== '') {
+            $options['idempotency_key'] = $idempotencyKey;
+        }
 
         $intent = PaymentIntent::create([
             'amount' => $amountCents,
             'currency' => strtolower($currency),
             'automatic_payment_methods' => ['enabled' => true],
             'metadata' => $metadata,
-        ]);
+        ], $options);
 
         return new PaymentCheckoutResult(
             provider: $this->providerName(),
@@ -38,6 +49,20 @@ class StripePaymentGateway implements PaymentGatewayInterface
             amountCents: $amountCents,
             currency: $currency,
         );
+    }
+
+    public function refundPaymentIntent(string $providerPaymentId, ?string $idempotencyKey = null): void
+    {
+        Stripe::setApiKey((string) config('services.stripe.secret'));
+
+        $options = [];
+        if ($idempotencyKey !== null && $idempotencyKey !== '') {
+            $options['idempotency_key'] = $idempotencyKey;
+        }
+
+        Refund::create([
+            'payment_intent' => $providerPaymentId,
+        ], $options);
     }
 
     public function clientSecretForPayment(string $providerPaymentId): string
@@ -65,8 +90,8 @@ class StripePaymentGateway implements PaymentGatewayInterface
 
         try {
             $event = Webhook::constructEvent($payload, $signature, $secret);
-        } catch (SignatureVerificationException $exception) {
-            abort(400, $exception->getMessage());
+        } catch (SignatureVerificationException) {
+            abort(400, 'Invalid webhook signature.');
         }
 
         $array = $event->toArray();
@@ -78,11 +103,18 @@ class StripePaymentGateway implements PaymentGatewayInterface
             return null;
         }
 
+        $amountCents = data_get($array, 'data.object.amount');
+        $currency = data_get($array, 'data.object.currency');
+        $amount = is_numeric($amountCents) ? (int) $amountCents : null;
+        $currencyCode = is_string($currency) && $currency !== '' ? strtoupper($currency) : null;
+
         if ($type === 'payment_intent.succeeded') {
             return new PaymentWebhookNotification(
                 provider: $this->providerName(),
                 providerPaymentId: $intentId,
                 outcome: PaymentWebhookOutcome::Succeeded,
+                amountCents: $amount,
+                currency: $currencyCode,
             );
         }
 
@@ -94,6 +126,8 @@ class StripePaymentGateway implements PaymentGatewayInterface
                 providerPaymentId: $intentId,
                 outcome: PaymentWebhookOutcome::Failed,
                 failureReason: $message,
+                amountCents: $amount,
+                currency: $currencyCode,
             );
         }
 

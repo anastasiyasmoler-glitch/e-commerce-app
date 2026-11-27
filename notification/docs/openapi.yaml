@@ -5,7 +5,8 @@ info:
   description: |
     Notification history of sent emails (events consumed from Kafka, dispatched via mail, logged in MongoDB).
     Routes have the `/api` prefix (Laravel api routes). Read-only history; sending happens via Kafka consumers.
-    History endpoints are protected by the auth gateway (staff JWT: admin or analyst).
+    Identity is injected by the auth gateway as `X-Auth-User-*` headers after JWT validation.
+    List/detail require staff (`admin` or `analyst`). Replay DLQ is **admin only**.
 servers:
   - url: https://localhost
     description: Auth gateway (notification paths proxied under /api/notifications)
@@ -64,6 +65,16 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/NotificationLog'
+        '401':
+          description: Missing gateway identity headers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Staff only (admin or analyst)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /api/notifications/{id}:
     get:
@@ -90,6 +101,16 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/NotificationLog'
+        '401':
+          description: Missing gateway identity headers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Staff only (admin or analyst)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -98,6 +119,7 @@ paths:
       tags: [History]
       summary: Re-queue a notification that was moved to DLQ
       operationId: replayNotification
+      description: Admin role only.
       security:
         - bearerAuth: []
       parameters:
@@ -121,6 +143,16 @@ paths:
                     example: Notification replay queued.
                   data:
                     $ref: '#/components/schemas/NotificationLog'
+        '401':
+          description: Missing gateway identity headers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Admin only
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -146,7 +178,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Staff JWT enforced by the auth gateway (admin or analyst).
+      description: Access JWT validated by the auth gateway; user id/roles forwarded as `X-Auth-User-*`.
   schemas:
     NotificationLog:
       type: object

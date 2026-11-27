@@ -1,0 +1,41 @@
+# With COMPOSE_USE_GHCR=1 / baked images: mount only runtime config, not the whole source tree.
+# Fail-closed: Stripe, gateway trust, and Kafka SASL must be set in order/.env (no compose placeholders).
+x-order-prod-env: &order-prod-env
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:?Set GATEWAY_TRUST_SECRET in order/.env}
+  KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in order/.env}
+  STRIPE_PUBLISHABLE: ${STRIPE_PUBLISHABLE:?Set STRIPE_PUBLISHABLE in order/.env}
+  STRIPE_SECRET: ${STRIPE_SECRET:?Set STRIPE_SECRET in order/.env}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Set STRIPE_WEBHOOK_SECRET in order/.env}
+
+services:
+  back:
+    volumes: !reset
+      - ./.env:/var/www/html/.env:ro
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+    environment:
+      <<: *order-prod-env
+  outbox-relay:
+    volumes: !reset []
+    environment:
+      <<: *order-prod-env
+  consumer:
+    volumes: !reset []
+    environment:
+      <<: *order-prod-env
+  queue:
+    volumes: !reset []
+    environment:
+      <<: *order-prod-env
+  scheduler:
+    volumes: !reset []
+    environment:
+      <<: *order-prod-env
+  nginx:
+    volumes: !reset
+      - ./docker/nginx/certs:/etc/nginx/certs
+  stripe-cli:
+    profiles:
+      - dev

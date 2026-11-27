@@ -36,13 +36,16 @@ export function CheckoutPage() {
     )
   }
 
-  const totalCents = checkout.lines.reduce(
+  const showPaymentForm = checkout.payOrderId !== null
+  const order = checkout.payOrder
+  const summaryFromOrder = showPaymentForm && order !== undefined
+  const cartTotalCents = checkout.lines.reduce(
     (sum, line) => sum + line.priceCents * line.quantity,
     0,
   )
-  const currency = 'USD'
+  const totalCents = summaryFromOrder ? order.total_cents : cartTotalCents
+  const currency = summaryFromOrder ? order.currency : 'USD'
   const profile = checkout.profile
-  const showPaymentForm = checkout.payOrderId !== null
 
   return (
     <Container className="py-8 pb-16">
@@ -134,24 +137,41 @@ export function CheckoutPage() {
 
         <aside className="checkout-summary sticky top-24 h-fit">
           <h2 className="font-display text-[20px] font-medium">Your order</h2>
+          {showPaymentForm && !summaryFromOrder ? (
+            <p className="mt-4 text-[13px] text-muted" role="status">
+              Loading order summary…
+            </p>
+          ) : null}
           <ul className="mt-4">
-            {checkout.lines.map((line) => (
-              <li key={line.productId} className="checkout-summary-item">
-                <ProductImage
-                  name={line.name}
-                  slug={line.slug}
-                  imageUrl={line.imageUrl}
-                  className="size-12 shrink-0 rounded-[6px] object-cover"
-                />
-                <span className="name">{line.name}</span>
-                <span className="muted">×{line.quantity}</span>
-                <b>{formatOrderMoney(line.priceCents * line.quantity, currency)}</b>
-              </li>
-            ))}
+            {summaryFromOrder
+              ? order.items.map((item) => (
+                  <li key={`${item.product_id}-${item.sku ?? 'na'}`} className="checkout-summary-item">
+                    <span className="name">{item.product_name}</span>
+                    <span className="muted">×{item.quantity}</span>
+                    <b>{formatOrderMoney(item.price_cents * item.quantity, currency)}</b>
+                  </li>
+                ))
+              : checkout.lines.map((line) => (
+                  <li key={line.productId} className="checkout-summary-item">
+                    <ProductImage
+                      name={line.name}
+                      slug={line.slug}
+                      imageUrl={line.imageUrl}
+                      className="size-12 shrink-0 rounded-[6px] object-cover"
+                    />
+                    <span className="name">{line.name}</span>
+                    <span className="muted">×{line.quantity}</span>
+                    <b>{formatOrderMoney(line.priceCents * line.quantity, currency)}</b>
+                  </li>
+                ))}
           </ul>
           <div className="checkout-summary-total">
             <span>Total</span>
-            <span>{formatOrderMoney(totalCents, currency)}</span>
+            <span>
+              {summaryFromOrder || !showPaymentForm
+                ? formatOrderMoney(totalCents, currency)
+                : '—'}
+            </span>
           </div>
           {!showPaymentForm ? (
             <>

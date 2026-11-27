@@ -1,6 +1,7 @@
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { loadStripe, type Stripe } from '@stripe/stripe-js'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { Lock } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
@@ -8,6 +9,13 @@ import { getOrderPaymentCheckout } from '@/api/orderApi'
 import { apiErrorMessage } from '@/api/http'
 import { Button } from '@/components/ui/button'
 import { orderConfirmationPath } from '@/paths'
+
+const PAYMENT_SETUP_MAX_RETRIES = 60
+const PAYMENT_SETUP_RETRY_MS = 1000
+
+function isPaymentSetupPending(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 404
+}
 
 type CheckoutPaymentPanelProps = {
   orderId: number
@@ -26,7 +34,7 @@ function PaymentForm({ orderId }: CheckoutPaymentPanelProps) {
 
       setSubmitting(true)
 
-      const returnUrl = `${window.location.origin}${orderConfirmationPath(orderId)}`
+      const returnUrl = `${window.location.origin}${orderConfirmationPath(orderId)}?from_stripe=1`
 
       const result = await stripe.confirmPayment({
         elements,
@@ -63,6 +71,10 @@ export function CheckoutPaymentPanel({ orderId }: CheckoutPaymentPanelProps) {
   const paymentQuery = useQuery({
     queryKey: ['orders', 'payment', orderId],
     queryFn: () => getOrderPaymentCheckout(orderId),
+    retry: (failureCount, error) =>
+      isPaymentSetupPending(error) && failureCount < PAYMENT_SETUP_MAX_RETRIES,
+    retryDelay: PAYMENT_SETUP_RETRY_MS,
+    refetchOnMount: 'always',
   })
 
   const stripePromise = useMemo((): Promise<Stripe | null> | null => {
@@ -73,13 +85,20 @@ export function CheckoutPaymentPanel({ orderId }: CheckoutPaymentPanelProps) {
     return loadStripe(key)
   }, [paymentQuery.data?.publishable_key])
 
+  const awaitingPaymentSetup =
+    (paymentQuery.isPending || paymentQuery.isFetching) && !paymentQuery.isSuccess
+  const paymentSetupPending = paymentQuery.isError && isPaymentSetupPending(paymentQuery.error)
+  const hardError = paymentQuery.isError && !paymentSetupPending
+
   return (
     <section className="checkout-panel">
       <h2 className="checkout-panel-title">Payment</h2>
-      {paymentQuery.isPending ? (
-        <p className="text-[13px] text-muted">Loading payment form…</p>
+      {awaitingPaymentSetup || paymentSetupPending ? (
+        <p className="text-[13px] text-muted" role="status">
+          Setting up secure checkout…
+        </p>
       ) : null}
-      {paymentQuery.isError ? (
+      {hardError ? (
         <p className="text-[13px] text-danger" role="alert">
           {apiErrorMessage(paymentQuery.error)}
         </p>

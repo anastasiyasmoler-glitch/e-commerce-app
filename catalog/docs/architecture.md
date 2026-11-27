@@ -31,6 +31,8 @@ sequenceDiagram
   Catalog->>Kafka: stock.reserved or stock.reservation_failed
 ```
 
+Store deletion must not rely on `ON DELETE CASCADE` alone: DB cascades do not fire Eloquent observers, so search/recommendation would keep stale products. Filament uses `DeleteStoreService` to delete products and leaf categories through Eloquent inside one transaction; observer hooks enqueue outbox rows via `OutboxKafkaPublisher` (`DB::afterCommit`). Filament admin runs with `databaseTransactions()` enabled.
+
 ## Outbox pattern
 
 ```mermaid

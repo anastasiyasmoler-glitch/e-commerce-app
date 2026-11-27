@@ -18,8 +18,8 @@ class UserRegisteredKafkaTest extends TestCase
             'name' => 'Kafka User',
             'email' => 'kafka-user@example.com',
             'phone' => '375293333333',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'ValidPass1word',
+            'password_confirmation' => 'ValidPass1word',
         ])->assertCreated();
 
         $this->assertCount(1, $publisher->messages);
@@ -36,8 +36,8 @@ class UserRegisteredKafkaTest extends TestCase
             'name' => 'Once',
             'email' => 'once@example.com',
             'phone' => '375294444444',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'ValidPass1word',
+            'password_confirmation' => 'ValidPass1word',
         ])->assertCreated();
 
         $publisher = $this->app->make(ArrayKafkaPublisher::class);
@@ -45,7 +45,7 @@ class UserRegisteredKafkaTest extends TestCase
 
         $this->postJson('/login', [
             'email' => 'once@example.com',
-            'password' => 'password',
+            'password' => 'ValidPass1word',
         ])->assertOk();
 
         $this->assertSame([], $publisher->messages);

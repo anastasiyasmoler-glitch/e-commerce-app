@@ -24,11 +24,11 @@ services:
 
   back:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: recommendation/Dockerfile
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8448
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -52,6 +52,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - .:/var/www/html
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);\""]
       interval: 5s
@@ -70,13 +71,13 @@ services:
 
   scheduler:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: recommendation/Dockerfile
     command: ["php", "artisan", "schedule:work"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: "5432"
@@ -85,6 +86,7 @@ services:
       DB_PASSWORD: recommendation
     volumes:
       - .:/var/www/html
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -94,13 +96,13 @@ services:
 
   consumer:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: recommendation/Dockerfile
     command: ["php", "artisan", "kafka:consume-catalog-index"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8448
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -124,6 +126,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - .:/var/www/html
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
     depends_on:
       postgres:
         condition: service_healthy

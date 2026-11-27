@@ -74,7 +74,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-  A[Register / OAuth signup] --> B[Registered]
+  A[POST /register] --> B[Registered]
   B --> C[Publish to Kafka]
   C --> D[user.registered]
 ```

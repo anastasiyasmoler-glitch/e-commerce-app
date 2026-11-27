@@ -66,7 +66,7 @@ class TymonTokenIssuer implements TokenIssuer
 
             /** @var User|null $user */
             $user = $guard->setToken($token)->user();
-        } catch (\Throwable) {
+        } catch (JWTException) {
             return null;
         }
 

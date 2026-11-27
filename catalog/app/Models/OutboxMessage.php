@@ -8,7 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property array<string, mixed> $payload
  */
-#[Fillable(['topic', 'payload', 'published_at'])]
+#[Fillable([
+    'topic',
+    'key',
+    'payload',
+    'published_at',
+    'attempts',
+    'locked_until',
+    'last_error',
+    'dead_at',
+])]
 class OutboxMessage extends Model
 {
     /**
@@ -19,6 +28,8 @@ class OutboxMessage extends Model
         return [
             'payload' => 'array',
             'published_at' => 'datetime',
+            'locked_until' => 'datetime',
+            'dead_at' => 'datetime',
         ];
     }
 }

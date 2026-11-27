@@ -1,0 +1,17 @@
+{
+    "name": "ecommerce/gateway-trust",
+    "version": "1.0.0",
+    "description": "HMAC trust token for Auth gateway identity headers",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ecommerce\\GatewayTrust\\": "src/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

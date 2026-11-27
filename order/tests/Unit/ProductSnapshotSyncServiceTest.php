@@ -55,4 +55,49 @@ class ProductSnapshotSyncServiceTest extends TestCase
         $this->assertSame('New name', ProductSnapshot::query()->find(9)?->name);
         $this->assertSame(250, ProductSnapshot::query()->find(9)?->price_cents);
     }
+
+    public function test_stale_product_updated_is_ignored_when_catalog_version_is_older(): void
+    {
+        ProductSnapshot::query()->create([
+            'product_id' => 11,
+            'store_id' => 1,
+            'name' => 'Fresh',
+            'sku' => null,
+            'price_cents' => 500,
+            'is_published' => true,
+            'catalog_version' => 200,
+        ]);
+
+        $service = $this->app->make(ProductSnapshotSyncService::class);
+
+        $service->handle('product.updated', [
+            'id' => 11,
+            'store_id' => 1,
+            'name' => 'Stale overwrite',
+            'price' => 1,
+            'catalog_version' => 100,
+        ]);
+
+        $snapshot = ProductSnapshot::query()->find(11);
+        $this->assertSame('Fresh', $snapshot?->name);
+        $this->assertSame(500, $snapshot?->price_cents);
+        $this->assertSame(200, $snapshot?->catalog_version);
+    }
+
+    public function test_product_deleted_removes_snapshot(): void
+    {
+        ProductSnapshot::query()->create([
+            'product_id' => 88,
+            'store_id' => 1,
+            'name' => 'Gone',
+            'sku' => null,
+            'price_cents' => 10,
+            'is_published' => true,
+        ]);
+
+        $service = $this->app->make(ProductSnapshotSyncService::class);
+        $service->handle('product.deleted', ['id' => 88]);
+
+        $this->assertDatabaseMissing('product_snapshots', ['product_id' => 88]);
+    }
 }

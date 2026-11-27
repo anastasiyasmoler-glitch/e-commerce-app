@@ -12,6 +12,7 @@ import (
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/indexing"
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/kafka"
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/opensearch"
+	kafkago "github.com/segmentio/kafka-go"
 )
 
 func main() {
@@ -37,7 +38,16 @@ func main() {
 	}
 
 	handler := indexing.NewHandler(osClient, osClient)
-	consumer := kafka.NewConsumer(cfg.KafkaBrokers, cfg.KafkaConsumerGroup, config.KafkaConsumeTopicsFromEnv())
+	startOffset := kafkago.FirstOffset
+	if cfg.KafkaStartOffset == "last" {
+		startOffset = kafkago.LastOffset
+	}
+	consumer := kafka.NewConsumerWithOffset(
+		cfg.KafkaBrokers,
+		cfg.KafkaConsumerGroup,
+		config.KafkaConsumeTopicsFromEnv(),
+		startOffset,
+	)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

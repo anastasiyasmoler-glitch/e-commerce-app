@@ -60,9 +60,7 @@ class CatalogReadTest extends TestCase
             'attribute_id' => $material->id,
             'value' => 'linen',
         ]);
-        Stock::query()->create([
-            'product_id' => $product->id,
-            'store_id' => $store->id,
+        $product->stock()->update([
             'quantity' => 4,
             'reserved' => 1,
         ]);
@@ -132,12 +130,8 @@ class CatalogReadTest extends TestCase
             'price' => 45900,
             'is_published' => true,
         ]);
-        $stock = Stock::query()->create([
-            'product_id' => $product->id,
-            'store_id' => $store->id,
-            'quantity' => 4,
-            'reserved' => 0,
-        ]);
+        $stock = $product->stock()->firstOrFail();
+        $stock->update(['quantity' => 4, 'reserved' => 0]);
 
         $this->getJson('/products/'.$product->id.'?store_id='.$store->id)
             ->assertOk()

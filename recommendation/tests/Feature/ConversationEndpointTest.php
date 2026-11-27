@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Ecommerce\GatewayTrust\GatewayTestHeaders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -16,11 +17,7 @@ class ConversationEndpointTest extends TestCase
      */
     private function customerHeaders(): array
     {
-        return [
-            'X-Auth-User-Id' => '42',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ];
+        return GatewayTestHeaders::identity(42, 'buyer@example.com', 'customer');
     }
 
     public function test_show_requires_gateway_identity(): void

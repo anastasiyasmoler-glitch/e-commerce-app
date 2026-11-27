@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - 'order/**'
+      - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-gateway-trust/**'
       - '.github/workflows/order.yml'
   pull_request:
     paths:
       - 'order/**'
+      - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-gateway-trust/**'
       - '.github/workflows/order.yml'
 
 concurrency:
@@ -175,7 +179,7 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: order
+          context: .
           file: order/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}

@@ -1,0 +1,26 @@
+x-recommendation-prod-env: &recommendation-prod-env
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:?Set GATEWAY_TRUST_SECRET in recommendation/.env}
+  KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in recommendation/.env}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in recommendation/.env}
+
+services:
+  back:
+    volumes: !reset
+      - ./.env:/var/www/html/.env:ro
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+    environment:
+      <<: *recommendation-prod-env
+  consumer:
+    volumes: !reset []
+    environment:
+      <<: *recommendation-prod-env
+  scheduler:
+    volumes: !reset []
+    environment:
+      <<: *recommendation-prod-env
+  nginx:
+    volumes: !reset
+      - ./docker/nginx/certs:/etc/nginx/certs

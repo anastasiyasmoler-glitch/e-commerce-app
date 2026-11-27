@@ -5,11 +5,28 @@
     "description": "The skeleton application for the Laravel framework.",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../packages/ecommerce-gateway-trust",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../packages/ecommerce-kafka-consume",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
     "require": {
         "php": "^8.5",
+        "ecommerce/gateway-trust": "^1.0",
+        "ecommerce/kafka-consume": "^1.0",
         "laravel/framework": "^13.17",
         "longlang/phpkafka": "^1.2",
-        "laravel/socialite": "^5.31",
         "laravel/tinker": "^3.0",
         "spatie/laravel-permission": "^8.3",
         "tymon/jwt-auth": "^2.3"

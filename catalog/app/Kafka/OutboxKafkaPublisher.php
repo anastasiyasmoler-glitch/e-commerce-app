@@ -4,6 +4,9 @@ namespace App\Kafka;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Repositories\Contracts\OutboxMessageRepositoryInterface;
+use App\Support\CatalogEventPartitionKey;
+use App\Support\KafkaEventEnvelope;
+use Illuminate\Support\Facades\DB;
 
 class OutboxKafkaPublisher implements KafkaPublisherInterface
 {
@@ -14,8 +17,13 @@ class OutboxKafkaPublisher implements KafkaPublisherInterface
     /**
      * @param  array<string, mixed>  $body
      */
-    public function publish(string $topic, array $body): void
+    public function publish(string $topic, array $body, ?string $partitionKey = null): void
     {
-        $this->outbox->enqueue($topic, $body);
+        $body = KafkaEventEnvelope::stamp($body);
+        $key = $partitionKey ?? CatalogEventPartitionKey::for($topic, $body);
+
+        DB::afterCommit(function () use ($topic, $body, $key): void {
+            $this->outbox->enqueue($topic, $body, $key);
+        });
     }
 }

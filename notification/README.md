@@ -6,7 +6,7 @@ Email delivery and notification history for the platform.
 
 Consumes Kafka events, sends SMTP mail (Mailhog in development), persists delivery history in MongoDB, and exposes a read API for staff users via the Auth gateway.
 
-Kafka runs in this service’s Docker Compose (`kafka:9092` on `microservices-net`).
+Kafka runs in this service’s Docker Compose (`kafka:9092` on `microservices-net`). Broker logs live on the **`kafka_data`** named volume (`KAFKA_LOG_DIRS`). For production/fullstack use `docker-compose.fullstack.yml` / `docker-compose.release.yml` so **9092 is not published** on the host and **SASL** is required (`KAFKA_SASL_PASSWORD` shared with all clients).
 
 ## Stack
 
@@ -39,18 +39,20 @@ docker compose up -d --build
 | --- | --- |
 | [docs/openapi.yaml](docs/openapi.yaml) | REST API specification |
 | [docs/events.md](docs/events.md) | Kafka topics |
+| [../docs/kafka-event-matrix.md](../docs/kafka-event-matrix.md) | Cross-service consumer matrix |
 | [docs/architecture.md](docs/architecture.md) | Architecture diagrams |
 
 ## REST API
 
-Staff roles (`admin`, `analyst`) via gateway identity:
+Staff roles (`admin`, `analyst`) via gateway identity headers (`X-Auth-User-*`); customers receive **403**.
 
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/api/notifications` | List logs; optional query `status`, `channel`, `recipient`, `from`, `to` (YYYY-MM-DD) |
 | GET | `/api/notifications/{id}` | Single entry |
+| POST | `/api/notifications/{id}/replay` | Re-queue DLQ entry (**admin** only) |
 
-Identity is resolved through Auth (`GET /me` pattern); OpenAPI for request/response schemas.
+Through the Auth gateway: `https://localhost/api/notifications/*`. The gateway must set `X-Auth-User-*` after JWT validation (see [auth/docker/nginx/nginx.conf](../auth/docker/nginx/nginx.conf)).
 
 ## Docker services
 
@@ -58,6 +60,8 @@ Identity is resolved through Auth (`GET /me` pattern); OpenAPI for request/respo
 | --- | --- |
 | `kafka` | Message broker |
 | `consumer` | `kafka:consume-notifications` |
+| `dlq-consumer` | `kafka:consume-notifications-dlq` |
+| `queue` | `queue:work` (SMTP jobs) |
 | `mongo` | Notification history |
 | `back` | Laravel API |
 | `nginx` | TLS |
@@ -65,7 +69,7 @@ Identity is resolved through Auth (`GET /me` pattern); OpenAPI for request/respo
 
 ## Configuration
 
-See `.env.example` (`KAFKA_*`, MongoDB, mail, `AUTH_BASE_URL`).
+See `.env.example` (`KAFKA_*`, MongoDB, mail, `TRUSTED_PROXIES` when behind the gateway).
 
 ## Testing
 

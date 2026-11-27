@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - 'notification/**'
+      - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-gateway-trust/**'
       - '.github/workflows/notification.yml'
   pull_request:
     paths:
       - 'notification/**'
+      - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-gateway-trust/**'
       - '.github/workflows/notification.yml'
 
 concurrency:
@@ -114,7 +118,7 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: notification
+          context: .
           file: notification/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}

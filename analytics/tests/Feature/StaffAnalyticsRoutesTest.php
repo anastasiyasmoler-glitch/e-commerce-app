@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\Repositories\EventMetricsRepositoryInterface;
+use Ecommerce\GatewayTrust\GatewayTestHeaders;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
@@ -15,13 +16,17 @@ class StaffAnalyticsRoutesTest extends TestCase
         $this->getJson('/api/search')->assertUnauthorized();
     }
 
+    public function test_forged_identity_without_gateway_trust_is_rejected(): void
+    {
+        $headers = GatewayTestHeaders::identity(5, 'analyst@example.com', 'analyst');
+        $headers['X-Gateway-Trust'] = 'forged';
+
+        $this->getJson('/api/users', $headers)->assertUnauthorized();
+    }
+
     public function test_customer_cannot_access_report_routes(): void
     {
-        $headers = [
-            'X-Auth-User-Id' => '1',
-            'X-Auth-User-Email' => 'buyer@example.com',
-            'X-Auth-User-Roles' => 'customer',
-        ];
+        $headers = GatewayTestHeaders::identity(1, 'buyer@example.com', 'customer');
 
         $this->getJson('/api/users', $headers)->assertForbidden();
         $this->getJson('/api/orders', $headers)->assertForbidden();
@@ -77,11 +82,7 @@ class StaffAnalyticsRoutesTest extends TestCase
      */
     private function analystHeaders(): array
     {
-        return [
-            'X-Auth-User-Id' => '5',
-            'X-Auth-User-Email' => 'analyst@example.com',
-            'X-Auth-User-Roles' => 'analyst',
-        ];
+        return GatewayTestHeaders::identity(5, 'analyst@example.com', 'analyst');
     }
 
     /**
@@ -89,10 +90,6 @@ class StaffAnalyticsRoutesTest extends TestCase
      */
     private function adminHeaders(): array
     {
-        return [
-            'X-Auth-User-Id' => '2',
-            'X-Auth-User-Email' => 'admin@example.com',
-            'X-Auth-User-Roles' => 'admin',
-        ];
+        return GatewayTestHeaders::identity(2, 'admin@example.com', 'admin');
     }
 }

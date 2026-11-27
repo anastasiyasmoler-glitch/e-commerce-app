@@ -19,8 +19,16 @@ compose() {
   dir=$1
   shift
   project="${COMPOSE_PREFIX}-${dir}"
+  ghcr_file=""
+  if [ "${COMPOSE_USE_GHCR:-0}" = "1" ] && [ -f "$ROOT/$dir/docker-compose.ghcr.yml" ]; then
+    ghcr_file="-f docker-compose.ghcr.yml"
+  fi
+  release_file=""
+  if [ "${COMPOSE_RELEASE:-0}" = "1" ] && [ -f "$ROOT/$dir/docker-compose.release.yml" ]; then
+    release_file="-f docker-compose.release.yml"
+  fi
   # shellcheck disable=SC2086
-  (cd "$dir" && COMPOSE_PROJECT_NAME="$project" docker compose $STACK_FILES "$@")
+  (cd "$dir" && COMPOSE_PROJECT_NAME="$project" docker compose $STACK_FILES $ghcr_file $release_file "$@")
 }
 
 status_stack() {
@@ -58,7 +66,17 @@ start_service() {
   dir=$1
   required=$2
   echo "Starting $dir..."
-  if compose "$dir" up -d --build; then
+  build_flag="--build"
+  if [ "${FULLSTACK_NO_BUILD:-0}" = "1" ]; then
+    build_flag=""
+    compose "$dir" pull || true
+  fi
+  recreate_flag=""
+  if [ "${COMPOSE_RELEASE:-0}" = "1" ]; then
+    recreate_flag="--force-recreate"
+  fi
+  # shellcheck disable=SC2086
+  if compose "$dir" up -d $build_flag $recreate_flag; then
     return 0
   fi
   echo "WARNING: $dir stack failed to start" >&2
@@ -104,7 +122,9 @@ down_stack() {
     echo "Stopping $dir..."
     compose "$dir" down || true
   done
-  echo "Stacks stopped. Network microservices-net is left in place (shared with partial runs)."
+  echo "Stacks stopped (containers removed; named volumes such as notification kafka_data are kept)."
+  echo "To wipe Kafka/Mongo/SQL data:  docker volume rm <project>_kafka_data  (see: docker volume ls)"
+  echo "Network microservices-net is left in place (shared with partial runs)."
 }
 
 case "$cmd" in
@@ -113,6 +133,7 @@ case "$cmd" in
   status) status_stack ;;
   *)
     echo "Usage: $0 {up|down|status}" >&2
+    echo "  down stops containers but keeps named volumes (Kafka, DB). Use COMPOSE_RELEASE=1 for prod overlays." >&2
     exit 1
     ;;
 esac

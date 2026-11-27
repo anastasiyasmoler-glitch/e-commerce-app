@@ -9,8 +9,8 @@ Consumer group: configured via environment (see `internal/config`). Worker: `cmd
 | `product.created` | Index product document |
 | `product.updated` | Update document |
 | `product.deleted` | Remove document |
-| `product.published` | Update visibility |
-| `product.unpublished` | Update visibility |
+| `product.published` | Set `is_published` true on the document |
+| `product.unpublished` | Set `is_published` false (document may remain for admin/history; search API filters unpublished) |
 | `category.created` | Index category metadata |
 | `category.updated` | Update category |
 | `category.deleted` | Remove category facets |
@@ -22,7 +22,9 @@ Documents are stored in the OpenSearch `products` index.
 
 ### `search.performed`
 
-Emitted after each search request handled by the API.
+Emitted **asynchronously** after the search API returns (goroutine, 3 s publish timeout). The Kafka writer uses `RequireOne` acks and does not block the HTTP response on broker latency.
+
+Indexing ignores drafts: `product.created` / `product.updated` with `is_published: false` remove the document (same as `product.unpublished`). Storefront queries filter unpublished products.
 
 ```json
 {

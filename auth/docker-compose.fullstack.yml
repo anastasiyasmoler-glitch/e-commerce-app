@@ -1,15 +1,12 @@
 # Full-stack overlay: only the gateway is published on the host (Confluence dev deploy).
 services:
   sql:
-    ports: []
+    ports: !reset []
   redis:
-    ports: []
+    ports: !reset []
   mail:
     ports:
       - "8025:8025"
-  oidc:
-    ports:
-      - "8080:8080"
   nginx:
     ports:
       - "80:80"

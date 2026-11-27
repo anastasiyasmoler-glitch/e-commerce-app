@@ -24,6 +24,22 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
             return;
         }
 
+        $incomingVersion = (int) ($payload['catalog_version'] ?? 0);
+        if ($incomingVersion > 0) {
+            $existing = DB::table('catalog_product_projections')
+                ->where('product_id', $productId)
+                ->where('store_id', $storeId)
+                ->value('payload');
+
+            if (is_string($existing) && $existing !== '') {
+                $decoded = json_decode($existing, true);
+                $storedVersion = is_array($decoded) ? (int) ($decoded['catalog_version'] ?? 0) : 0;
+                if ($storedVersion > $incomingVersion) {
+                    return;
+                }
+            }
+        }
+
         $now = now();
 
         DB::table('catalog_product_projections')->upsert(
@@ -58,7 +74,7 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
             ->delete();
     }
 
-    public function syncStockAvailability(int $productId, int $storeId, bool $inStock): ?array
+    public function syncStockAvailability(int $productId, int $storeId, bool $inStock, ?int $incomingVersion = null): ?array
     {
         if (DB::connection()->getDriverName() !== 'pgsql' || $productId < 1 || $storeId < 1) {
             return null;
@@ -78,7 +94,17 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
             $payload = [];
         }
 
+        if ($incomingVersion !== null && $incomingVersion > 0) {
+            $storedVersion = (int) ($payload['catalog_version'] ?? 0);
+            if ($storedVersion > $incomingVersion) {
+                return null;
+            }
+        }
+
         $payload['in_stock'] = $inStock;
+        if ($incomingVersion !== null && $incomingVersion > 0) {
+            $payload['catalog_version'] = $incomingVersion;
+        }
         $now = now();
 
         DB::table('catalog_product_projections')

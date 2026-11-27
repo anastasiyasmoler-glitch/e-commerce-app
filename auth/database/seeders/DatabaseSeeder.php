@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin',
                 'phone' => '+10000000000',
-                'password' => Hash::make('password'),
+                'password' => Hash::make('ValidPass1word'),
                 'email_verified_at' => now(),
             ],
         );

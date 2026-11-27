@@ -134,8 +134,8 @@ class RedisJwtAuthTest extends TestCase
             'name' => 'Redis User',
             'email' => 'redis@example.com',
             'phone' => '375296666666',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => static::VALID_PASSWORD,
+            'password_confirmation' => static::VALID_PASSWORD,
         ]);
     }
 

@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\SocialAuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -16,9 +15,3 @@ Route::get('/docs/openapi.yaml', function () {
         'Content-Type' => 'application/yaml',
     ]);
 });
-
-Route::get('auth/google', [SocialAuthController::class, 'redirect'])
-    ->name('auth.google');
-
-Route::get('auth/google/callback', [SocialAuthController::class, 'callback'])
-    ->name('auth.google.callback');

@@ -1,0 +1,8 @@
+# Pre-built GHCR image (CI: ghcr.io/<org>/<repo>/catalog).
+services:
+  back:
+    image: ${GHCR_IMAGE_CATALOG:?set GHCR_IMAGE_CATALOG}
+  consumer:
+    image: ${GHCR_IMAGE_CATALOG:?set GHCR_IMAGE_CATALOG}
+  outbox:
+    image: ${GHCR_IMAGE_CATALOG:?set GHCR_IMAGE_CATALOG}

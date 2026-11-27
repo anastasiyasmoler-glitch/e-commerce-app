@@ -12,6 +12,7 @@ type Config struct {
 	OpenSearchURL      string
 	KafkaBrokers       string
 	KafkaConsumerGroup string
+	KafkaStartOffset   string
 	RedisAddr          string
 	CacheEnabled       bool
 	CacheTTLSeconds    int
@@ -24,6 +25,7 @@ func Load() (Config, error) {
 		OpenSearchURL:      strings.TrimSpace(os.Getenv("OPENSEARCH_URL")),
 		KafkaBrokers:       envOrDefault("KAFKA_BROKERS", "kafka:9092"),
 		KafkaConsumerGroup: envOrDefault("KAFKA_CONSUMER_GROUP", "search-service-group"),
+		KafkaStartOffset:   strings.ToLower(envOrDefault("KAFKA_START_OFFSET", "first")),
 		RedisAddr:          envOrDefault("REDIS_ADDR", "redis:6379"),
 		CacheEnabled:       envOrDefault("CACHE_ENABLED", "true") == "true",
 		CacheTTLSeconds:    envIntOrDefault("CACHE_TTL_SECONDS", 60),

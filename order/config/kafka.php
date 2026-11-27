@@ -2,11 +2,36 @@
 
 return [
     'outbox_relay_enabled' => env('ORDER_OUTBOX_RELAY_ENABLED', true),
+    'producer' => [
+        'connect_timeout' => (float) env('KAFKA_PRODUCER_CONNECT_TIMEOUT', 3.0),
+        'send_timeout' => (float) env('KAFKA_PRODUCER_SEND_TIMEOUT', 5.0),
+        'recv_timeout' => (float) env('KAFKA_PRODUCER_RECV_TIMEOUT', 5.0),
+        'produce_retry' => (int) env('KAFKA_PRODUCER_RETRY', 3),
+        'produce_retry_sleep' => (float) env('KAFKA_PRODUCER_RETRY_SLEEP', 0.1),
+    ],
     'brokers' => env('KAFKA_BROKERS', 'kafka:9092'),
+    'sasl' => [
+        'enabled' => filter_var(env('KAFKA_SASL_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'username' => env('KAFKA_SASL_USERNAME', 'ecommerce'),
+        'password' => env('KAFKA_SASL_PASSWORD', ''),
+    ],
     'consumer_group' => env('KAFKA_CONSUMER_GROUP', 'order-service-group'),
+    'consumer_instance_id' => env('KAFKA_CONSUMER_INSTANCE_ID'),
+    'consumer' => [
+        'session_timeout_ms' => (int) env('KAFKA_CONSUMER_SESSION_TIMEOUT_MS', 60_000),
+        'max_poll_interval_ms' => (int) env('KAFKA_CONSUMER_MAX_POLL_INTERVAL_MS', 300_000),
+        'max_bytes' => (int) env('KAFKA_CONSUMER_MAX_BYTES', 16_384),
+        'max_wait_ms' => (int) env('KAFKA_CONSUMER_MAX_WAIT_MS', 200),
+    ],
+    'dlq' => [
+        'enabled' => filter_var(env('KAFKA_DLQ_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'topic' => env('KAFKA_DLQ_TOPIC', 'order.consumer.dlq'),
+    ],
     'consume_topics' => [
         'product.created',
         'product.updated',
+        'product.deleted',
+        'product.unpublished',
         'stock.reserved',
         'stock.reservation_failed',
     ],

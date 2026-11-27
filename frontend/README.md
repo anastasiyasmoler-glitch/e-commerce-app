@@ -23,6 +23,7 @@ React and TypeScript storefront: catalog browsing, search, authentication, profi
 cd frontend
 npm install
 npm run dev
+npm run test   # Vitest: checkout order polling (waitForOrderStatus)
 ```
 
 | URL | Description |

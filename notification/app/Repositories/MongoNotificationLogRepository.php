@@ -10,13 +10,14 @@ use Illuminate\Support\Carbon;
 
 class MongoNotificationLogRepository implements NotificationLogRepositoryInterface
 {
-    public function createPending(string $event, string $channel, string $recipient, array $payload): NotificationLog
+    public function createPending(string $event, string $channel, string $recipient, array $payload, string $dedupeKey): NotificationLog
     {
         return NotificationLog::query()->create([
             'event' => $event,
             'channel' => $channel,
             'recipient' => $recipient,
             'payload' => $payload,
+            'dedupe_key' => $dedupeKey,
             'status' => NotificationLog::STATUS_PENDING,
             'attempts' => 0,
             'error_message' => null,
@@ -28,6 +29,15 @@ class MongoNotificationLogRepository implements NotificationLogRepositoryInterfa
     public function findById(string $id): ?NotificationLog
     {
         return NotificationLog::query()->find($id);
+    }
+
+    public function findInFlightOrSentByDedupeKey(string $dedupeKey): ?NotificationLog
+    {
+        return NotificationLog::query()
+            ->where('dedupe_key', $dedupeKey)
+            ->whereIn('status', [NotificationLog::STATUS_PENDING, NotificationLog::STATUS_SENT])
+            ->orderByDesc('created_at')
+            ->first();
     }
 
     public function listLatest(): Collection

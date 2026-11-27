@@ -14,7 +14,6 @@ tags:
   - name: Auth
   - name: Profile
   - name: Admin
-  - name: Google
 
 paths:
   /register:
@@ -308,33 +307,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
-
-  /auth/google:
-    get:
-      tags: [Google]
-      summary: Redirect to Google (or mock OIDC)
-      operationId: googleRedirect
-      responses:
-        '302':
-          description: Redirect to the identity provider
-
-  /auth/google/callback:
-    get:
-      tags: [Google]
-      summary: OAuth callback; issues JWT JSON
-      operationId: googleCallback
-      responses:
-        '200':
-          description: Same token payload as login
-          headers:
-            Set-Cookie:
-              schema: { type: string }
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TokenResponse'
-        '401':
-          $ref: '#/components/responses/MessageError'
 
 components:
   securitySchemes:

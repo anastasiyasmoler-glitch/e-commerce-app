@@ -37,6 +37,11 @@ try {
 done
 
 php artisan migrate --force --no-interaction --isolated
-php artisan db:seed --force --no-interaction
+
+case "${APP_ENV:-local}" in
+  local|testing)
+    php artisan db:seed --force --no-interaction
+    ;;
+esac
 
 exec docker-php-entrypoint "$@"

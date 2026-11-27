@@ -4,6 +4,8 @@ namespace App\Kafka;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Repositories\Contracts\OutboxMessageRepositoryInterface;
+use App\Support\KafkaEventEnvelope;
+use Illuminate\Support\Facades\DB;
 
 class OutboxKafkaPublisher implements KafkaPublisherInterface
 {
@@ -16,8 +18,11 @@ class OutboxKafkaPublisher implements KafkaPublisherInterface
      */
     public function publish(string $topic, array $body): void
     {
+        $body = KafkaEventEnvelope::stamp($body);
         $key = isset($body['order_id']) ? (string) $body['order_id'] : null;
 
-        $this->outbox->enqueue($topic, $body, $key);
+        DB::afterCommit(function () use ($topic, $body, $key): void {
+            $this->outbox->enqueue($topic, $body, $key);
+        });
     }
 }

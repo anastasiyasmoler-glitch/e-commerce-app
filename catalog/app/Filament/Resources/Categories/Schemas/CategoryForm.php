@@ -16,11 +16,30 @@ class CategoryForm
                     ->relationship('store', 'name')
                     ->required(),
                 Select::make('parent_id')
-                    ->relationship('parent', 'name'),
+                    ->relationship(
+                        name: 'parent',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: function ($query, $get, $record): void {
+                            $storeId = (int) $get('store_id');
+                            if ($storeId > 0) {
+                                $query->where('store_id', $storeId);
+                            }
+                            if ($record?->id !== null) {
+                                $query->where('id', '!=', $record->id);
+                            }
+                        },
+                    )
+                    ->searchable()
+                    ->preload(),
                 TextInput::make('name')
                     ->required(),
                 TextInput::make('slug')
-                    ->required(),
+                    ->required()
+                    ->unique(ignoreRecord: true, modifyRuleUsing: function ($rule, $get) {
+                        $storeId = (int) $get('store_id');
+
+                        return $storeId > 0 ? $rule->where('store_id', $storeId) : $rule;
+                    }),
             ]);
     }
 }

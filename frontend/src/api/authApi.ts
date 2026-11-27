@@ -1,5 +1,7 @@
+import { isAxiosError } from 'axios'
 import { clearDisplayName, writeDisplayName } from '@/auth/displayName'
-import { http, setAccessToken } from './http'
+import { getAccessToken, http, setAccessToken } from './http'
+import { queryClient } from './queryClient'
 import type { LoginValues, RegisterValues } from '@/lib/validators/auth'
 
 export type TokenResponse = {
@@ -40,7 +42,7 @@ export async function restoreSession(): Promise<boolean> {
   }
 
   try {
-    await refresh()
+    await refreshOnce()
     sessionRestored = true
   } catch {
     setAccessToken(null)
@@ -49,10 +51,6 @@ export async function restoreSession(): Promise<boolean> {
   }
 
   return sessionRestored
-}
-
-export function googleStartUrl(): string {
-  return `${http.defaults.baseURL}/auth/google`
 }
 
 export async function login(values: LoginValues): Promise<TokenResponse> {
@@ -72,6 +70,59 @@ export async function refresh(): Promise<TokenResponse> {
   const { data } = await http.post<TokenResponse>('/refresh')
   return rememberAccess(data)
 }
+
+let refreshPromise: Promise<TokenResponse> | null = null
+
+export function refreshOnce(): Promise<TokenResponse> {
+  refreshPromise ??= refresh().finally(() => {
+    refreshPromise = null
+  })
+
+  return refreshPromise
+}
+
+http.interceptors.response.use(
+  (response) => response,
+  async (error: unknown) => {
+    if (!isAxiosError(error) || !error.config) {
+      return Promise.reject(error)
+    }
+
+    const original = error.config as typeof error.config & { _retried?: boolean }
+    const url: string = original.url ?? ''
+
+    if (
+      error.response?.status !== 401 ||
+      original._retried ||
+      url === '/refresh' ||
+      url === '/login' ||
+      url === '/register' ||
+      url === '/logout'
+    ) {
+      return Promise.reject(error)
+    }
+
+    original._retried = true
+
+    try {
+      await refreshOnce()
+    } catch {
+      setAccessToken(null)
+      clearDisplayName()
+      resetSessionRestore()
+      queryClient.setQueryData(authKeys.session, false)
+      queryClient.removeQueries({ queryKey: authKeys.me })
+      return Promise.reject(error)
+    }
+
+    const token = getAccessToken()
+    if (token) {
+      original.headers.Authorization = `Bearer ${token}`
+    }
+
+    return http(original)
+  },
+)
 
 export async function logout(): Promise<void> {
   await http.post('/logout')

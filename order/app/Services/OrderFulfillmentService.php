@@ -6,6 +6,7 @@ use App\Contracts\KafkaPublisherInterface;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryInterface;
+use App\Support\OrderEventPayload;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -57,13 +58,14 @@ class OrderFulfillmentService
                 );
             }
 
-            $this->kafka->publish($topic, [
-                'order_id' => $orderId,
-                'total_cents' => (int) $order->total_cents,
-                'currency' => (string) $order->currency,
-            ]);
+            $fresh = $order->fresh() ?? $order;
 
-            return $order->fresh() ?? $order;
+            $this->kafka->publish($topic, OrderEventPayload::notificationFields($fresh, [
+                'total_cents' => (int) $fresh->total_cents,
+                'currency' => (string) $fresh->currency,
+            ]));
+
+            return $fresh;
         });
     }
 }

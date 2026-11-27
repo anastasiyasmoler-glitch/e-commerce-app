@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\OrderStatus;
 use App\Http\Concerns\ResolvesGatewayUser;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ListOrdersRequest extends FormRequest
 {
@@ -11,7 +13,8 @@ class ListOrdersRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        return $this->gatewayIsCustomer($this)
+            || $this->gatewayCanViewAllOrders($this);
     }
 
     /**
@@ -22,6 +25,7 @@ class ListOrdersRequest extends FormRequest
         return [
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'status' => ['sometimes', 'nullable', Rule::enum(OrderStatus::class)],
         ];
     }
 
@@ -33,5 +37,16 @@ class ListOrdersRequest extends FormRequest
     public function perPage(): int
     {
         return (int) ($this->validated('per_page') ?? 20);
+    }
+
+    public function statusFilter(): ?string
+    {
+        if (! $this->gatewayCanViewAllOrders($this)) {
+            return null;
+        }
+
+        $status = $this->validated('status');
+
+        return is_string($status) && $status !== '' ? $status : null;
     }
 }

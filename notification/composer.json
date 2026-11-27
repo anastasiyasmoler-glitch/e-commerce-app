@@ -8,8 +8,26 @@
         "framework"
     ],
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../packages/ecommerce-kafka-consume",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../packages/ecommerce-gateway-trust",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
     "require": {
         "php": "^8.5",
+        "ecommerce/gateway-trust": "^1.0",
+        "ecommerce/kafka-consume": "^1.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "longlang/phpkafka": "^1.2",

@@ -14,7 +14,6 @@ import { OrdersPage } from './pages/OrdersPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SearchPage } from './pages/SearchPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-
 export const router = createBrowserRouter([
   {
     path: paths.home,

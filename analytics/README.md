@@ -6,6 +6,8 @@ Event ingestion and reporting APIs.
 
 Consumes platform Kafka topics, stores raw events in ClickHouse, maintains daily rollups via materialized views, and exposes aggregated REST endpoints for staff users through the Auth gateway.
 
+Ingestion is **at-least-once**: the consumer may redeliver a message, but duplicate `(topic, event_id)` pairs are skipped before insert and `ReplacingMergeTree` collapses accidental duplicates on merge. Producer envelopes should include `event_id` and `occurred_at` (see [docs/events.md](docs/events.md)).
+
 ## Stack
 
 | Component | Technology |

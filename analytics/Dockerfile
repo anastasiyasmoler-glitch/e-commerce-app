@@ -19,7 +19,18 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY docker/entrypoint.sh /usr/local/bin/analytics-entrypoint
+COPY packages/ecommerce-kafka-consume /var/www/packages/ecommerce-kafka-consume
+COPY analytics/composer.json analytics/composer.lock ./
+RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
+
+COPY analytics/ .
+
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader \
+    && cp .env.example .env \
+    && php artisan key:generate --force --no-interaction \
+    && touch database/database.sqlite
+
+COPY analytics/docker/entrypoint.sh /usr/local/bin/analytics-entrypoint
 RUN chmod +x /usr/local/bin/analytics-entrypoint
 
 ENTRYPOINT ["analytics-entrypoint"]

@@ -7,8 +7,8 @@ if [ ! -f .env ]; then
     cp .env.example .env
 fi
 
-# Only php-fpm runs composer; consumer/outbox share the vendor volume and would race.
-if [ "$1" = "php-fpm" ]; then
+# Only php-fpm runs composer; consumer/outbox share the image vendor or host bind mount.
+if [ "$1" = "php-fpm" ] && [ ! -f vendor/autoload.php ]; then
     composer install --no-interaction --prefer-dist --no-progress
 fi
 

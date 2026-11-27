@@ -5,6 +5,7 @@ import { AdminLayout } from '@/components/layout/AdminLayout'
 import { AnalyticsPage } from '@/pages/AnalyticsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
+import { OrderDetailPage } from '@/pages/OrderDetailPage'
 import { OrdersPage } from '@/pages/OrdersPage'
 import { RedirectToCatalogFilament } from '@/pages/RedirectToCatalogFilament'
 import { RecommendationsPage } from '@/pages/RecommendationsPage'
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <Navigate to={paths.analytics} replace /> },
               { path: segment(paths.orders), element: <OrdersPage /> },
+              { path: 'orders/:orderId', element: <OrderDetailPage /> },
               { path: segment(paths.analytics), element: <AnalyticsPage /> },
               { path: segment(paths.notifications), element: <NotificationsPage /> },
               {

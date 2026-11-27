@@ -3,11 +3,12 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Ecommerce\GatewayTrust\GatewayIdentityHmac;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * JWT is validated at the Auth gateway (auth_request). Analytics trusts X-Auth-User-* on the internal hop.
+ * JWT is validated at the Auth gateway (auth_request). Analytics requires signed X-Gateway-Trust with X-Auth-User-*.
  */
 class RequireAnalystOrAdmin
 {
@@ -20,7 +21,21 @@ class RequireAnalystOrAdmin
             abort(401, 'Authentication required.');
         }
 
-        $roles = $this->parseRoles($request->header('X-Auth-User-Roles'));
+        $roleCsv = $request->header('X-Auth-User-Roles');
+        $roleCsv = is_string($roleCsv) ? trim($roleCsv) : '';
+        $secret = (string) config('gateway.trust_secret');
+
+        if ($secret === '') {
+            abort(503, 'Gateway trust is not configured.');
+        }
+
+        $trust = (string) $request->header('X-Gateway-Trust', '');
+
+        if (! GatewayIdentityHmac::verify($secret, $trust, (int) $userId, trim($email), $roleCsv)) {
+            abort(401, 'Invalid gateway identity.');
+        }
+
+        $roles = $this->parseRoles($roleCsv);
 
         if (! $this->hasStaffAnalyticsRole($roles)) {
             abort(403, 'Forbidden.');

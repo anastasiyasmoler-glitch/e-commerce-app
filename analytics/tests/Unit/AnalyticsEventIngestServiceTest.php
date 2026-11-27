@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Infrastructure\ClickHouseClientFactory;
 use App\Services\AnalyticsEventIngestService;
 use ClickHouseDB\Client;
+use ClickHouseDB\Statement;
 use Mockery;
 use Tests\TestCase;
 
@@ -13,25 +14,52 @@ class AnalyticsEventIngestServiceTest extends TestCase
     public function test_handle_uses_occurred_at_from_payload(): void
     {
         $client = Mockery::mock(Client::class);
+        $client->shouldReceive('select')
+            ->once()
+            ->andReturn($this->clickHouseStatement(['total' => 0]));
         $client->shouldReceive('insert')
             ->once()
             ->withArgs(function (string $table, array $rows, array $columns): bool {
-                if ($table !== 'events_raw' || $columns !== ['topic', 'payload', 'occurred_at']) {
+                if ($table !== 'events_raw' || $columns !== ['event_id', 'topic', 'payload', 'occurred_at']) {
                     return false;
                 }
 
-                return $rows[0][0] === 'user.registered'
-                    && str_starts_with((string) $rows[0][2], '2026-10-15');
+                $payloadJson = (string) $rows[0][2];
+                $decoded = json_decode($payloadJson, true);
+
+                return $rows[0][1] === 'user.registered'
+                    && is_array($decoded)
+                    && ! isset($decoded['email'])
+                    && isset($decoded['email_hash'])
+                    && str_starts_with((string) $rows[0][3], '2026-10-15');
             });
 
         $factory = Mockery::mock(ClickHouseClientFactory::class);
-        $factory->shouldReceive('make')->once()->andReturn($client);
+        $factory->shouldReceive('make')->andReturn($client);
 
         $service = new AnalyticsEventIngestService($factory);
         $service->handle('user.registered', [
             'user_id' => 1,
             'email' => 'a@example.com',
             'occurred_at' => '2026-10-15T14:30:00+00:00',
+        ]);
+    }
+
+    public function test_handle_skips_duplicate_event_id(): void
+    {
+        $client = Mockery::mock(Client::class);
+        $client->shouldReceive('select')
+            ->once()
+            ->andReturn($this->clickHouseStatement(['total' => 1]));
+        $client->shouldNotReceive('insert');
+
+        $factory = Mockery::mock(ClickHouseClientFactory::class);
+        $factory->shouldReceive('make')->once()->andReturn($client);
+
+        $service = new AnalyticsEventIngestService($factory);
+        $service->handle('order.paid', [
+            'event_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'order_id' => 9,
         ]);
     }
 
@@ -46,5 +74,16 @@ class AnalyticsEventIngestServiceTest extends TestCase
         $service->handle('user.registered', [
             'broken' => fopen('php://memory', 'r'),
         ]);
+    }
+
+  /**
+     * @param  array<string, int|string>  $row
+     */
+    private function clickHouseStatement(array $row): Statement
+    {
+        $statement = Mockery::mock(Statement::class);
+        $statement->shouldReceive('fetchOne')->once()->andReturn($row);
+
+        return $statement;
     }
 }

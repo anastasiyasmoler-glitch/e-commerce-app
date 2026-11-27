@@ -21,17 +21,18 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY composer.json composer.lock ./
+COPY packages/ecommerce-kafka-consume /var/www/packages/ecommerce-kafka-consume
+COPY catalog/composer.json catalog/composer.lock ./
 RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 
-COPY . .
+COPY catalog/ .
 
 RUN composer install --no-interaction --prefer-dist --optimize-autoloader \
     && cp .env.example .env \
     && php artisan key:generate --force --no-interaction \
     && php artisan filament:assets --ansi --no-interaction
 
-COPY docker/entrypoint.sh /usr/local/bin/catalog-entrypoint
+COPY catalog/docker/entrypoint.sh /usr/local/bin/catalog-entrypoint
 RUN chmod +x /usr/local/bin/catalog-entrypoint
 
 ENTRYPOINT ["catalog-entrypoint"]

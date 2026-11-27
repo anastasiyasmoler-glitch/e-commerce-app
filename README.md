@@ -9,7 +9,7 @@ Microservices e-commerce platform for local development. Nine applications: **Au
 | **HTTP (people)** | Frontend or Admin → **Auth gateway** (`https://localhost`, JWT) → backend service |
 | **Events** | **Kafka** on `microservices-net` (broker in Notification compose). No request/response over the broker. |
 
-Each backend service has its own compose under `<service>/docker-compose.yml`. For **full-stack local deploy (platform spec)**, use the repo root entry point — only **Auth gateway :443** is published on the host; service nginx and DB ports stay on the Docker network (`*/docker-compose.fullstack.yml` overlays).
+Each backend service has its own compose under `<service>/docker-compose.yml`. For **full-stack local deploy (platform spec)**, use the repo root entry point — only **Auth gateway :443** is published on the host; service nginx and DB ports stay on the Docker network (`*/docker-compose.fullstack.yml` overlays). Production/fullstack also uses `docker-compose.release.yml` (SASL Kafka, no host broker port, `ports: !reset`). Topic ↔ consumer map: [docs/kafka-event-matrix.md](docs/kafka-event-matrix.md).
 
 ```bash
 chmod +x scripts/fullstack.sh scripts/vm-deploy.sh   # once
@@ -18,7 +18,7 @@ chmod +x scripts/fullstack.sh scripts/vm-deploy.sh   # once
 ./scripts/fullstack.sh status
 ```
 
-**VM deploy (VirtualBox / VPS):** [Deployer](https://deployer.org/) — `composer install`, copy `.env.deploy.example` → `.env.deploy`, `vendor/bin/dep deploy production` (root `deploy.php`). Fallback on the VM: `./scripts/vm-deploy.sh`.
+**VM deploy (VirtualBox / VPS):** [Deployer](https://deployer.org/) — `composer install`, copy `.env.deploy.example` → `.env.deploy`, `vendor/bin/dep deploy production` (root `deploy.php`). Fallback on the VM: `./scripts/vm-deploy.sh`. Set `FULLSTACK_NO_BUILD=1` in `.env.deploy` to skip `docker compose --build` when images are already on the VM (`fullstack.sh` runs `compose pull` first when that flag is set). With `COMPOSE_USE_GHCR=1`, set `GHCR_IMAGE_*` (auth, catalog, order, notification, search, analytics, recommendation) so each service `docker-compose.ghcr.yml` pins CI images from `ghcr.io`. Add `COMPOSE_RELEASE=1` to apply `docker-compose.release.yml` (mount only `.env` and writable dirs, not the whole git tree).
 
 Single-service development (direct ports `8444`–`8448`, local Postgres on host, etc.) — drop the fullstack overlay:
 
@@ -56,10 +56,10 @@ Bring stacks up in this order so the gateway, broker, and Kafka consumers exist 
 | Step | What | Why |
 | --- | --- | --- |
 | 1 | `docker network create microservices-net` | Shared network (once) |
-| 2 | `cd notification && docker compose up -d kafka` | Kafka broker for all publishers/consumers |
+| 2 | `cd notification && docker compose up -d kafka` | Kafka broker for all publishers/consumers. Set **`KAFKA_SASL_PASSWORD`** in `notification/.env` (compose passes it to the broker) and the **same** value in every service `.env` that talks to Kafka (`KAFKA_SASL_USERNAME=ecommerce`, `KAFKA_SASL_ENABLED=true`). |
 | 3 | `cd auth && cp .env.example .env && docker compose up -d --build` | Gateway + JWT; seeds users (see below) |
 | 4 | `cd catalog && cp .env.example .env && docker compose up -d --build` | Products, stock, Filament; demo seed on empty DB |
-| 5 | `cd order && cp .env.example .env && docker compose up -d --build` | Orders saga (**`consumer`** runs `kafka:consume-orders`) |
+| 5 | `cd order && cp .env.example .env && docker compose up -d --build` | Orders saga (**`consumer`**, **`scheduler`** → `saga:expire-stale-orders`) |
 | 6 | Optional backends | `notification`, `search`, `recommendation`, `analytics` — each `cp .env.example .env` then `docker compose up -d --build` |
 | 7 | Stripe webhooks (checkout) | `cd order && docker compose --profile stripe up -d stripe-cli` — copy `whsec_…` from logs into `order/.env`, restart `back` |
 | 8 | SPAs | `cd frontend && npm install && npm run dev` (and `admin` on `:5174` if needed) |
@@ -121,6 +121,8 @@ Equivalent to reset, then `catalog:republish-product-updates`.
 
 Self-signed TLS on service nginx (443 mapped to host ports above). Trust or skip verification in clients during dev.
 
+When backends run **behind the Auth gateway**, set `TRUSTED_PROXIES` in each Laravel service `.env` (comma-separated Docker/gateway CIDRs or IPs). Leave empty in `local`/`testing` for dev defaults; in production an empty value means forwarded headers from unknown clients are ignored (see each service `config/trusted_proxies.php`).
+
 ## API documentation (OpenAPI + Swagger UI)
 
 Each backend service ships `docs/openapi.yaml` and serves Swagger UI at `/docs` (YAML at `/docs/openapi.yaml`). Through the **Auth gateway** (after `auth` compose is up), use the paths below; each UI loads the spec from the same URL prefix (works on gateway and on direct ports).
@@ -137,6 +139,8 @@ Each backend service ships `docs/openapi.yaml` and serves Swagger UI at `/docs` 
 
 Kafka event payloads are documented in each service `docs/events.md`, not in OpenAPI.
 
+After merging review remediation: see [docs/REVIEW_REMEDIATION_CHECKLIST.md](docs/REVIEW_REMEDIATION_CHECKLIST.md) for migrations, env secrets, Docker release overlay, and deploy smoke tests.
+
 ## Dev tooling
 
 | Tool | URL |
@@ -146,12 +150,13 @@ Kafka event payloads are documented in each service `docs/events.md`, not in Ope
 | **Jaeger UI** | `http://localhost:16686` |
 | Auth Mailhog | `http://localhost:8025` |
 | Notification Mailhog | `http://localhost:8026` |
-| Mock OIDC (Auth) | `http://localhost:8080` |
 | Search load tests (k6) | [search/loadtests/](search/loadtests/) |
 
 Observability compose: [observability/README.md](observability/README.md). Started automatically by `./scripts/fullstack.sh up`.
 
 ## Tests and CI
+
+Gateway nginx guard (static): `./scripts/check-gateway-auth-headers.sh` — ensures `auth_request_set` and `X-Auth-User-*` on protected API locations.
 
 Each service runs its own pipeline under `.github/workflows/<service>.yml` (and often a copy under `<service>/.github/workflows/`). From a service directory:
 
@@ -164,6 +169,14 @@ cd search && go test ./...
 ```
 
 Integration tests may require Docker services (PostgreSQL, ClickHouse, Qdrant, Kafka); see the service README.
+
+## Shared packages
+
+| Path | Composer name | Used by |
+| --- | --- | --- |
+| [packages/ecommerce-kafka-consume](packages/ecommerce-kafka-consume) | `ecommerce/kafka-consume` | Order, Catalog, Notification, Analytics, Recommendation Kafka consumers |
+
+Each service declares a Composer path repository (`../packages/ecommerce-kafka-consume`). Docker Compose bind-mounts that folder so `composer install` works inside containers. **PHP images build from the monorepo root** (`build.context: ..`) so CI and local `docker compose build` include the shared package.
 
 ## Language and conventions
 

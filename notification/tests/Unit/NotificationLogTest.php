@@ -20,6 +20,7 @@ class NotificationLogTest extends TestCase
             'attempts',
             'error_message',
             'is_dlq',
+            'dedupe_key',
             'sent_at',
         ], $model->getFillable());
     }

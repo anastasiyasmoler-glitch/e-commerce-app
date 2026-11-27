@@ -24,12 +24,16 @@ class StoreOrderRequest extends FormRequest
      */
     public function rules(): array
     {
+        $maxLines = max(1, (int) config('order.limits.max_line_items'));
+        $maxQty = max(1, (int) config('order.limits.max_quantity_per_line'));
+
         return [
-            'items' => ['required', 'array', 'min:1'],
+            'currency' => ['prohibited'],
+            'items' => ['required', 'array', 'min:1', "max:{$maxLines}"],
             'items.*.product_id' => ['required', 'integer', 'min:1'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
-            'shipping_address' => ['sometimes', 'array'],
-            'currency' => ['sometimes', 'string', 'size:3'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', "max:{$maxQty}"],
+            'shipping_address' => ['sometimes', 'array', 'max:20'],
+            'shipping_address.*' => ['string', 'max:255'],
         ];
     }
 
@@ -68,5 +72,18 @@ class StoreOrderRequest extends FormRequest
             ],
             $items,
         ));
+    }
+
+    public function requestFingerprint(): string
+    {
+        $items = $this->lineItems();
+        usort($items, fn (array $a, array $b): int => $a['product_id'] <=> $b['product_id']);
+
+        $body = [
+            'items' => $items,
+            'shipping_address' => $this->validated('shipping_address') ?? null,
+        ];
+
+        return hash('sha256', json_encode($body, JSON_THROW_ON_ERROR));
     }
 }

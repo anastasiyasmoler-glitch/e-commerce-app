@@ -12,9 +12,16 @@ interface PaymentGatewayInterface
     /**
      * @param  array<string, string>  $metadata
      */
-    public function startPayment(int $amountCents, string $currency, array $metadata): PaymentCheckoutResult;
+    public function startPayment(
+        int $amountCents,
+        string $currency,
+        array $metadata,
+        ?string $idempotencyKey = null,
+    ): PaymentCheckoutResult;
 
     public function clientSecretForPayment(string $providerPaymentId): string;
+
+    public function refundPaymentIntent(string $providerPaymentId, ?string $idempotencyKey = null): void;
 
     /**
      * @param  array<string, string>  $headers

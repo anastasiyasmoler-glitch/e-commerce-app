@@ -11,9 +11,11 @@ interface NotificationLogRepositoryInterface
     /**
      * @param  array<string, mixed>  $payload
      */
-    public function createPending(string $event, string $channel, string $recipient, array $payload): NotificationLog;
+    public function createPending(string $event, string $channel, string $recipient, array $payload, string $dedupeKey): NotificationLog;
 
     public function findById(string $id): ?NotificationLog;
+
+    public function findInFlightOrSentByDedupeKey(string $dedupeKey): ?NotificationLog;
 
     /**
      * @return Collection<int, NotificationLog>
