@@ -6,6 +6,7 @@ use App\Contracts\KafkaPublisherInterface;
 use App\Kafka\LonglangKafkaPublisher;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
 use App\Repositories\MongoNotificationLogRepository;
+use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if ($this->app->environment('production')) {
+        if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
             $secret = config('gateway.trust_secret');
 
             if (! is_string($secret) || trim($secret) === '') {

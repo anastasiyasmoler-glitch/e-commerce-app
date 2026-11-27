@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Policies\UserPolicy;
 use App\Repositories\EloquentAdminUserRepository;
 use App\Repositories\EloquentUserRepository;
+use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -56,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
                 ->numbers();
         });
 
-        if ($this->app->environment('production') && ! $this->app->runningUnitTests()) {
+        if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
             $jwtSecret = (string) config('jwt.secret');
 
             if ($jwtSecret === ''

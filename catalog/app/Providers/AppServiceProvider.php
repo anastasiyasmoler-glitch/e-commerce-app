@@ -21,6 +21,7 @@ use App\Repositories\Contracts\StockRepositoryInterface;
 use App\Repositories\EloquentCatalogReadRepository;
 use App\Repositories\EloquentOutboxMessageRepository;
 use App\Repositories\EloquentStockRepository;
+use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -66,7 +67,7 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute($perMinute)->by($request->ip() ?? 'unknown');
         });
 
-        if ($this->app->environment('production') && ! $this->app->runningUnitTests()) {
+        if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
             if ((string) config('gateway.trust_secret') === '') {
                 throw new \RuntimeException('GATEWAY_TRUST_SECRET must be set in production for Filament admin trust.');
             }

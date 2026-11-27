@@ -29,13 +29,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Auth header propagation
-        run: ./scripts/check-gateway-auth-headers.sh
+        run: bash ./scripts/check-gateway-auth-headers.sh
 
       - name: Compose published ports (release fullstack)
-        run: ./scripts/check-compose-published-ports.sh
+        run: bash ./scripts/check-compose-published-ports.sh
 
       - name: Compose release env (fail-closed YAML)
-        run: chmod +x ./scripts/check-compose-release-env.sh && ./scripts/check-compose-release-env.sh
+        run: bash ./scripts/check-compose-release-env.sh
 
   lint:
     name: Lint and format

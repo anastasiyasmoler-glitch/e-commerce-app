@@ -17,6 +17,7 @@ use App\Repositories\EloquentOrderIdempotencyRepository;
 use App\Repositories\EloquentOrderRepository;
 use App\Repositories\EloquentOutboxMessageRepository;
 use App\Repositories\EloquentProductSnapshotRepository;
+use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ class AppServiceProvider extends ServiceProvider
                 ->by(is_numeric($userId) ? 'user:'.(int) $userId : $request->ip());
         });
 
-        if ($this->app->environment('production')) {
+        if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
             $gatewaySecret = config('gateway.trust_secret');
 
             if (! is_string($gatewaySecret) || trim($gatewaySecret) === '') {

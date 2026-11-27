@@ -10,6 +10,7 @@ use App\Repositories\Contracts\ConversationRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
 use App\Repositories\PgsqlCatalogProductProjectionRepository;
 use App\Repositories\PgsqlConversationRepository;
+use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if ($this->app->environment('production')) {
+        if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
             $secret = config('gateway.trust_secret');
 
             if (! is_string($secret) || trim($secret) === '') {

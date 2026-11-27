@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\Repositories\EventMetricsRepositoryInterface;
 use App\Repositories\ClickHouseEventMetricsRepository;
+use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if ($this->app->environment('production')) {
+        if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
             $secret = config('gateway.trust_secret');
 
             if (! is_string($secret) || trim($secret) === '') {
