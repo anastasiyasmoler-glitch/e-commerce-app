@@ -11,6 +11,7 @@ use longlang\phpkafka\Producer\ProducerConfig;
 class LonglangKafkaPublisher implements KafkaPublisherInterface
 {
     use AppliesKafkaSasl;
+
     /**
      * @param  array<string, mixed>  $body
      *

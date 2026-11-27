@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Api;
 
+use App\Mail\EmailVerificationMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
-use Tymon\JWTAuth\Facades\JWTAuth;
 
 class JwtProfileTest extends TestCase
 {
@@ -163,7 +163,7 @@ class JwtProfileTest extends TestCase
             ->assertOk()
             ->assertJsonMissingPath('token');
 
-        Mail::assertSent(\App\Mail\EmailVerificationMail::class);
+        Mail::assertSent(EmailVerificationMail::class);
 
         $user = User::query()->where('email', 'verify-new@example.com')->firstOrFail();
         $token = Cache::get('email_verify:'.$user->id);
