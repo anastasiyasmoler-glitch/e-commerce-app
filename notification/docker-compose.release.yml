@@ -40,7 +40,11 @@ services:
         condition: service_healthy
       back:
         condition: service_healthy
-    volumes: !reset []
+    volumes: !reset
+      - ./.env:/var/www/html/.env:ro
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+      - ./database:/var/www/html/database
     environment:
       <<: *notification-prod-env
   dlq-consumer:

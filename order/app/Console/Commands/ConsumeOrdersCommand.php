@@ -6,11 +6,11 @@ use App\Services\OrderKafkaIngestService;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerFetchSize;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerIdentity;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaConsumerSession;
+use Ecommerce\KafkaConsume\Concerns\DecodesKafkaMessagePayload;
 use Ecommerce\KafkaConsume\Concerns\HandlesPoisonKafkaMessages;
 use Ecommerce\KafkaConsume\Concerns\ManualCommitKafkaConsume;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Illuminate\Console\Command;
-use JsonException;
 use longlang\phpkafka\Consumer\ConsumeMessage;
 use longlang\phpkafka\Consumer\ConsumerConfig;
 use Throwable;
@@ -20,6 +20,7 @@ class ConsumeOrdersCommand extends Command
     use AppliesKafkaConsumerFetchSize;
     use AppliesKafkaConsumerIdentity;
     use AppliesKafkaConsumerSession;
+    use DecodesKafkaMessagePayload;
     use HandlesPoisonKafkaMessages;
     use ManualCommitKafkaConsume;
 
@@ -51,18 +52,9 @@ class ConsumeOrdersCommand extends Command
 
     private function process(OrderKafkaIngestService $ingest, ConsumeMessage $message, DeadLetterPublisher $dlq): bool
     {
-        try {
-            $payload = json_decode((string) $message->getValue(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            $this->error('Skip invalid JSON: '.$exception->getMessage());
-
-            return true;
-        }
-
-        if (! is_array($payload)) {
-            $this->error('Skip non-object Kafka payload.');
-
-            return true;
+        $payload = $this->decodeKafkaObjectPayload($message, $dlq);
+        if ($payload === null) {
+            return $this->shouldCommitAfterDecodeFailure($dlq);
         }
 
         $this->runKafkaHandlerWithRetries(

@@ -5,8 +5,6 @@ namespace App\Services;
 use App\Jobs\EmbedProductJob;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class CatalogIndexIngestService
 {
@@ -107,20 +105,12 @@ class CatalogIndexIngestService
      */
     private function syncVectorMetadata(int $productId, int $storeId, array $flags): void
     {
-        try {
-            $this->vectors->updateProductVectorMetadata(
-                $productId,
-                $storeId,
-                $flags['is_published'],
-                $flags['in_stock'],
-            );
-        } catch (Throwable $exception) {
-            Log::warning('catalog_vector_metadata_failed', [
-                'product_id' => $productId,
-                'store_id' => $storeId,
-                'error' => $exception->getMessage(),
-            ]);
-        }
+        $this->vectors->updateProductVectorMetadata(
+            $productId,
+            $storeId,
+            $flags['is_published'],
+            $flags['in_stock'],
+        );
     }
 
     /**
@@ -189,14 +179,6 @@ class CatalogIndexIngestService
 
         $this->projections->deleteByProductAndStore($productId, $storeId);
 
-        try {
-            $this->vectors->deleteProductVector($productId, $storeId);
-        } catch (Throwable $exception) {
-            Log::warning('catalog_vector_delete_failed', [
-                'product_id' => $productId,
-                'store_id' => $storeId,
-                'error' => $exception->getMessage(),
-            ]);
-        }
+        $this->vectors->deleteProductVector($productId, $storeId);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\KafkaPublisherInterface;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Jobs\CancelPaymentIntentJob;
 use App\Jobs\RefundPaymentIntentJob;
 use App\Models\Order;
 use App\Models\Payment;
@@ -88,6 +89,10 @@ class CancelOrderService
             if (in_array($previousStatus, self::STOCK_RELEASE_STATUSES, true)) {
                 $this->kafka->publish('stock.release_requested', $this->releasePayload($order));
             }
+
+            if ($previousStatus === OrderStatus::PaymentPending->value) {
+                $this->dispatchPaymentIntentCancel((int) $order->id);
+            }
         });
 
         $fresh = $this->orders->findById((int) $order->id);
@@ -146,6 +151,27 @@ class CancelOrderService
         $fresh = $this->orders->findById($orderId);
 
         return $fresh ?? $order;
+    }
+
+    private function dispatchPaymentIntentCancel(int $orderId): void
+    {
+        $payment = Payment::query()
+            ->where('order_id', $orderId)
+            ->where('status', PaymentStatus::Pending->value)
+            ->orderByDesc('id')
+            ->first();
+
+        if ($payment === null) {
+            return;
+        }
+
+        $providerPaymentId = (string) $payment->provider_payment_id;
+
+        if ($providerPaymentId === '' || str_starts_with($providerPaymentId, 'creating:')) {
+            return;
+        }
+
+        CancelPaymentIntentJob::dispatch($providerPaymentId)->afterCommit();
     }
 
     /**

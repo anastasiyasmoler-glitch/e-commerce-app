@@ -38,7 +38,7 @@ services:
       DB_PASSWORD: recommendation
       SESSION_DRIVER: file
       CACHE_STORE: file
-      QUEUE_CONNECTION: sync
+      QUEUE_CONNECTION: database
       KAFKA_BROKERS: kafka:9092
       KAFKA_CONSUMER_GROUP: recommendation-service-group
       CATALOG_BASE_URL: https://catalog-nginx
@@ -94,6 +94,41 @@ services:
         condition: service_healthy
     networks: [default]
 
+  queue:
+    build:
+      context: ..
+      dockerfile: recommendation/Dockerfile
+    command: ["php", "artisan", "queue:work", "database", "--sleep=1", "--tries=3", "--max-time=3600"]
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_DATABASE: recommendation
+      DB_USERNAME: recommendation
+      DB_PASSWORD: recommendation
+      QUEUE_CONNECTION: database
+      QDRANT_HOST: qdrant
+      QDRANT_PORT: "6333"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      HTTP_PROXY: "${HTTP_PROXY:-}"
+      GEMINI_HTTP_PROXY: "${GEMINI_HTTP_PROXY:-}"
+      NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,kafka,catalog-nginx,recommendation-nginx"
+    volumes:
+      - .:/var/www/html
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      back:
+        condition: service_healthy
+    networks: [default]
+
   consumer:
     build:
       context: ..
@@ -112,7 +147,7 @@ services:
       DB_PASSWORD: recommendation
       SESSION_DRIVER: file
       CACHE_STORE: file
-      QUEUE_CONNECTION: sync
+      QUEUE_CONNECTION: database
       KAFKA_BROKERS: kafka:9092
       KAFKA_CONSUMER_GROUP: recommendation-service-group
       CATALOG_BASE_URL: https://catalog-nginx

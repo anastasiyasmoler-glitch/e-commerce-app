@@ -106,7 +106,6 @@ export function useCheckoutPage() {
       return order.id
     },
     onSuccess: (orderId) => {
-      cart.clear()
       setPayOrderId(orderId)
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.setItem(pendingOrderStorageKey, String(orderId))

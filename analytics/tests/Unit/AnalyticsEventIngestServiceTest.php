@@ -45,6 +45,33 @@ class AnalyticsEventIngestServiceTest extends TestCase
         ]);
     }
 
+    public function test_handle_hashes_email_on_order_events(): void
+    {
+        $client = Mockery::mock(Client::class);
+        $client->shouldReceive('select')
+            ->once()
+            ->andReturn($this->clickHouseStatement(['total' => 0]));
+        $client->shouldReceive('insert')
+            ->once()
+            ->withArgs(function (string $table, array $rows): bool {
+                $decoded = json_decode((string) $rows[0][2], true);
+
+                return $rows[0][1] === 'order.paid'
+                    && is_array($decoded)
+                    && ! isset($decoded['email'])
+                    && isset($decoded['email_hash']);
+            });
+
+        $factory = Mockery::mock(ClickHouseClientFactory::class);
+        $factory->shouldReceive('make')->andReturn($client);
+
+        $service = new AnalyticsEventIngestService($factory);
+        $service->handle('order.paid', [
+            'order_id' => 1,
+            'email' => 'buyer@example.com',
+        ]);
+    }
+
     public function test_handle_skips_duplicate_event_id(): void
     {
         $client = Mockery::mock(Client::class);

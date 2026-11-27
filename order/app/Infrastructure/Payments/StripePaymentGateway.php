@@ -65,6 +65,23 @@ class StripePaymentGateway implements PaymentGatewayInterface
         ], $options);
     }
 
+    public function cancelPaymentIntent(string $providerPaymentId): void
+    {
+        if ($providerPaymentId === '' || str_starts_with($providerPaymentId, 'creating:') || str_starts_with($providerPaymentId, 'pi_fake_')) {
+            return;
+        }
+
+        Stripe::setApiKey((string) config('services.stripe.secret'));
+
+        $intent = PaymentIntent::retrieve($providerPaymentId);
+
+        if (in_array($intent->status, ['succeeded', 'canceled'], true)) {
+            return;
+        }
+
+        $intent->cancel();
+    }
+
     public function clientSecretForPayment(string $providerPaymentId): string
     {
         Stripe::setApiKey((string) config('services.stripe.secret'));

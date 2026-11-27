@@ -5,7 +5,7 @@ set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 STACK="-f docker-compose.yml -f docker-compose.fullstack.yml -f docker-compose.release.yml"
-SERVICES="notification auth catalog order search analytics recommendation"
+SERVICES="notification auth catalog order search analytics recommendation observability"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "docker is required" >&2

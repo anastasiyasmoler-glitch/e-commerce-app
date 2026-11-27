@@ -60,12 +60,12 @@ class AnalyticsEventIngestService
      */
     private function redactSensitiveFields(string $topic, array $payload): array
     {
-        if ($topic !== 'user.registered') {
-            return $payload;
-        }
-
         $redacted = $payload;
-        unset($redacted['password'], $redacted['phone'], $redacted['name']);
+        unset($redacted['password'], $redacted['phone']);
+
+        if ($topic === 'user.registered') {
+            unset($redacted['name']);
+        }
 
         if (isset($redacted['email']) && is_string($redacted['email']) && $redacted['email'] !== '') {
             $redacted['email_hash'] = hash('sha256', strtolower($redacted['email']));

@@ -19,6 +19,10 @@ return [
 
     'consumer_group' => env('KAFKA_CONSUMER_GROUP', 'notification-service-group'),
     'consumer_instance_id' => env('KAFKA_CONSUMER_INSTANCE_ID'),
+    'consumer_handler' => [
+        'max_attempts' => (int) env('KAFKA_CONSUMER_HANDLER_MAX_ATTEMPTS', 10),
+        'backoff_base_ms' => (int) env('KAFKA_CONSUMER_HANDLER_BACKOFF_BASE_MS', 500),
+    ],
     'consumer' => [
         'session_timeout_ms' => (int) env('KAFKA_CONSUMER_SESSION_TIMEOUT_MS', 60_000),
         'max_poll_interval_ms' => (int) env('KAFKA_CONSUMER_MAX_POLL_INTERVAL_MS', 300_000),
@@ -28,6 +32,11 @@ return [
     'dlq' => [
         'enabled' => filter_var(env('KAFKA_DLQ_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'topic' => env('KAFKA_DLQ_TOPIC', 'notifications.dlq'),
+    ],
+
+    'consumer_poison_dlq' => [
+        'enabled' => filter_var(env('KAFKA_CONSUMER_DLQ_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'topic' => env('KAFKA_CONSUMER_DLQ_TOPIC', 'notifications.consumer.dlq'),
     ],
 
     'topics' => [

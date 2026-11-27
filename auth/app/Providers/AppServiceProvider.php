@@ -63,6 +63,12 @@ class AppServiceProvider extends ServiceProvider
                 || str_contains($jwtSecret, 'change-me')) {
                 throw new \RuntimeException('Set JWT_SECRET to a unique value with at least 32 characters in production.');
             }
+
+            $gatewaySecret = (string) config('gateway.trust_secret');
+
+            if ($gatewaySecret === '' || str_contains($gatewaySecret, 'local-gateway-trust-secret')) {
+                throw new \RuntimeException('Set GATEWAY_TRUST_SECRET to a unique value in production.');
+            }
         }
 
         RateLimiter::for('auth-login', function (Request $request): Limit {

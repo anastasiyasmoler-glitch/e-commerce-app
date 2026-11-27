@@ -17,6 +17,10 @@ return [
     ],
     'consumer_group' => env('KAFKA_CONSUMER_GROUP', 'order-service-group'),
     'consumer_instance_id' => env('KAFKA_CONSUMER_INSTANCE_ID'),
+    'consumer_handler' => [
+        'max_attempts' => (int) env('KAFKA_CONSUMER_HANDLER_MAX_ATTEMPTS', 10),
+        'backoff_base_ms' => (int) env('KAFKA_CONSUMER_HANDLER_BACKOFF_BASE_MS', 500),
+    ],
     'consumer' => [
         'session_timeout_ms' => (int) env('KAFKA_CONSUMER_SESSION_TIMEOUT_MS', 60_000),
         'max_poll_interval_ms' => (int) env('KAFKA_CONSUMER_MAX_POLL_INTERVAL_MS', 300_000),
@@ -31,6 +35,7 @@ return [
         'product.created',
         'product.updated',
         'product.deleted',
+        'product.published',
         'product.unpublished',
         'stock.reserved',
         'stock.reservation_failed',

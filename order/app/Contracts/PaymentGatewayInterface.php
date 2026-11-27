@@ -23,6 +23,8 @@ interface PaymentGatewayInterface
 
     public function refundPaymentIntent(string $providerPaymentId, ?string $idempotencyKey = null): void;
 
+    public function cancelPaymentIntent(string $providerPaymentId): void;
+
     /**
      * @param  array<string, string>  $headers
      */

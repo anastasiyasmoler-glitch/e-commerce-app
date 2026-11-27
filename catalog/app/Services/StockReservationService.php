@@ -62,6 +62,8 @@ class StockReservationService
 
         try {
             DB::transaction(function () use ($items, $orderId): void {
+                $didReserve = false;
+
                 foreach ($items as $item) {
                     $productId = (int) ($item['product_id'] ?? 0);
                     $storeId = (int) ($item['store_id'] ?? 0);
@@ -100,6 +102,8 @@ class StockReservationService
                         continue;
                     }
 
+                    $didReserve = true;
+
                     $stock = $this->stocks->lockForUpdate($productId, $storeId);
                     $available = $stock === null ? 0 : ($stock->quantity - $stock->reserved);
 
@@ -119,7 +123,9 @@ class StockReservationService
                     ]);
                 }
 
-                $this->kafka->publish('stock.reserved', ['order_id' => $orderId]);
+                if ($didReserve) {
+                    $this->kafka->publish('stock.reserved', ['order_id' => $orderId]);
+                }
             });
         } catch (InsufficientStockException|InvalidReservationItemException|ReservationConflictException $exception) {
             $this->kafka->publish('stock.reservation_failed', [

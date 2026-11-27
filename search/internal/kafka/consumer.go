@@ -2,8 +2,10 @@ package kafka
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,10 +13,14 @@ import (
 	"github.com/segmentio/kafka-go/sasl/plain"
 )
 
+const defaultConsumerMaxAttempts = 10
+
 type MessageHandler func(ctx context.Context, topic string, payload []byte) error
 
 type Consumer struct {
-	reader *kafka.Reader
+	reader      *kafka.Reader
+	dlqWriter   *kafka.Writer
+	maxAttempts int
 }
 
 func NewConsumer(brokers string, groupID string, topics []string) *Consumer {
@@ -25,7 +31,7 @@ func NewConsumer(brokers string, groupID string, topics []string) *Consumer {
 func NewConsumerWithOffset(brokers string, groupID string, topics []string, startOffset int64) *Consumer {
 	brokerList := splitBrokers(brokers)
 	dialer := kafkaDialer()
-	return &Consumer{
+	consumer := &Consumer{
 		reader: kafka.NewReader(kafka.ReaderConfig{
 			Brokers:     brokerList,
 			GroupID:     groupID,
@@ -36,7 +42,36 @@ func NewConsumerWithOffset(brokers string, groupID string, topics []string, star
 			MaxWait:     500 * time.Millisecond,
 			Dialer:      dialer,
 		}),
+		maxAttempts: consumerMaxAttemptsFromEnv(),
 	}
+
+	if dlqTopic := strings.TrimSpace(os.Getenv("KAFKA_CONSUMER_DLQ_TOPIC")); dlqTopic != "" {
+		consumer.dlqWriter = &kafka.Writer{
+			Addr:         kafka.TCP(brokerList...),
+			Topic:        dlqTopic,
+			Balancer:     &kafka.LeastBytes{},
+			Transport:    kafkaTransport(),
+			RequiredAcks: kafka.RequireAll,
+			BatchSize:    1,
+			WriteTimeout: 5 * time.Second,
+		}
+	}
+
+	return consumer
+}
+
+func consumerMaxAttemptsFromEnv() int {
+	raw := strings.TrimSpace(os.Getenv("KAFKA_CONSUMER_MAX_ATTEMPTS"))
+	if raw == "" {
+		return defaultConsumerMaxAttempts
+	}
+
+	parsed, err := strconv.Atoi(raw)
+	if err != nil || parsed < 1 {
+		return defaultConsumerMaxAttempts
+	}
+
+	return parsed
 }
 
 func kafkaDialer() *kafka.Dialer {
@@ -68,6 +103,7 @@ func (c *Consumer) Run(ctx context.Context, handle MessageHandler) error {
 		}
 
 		backoff := 500 * time.Millisecond
+		attempts := 0
 		for {
 			err := handle(ctx, message.Topic, message.Value)
 			if err == nil {
@@ -77,9 +113,19 @@ func (c *Consumer) Run(ctx context.Context, handle MessageHandler) error {
 				break
 			}
 
-			slog.Error("kafka message handling failed, will retry", "topic", message.Topic, "err", err)
+			attempts++
+			slog.Error("kafka message handling failed, will retry",
+				"topic", message.Topic, "attempt", attempts, "max_attempts", c.maxAttempts, "err", err)
 			if ctx.Err() != nil {
 				return ctx.Err()
+			}
+
+			if attempts >= c.maxAttempts {
+				c.publishPoisonDlq(ctx, message, err)
+				if commitErr := c.reader.CommitMessages(ctx, message); commitErr != nil {
+					slog.Error("kafka commit failed after poison skip", "topic", message.Topic, "err", commitErr)
+				}
+				break
 			}
 
 			time.Sleep(backoff)
@@ -91,7 +137,44 @@ func (c *Consumer) Run(ctx context.Context, handle MessageHandler) error {
 }
 
 func (c *Consumer) Close() error {
+	if c.dlqWriter != nil {
+		_ = c.dlqWriter.Close()
+	}
+
 	return c.reader.Close()
+}
+
+func (c *Consumer) publishPoisonDlq(ctx context.Context, message kafka.Message, handlerErr error) {
+	if c.dlqWriter == nil {
+		slog.Error("kafka poison message skipped without DLQ", "topic", message.Topic, "err", handlerErr)
+
+		return
+	}
+
+	body, err := json.Marshal(map[string]interface{}{
+		"source_topic": message.Topic,
+		"partition":    message.Partition,
+		"key":          string(message.Key),
+		"value":        string(message.Value),
+		"error":        handlerErr.Error(),
+		"failed_at":    time.Now().UTC().Format(time.RFC3339),
+	})
+	if err != nil {
+		slog.Error("kafka dlq encode failed", "topic", message.Topic, "err", err)
+
+		return
+	}
+
+	if err := c.dlqWriter.WriteMessages(ctx, kafka.Message{
+		Key:   []byte(message.Topic),
+		Value: body,
+	}); err != nil {
+		slog.Error("kafka dlq publish failed", "topic", message.Topic, "err", err)
+
+		return
+	}
+
+	slog.Warn("kafka poison message sent to dlq", "topic", message.Topic)
 }
 
 func splitBrokers(brokers string) []string {

@@ -13,6 +13,10 @@ class FakePaymentGateway implements PaymentGatewayInterface
 
     public int $refundCallCount = 0;
 
+    public int $cancelCallCount = 0;
+
+    public string $lastCancelProviderPaymentId = '';
+
     public bool $throwOnStart = false;
 
     public function providerName(): string
@@ -53,6 +57,12 @@ class FakePaymentGateway implements PaymentGatewayInterface
     {
         $this->refundCallCount++;
         $this->lastRefundProviderPaymentId = $providerPaymentId;
+    }
+
+    public function cancelPaymentIntent(string $providerPaymentId): void
+    {
+        $this->cancelCallCount++;
+        $this->lastCancelProviderPaymentId = $providerPaymentId;
     }
 
     /**

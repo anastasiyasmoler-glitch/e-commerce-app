@@ -105,7 +105,7 @@ class OrderPaymentService
         } catch (Throwable $exception) {
             $this->recordPaymentIntentStartFailure($order, $exception->getMessage());
 
-            return;
+            throw $exception;
         }
 
         Payment::query()
@@ -336,7 +336,7 @@ class OrderPaymentService
         RefundPaymentIntentJob::dispatch(
             $providerPaymentId,
             'refund-'.$providerPaymentId.'-'.$reason,
-        );
+        )->afterCommit();
     }
 
     private function isUsableProviderPaymentId(string $providerPaymentId): bool

@@ -21,7 +21,7 @@ class ProductSnapshotSyncService
             return;
         }
 
-        if ($topic !== 'product.created' && $topic !== 'product.updated') {
+        if ($topic !== 'product.created' && $topic !== 'product.updated' && $topic !== 'product.published') {
             return;
         }
 

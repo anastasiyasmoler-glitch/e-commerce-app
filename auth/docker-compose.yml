@@ -84,6 +84,43 @@ services:
         aliases: [auth-back]
       microservices-net: {}
 
+  queue:
+    build:
+      context: ..
+      dockerfile: auth/Dockerfile
+    command: ["php", "artisan", "queue:work", "database", "--sleep=1", "--tries=5", "--max-time=3600"]
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: https://localhost
+      DB_CONNECTION: pgsql
+      DB_HOST: sql
+      DB_PORT: "5432"
+      DB_DATABASE: auth
+      DB_USERNAME: marketplace
+      DB_PASSWORD: marketplace
+      QUEUE_CONNECTION: database
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      KAFKA_BROKERS: kafka:9092
+      GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:-local-gateway-trust-secret}
+      KAFKA_SASL_ENABLED: ${KAFKA_SASL_ENABLED:-true}
+      KAFKA_SASL_USERNAME: ${KAFKA_SASL_USERNAME:-ecommerce}
+      KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:-local-kafka-sasl-password}
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+    depends_on:
+      sql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      back:
+        condition: service_healthy
+    networks: [default, microservices-net]
+
   nginx:
     build:
       context: ./docker/nginx

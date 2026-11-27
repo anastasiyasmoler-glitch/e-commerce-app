@@ -29,6 +29,7 @@ class ProductSnapshotSyncServiceTest extends TestCase
             'name' => 'Desk',
             'sku' => 'DSK-1',
             'price_cents' => 19900,
+            'is_published' => false,
         ]);
     }
 

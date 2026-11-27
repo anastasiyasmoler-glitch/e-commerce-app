@@ -16,7 +16,17 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(NotificationLogRepositoryInterface::class, MongoNotificationLogRepository::class);
         $this->app->singleton(LonglangKafkaPublisher::class);
         $this->app->bind(KafkaPublisherInterface::class, LonglangKafkaPublisher::class);
-        $this->app->singleton(DeadLetterPublisher::class, fn () => new DeadLetterPublisher(config('kafka')));
+        $this->app->singleton(DeadLetterPublisher::class, function (): DeadLetterPublisher {
+            $kafka = config('kafka');
+            $poison = is_array($kafka['consumer_poison_dlq'] ?? null) ? $kafka['consumer_poison_dlq'] : [];
+
+            $kafka['dlq'] = [
+                'enabled' => filter_var($poison['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'topic' => (string) ($poison['topic'] ?? 'notifications.consumer.dlq'),
+            ];
+
+            return new DeadLetterPublisher($kafka);
+        });
     }
 
     public function boot(): void

@@ -119,9 +119,25 @@ class OrderPaymentServiceTest extends TestCase
         $gateway->throwOnStart = true;
         $this->app->instance(\App\Contracts\PaymentGatewayInterface::class, $gateway);
 
-        $this->app->make(OrderPaymentService::class)->beginAfterStockReserved((int) $order->id);
+        $order->update(['status' => OrderStatus::PaymentPending->value]);
+        Payment::query()->create([
+            'order_id' => $order->id,
+            'provider' => 'stripe',
+            'provider_payment_id' => 'creating:1',
+            'status' => PaymentStatus::Pending->value,
+            'amount_cents' => 1200,
+            'currency' => 'USD',
+        ]);
 
-        $this->assertSame(OrderStatus::PaymentPending->value, $order->fresh()->status);
+        $service = $this->app->make(OrderPaymentService::class);
+
+        try {
+            $service->createPaymentIntentForOrder((int) $order->id);
+            $this->fail('Expected payment provider exception.');
+        } catch (\RuntimeException) {
+            // Job retry path must surface the error.
+        }
+
         $this->assertSame(PaymentStatus::Failed->value, Payment::query()->first()->status);
         $this->assertDatabaseCount('outbox_messages', 0);
     }

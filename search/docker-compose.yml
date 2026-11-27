@@ -72,6 +72,8 @@ services:
       OPENSEARCH_URL: http://opensearch:9200
       KAFKA_BROKERS: kafka:9092
       KAFKA_CONSUMER_GROUP: search-service-group
+      KAFKA_CONSUMER_DLQ_TOPIC: search.consumer.dlq
+      KAFKA_CONSUMER_MAX_ATTEMPTS: "10"
       REDIS_ADDR: redis:6379
       FACET_ATTRIBUTE_KEYS: "color,material,size,width_cm,bulb_type"
     depends_on:

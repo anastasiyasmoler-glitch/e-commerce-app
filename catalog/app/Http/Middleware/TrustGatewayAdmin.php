@@ -15,13 +15,13 @@ class TrustGatewayAdmin
     public function handle(Request $request, Closure $next): Response
     {
         $userId = $request->header('X-Auth-User-Id');
-        $email = $request->header('X-Auth-User-Email');
+        $email = trim((string) $request->header('X-Auth-User-Email', ''));
         $rolesHeader = $request->header('X-Auth-User-Roles');
         $roles = is_string($rolesHeader)
             ? array_values(array_filter(array_map('trim', explode(',', $rolesHeader))))
             : [];
 
-        if (! is_numeric($userId) || ! is_string($email) || $email === '' || ! in_array('admin', $roles, true)) {
+        if (! is_numeric($userId) || $email === '' || ! in_array('admin', $roles, true)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

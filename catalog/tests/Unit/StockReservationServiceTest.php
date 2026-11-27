@@ -102,7 +102,7 @@ class StockReservationServiceTest extends TestCase
             $kafka->messages,
             fn (array $message): bool => $message['topic'] === 'stock.reserved',
         ));
-        $this->assertCount(2, $reservedTopics);
+        $this->assertCount(1, $reservedTopics);
     }
 
     public function test_release_is_idempotent_for_the_same_order(): void

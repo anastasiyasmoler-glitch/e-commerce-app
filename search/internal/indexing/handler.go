@@ -215,7 +215,7 @@ func productIsPublished(raw map[string]json.RawMessage) bool {
 
 	var published bool
 	if err := json.Unmarshal(pub, &published); err != nil {
-		return true
+		return false
 	}
 
 	return published

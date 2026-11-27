@@ -14,8 +14,14 @@ trait HandlesPoisonKafkaMessages
      */
     protected function runKafkaHandlerWithRetries(ConsumeMessage $message, callable $handler, DeadLetterPublisher $dlq): bool
     {
+        $maxAttempts = (int) config('kafka.consumer_handler.max_attempts', 10);
+        $backoffBaseMs = (int) config('kafka.consumer_handler.backoff_base_ms', 500);
+
         try {
-            (new ReliableKafkaMessageRunner)->run($handler);
+            (new ReliableKafkaMessageRunner(
+                maxAttempts: max(1, $maxAttempts),
+                baseBackoffMicroseconds: max(1, $backoffBaseMs) * 1000,
+            ))->run($handler);
 
             return true;
         } catch (Throwable $exception) {

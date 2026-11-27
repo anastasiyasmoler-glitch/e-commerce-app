@@ -51,7 +51,7 @@ class EloquentProductSnapshotRepository implements ProductSnapshotRepositoryInte
         $price = $payload['price'] ?? 0;
         $priceCents = is_int($price) ? $price : (int) $price;
 
-        $isPublished = true;
+        $isPublished = false;
         if (array_key_exists('is_published', $payload)) {
             $isPublished = filter_var($payload['is_published'], FILTER_VALIDATE_BOOLEAN);
         }

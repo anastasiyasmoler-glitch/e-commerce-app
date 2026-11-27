@@ -105,7 +105,11 @@ up_stack() {
   start_service recommendation 0
 
   echo "Starting observability (Prometheus, Grafana, Jaeger)..."
-  compose observability up -d || echo "WARNING: observability failed to start" >&2
+  if [ "${COMPOSE_RELEASE:-0}" = "1" ]; then
+    echo "Skipping host-published observability ports in release mode (use Docker network or a dev profile)."
+  else
+    compose observability up -d || echo "WARNING: observability failed to start" >&2
+  fi
 
   echo ""
   echo "Full stack is up. API: https://localhost (gateway only on host :443)."

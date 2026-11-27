@@ -27,6 +27,7 @@ func NewPublisher(brokers string) *Publisher {
 			Addr:         kafka.TCP(splitBrokers(brokers)...),
 			Topic:        TopicSearchPerformed,
 			Balancer:     &kafka.LeastBytes{},
+			Transport:    kafkaTransport(),
 			Async:        true,
 			BatchSize:    1,
 			RequiredAcks: kafka.RequireOne,
