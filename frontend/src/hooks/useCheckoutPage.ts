@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { createOrder, getOrder, orderKeys } from '@/api/orderApi'
 import { apiErrorMessage } from '@/api/http'
-import { useCart } from '@/lib/cart/CartContext'
+import { readPendingPayOrderId } from '@/lib/cart/readPendingPayOrderId'
+import { useCart } from '@/lib/cart/useCart'
 import { waitForOrderStatus } from '@/lib/order/waitForOrderStatus'
 import { useProfile } from '@/hooks/useProfile'
 import { useSession } from '@/hooks/useSession'
@@ -46,39 +47,17 @@ export function useCheckoutPage() {
 
   const pendingOrderStorageKey = `checkout-pending-order:${cartFingerprint}`
 
-  useEffect(() => {
-    if (payOrderId !== null || typeof sessionStorage === 'undefined') {
-      return
-    }
+  const storedPayOrderId = useMemo(
+    () => readPendingPayOrderId(cartFingerprint),
+    [cartFingerprint],
+  )
 
-    const readStoredOrderId = (key: string): number | null => {
-      const stored = sessionStorage.getItem(key)
-      const parsed = stored !== null ? Number(stored) : Number.NaN
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : null
-    }
-
-    const fromFingerprint = readStoredOrderId(pendingOrderStorageKey)
-    if (fromFingerprint !== null) {
-      setPayOrderId(fromFingerprint)
-      return
-    }
-
-    for (let i = 0; i < sessionStorage.length; i += 1) {
-      const key = sessionStorage.key(i)
-      if (key?.startsWith('checkout-pending-order:')) {
-        const orderId = readStoredOrderId(key)
-        if (orderId !== null) {
-          setPayOrderId(orderId)
-          return
-        }
-      }
-    }
-  }, [cartFingerprint, payOrderId, pendingOrderStorageKey])
+  const activePayOrderId = payOrderId ?? storedPayOrderId
 
   const orderQuery = useQuery({
-    queryKey: orderKeys.detail(payOrderId ?? 0),
-    queryFn: () => getOrder(payOrderId as number),
-    enabled: payOrderId !== null,
+    queryKey: orderKeys.detail(activePayOrderId ?? 0),
+    queryFn: () => getOrder(activePayOrderId as number),
+    enabled: activePayOrderId !== null,
   })
 
   const placeOrder = useMutation({
@@ -130,6 +109,9 @@ export function useCheckoutPage() {
 
   const startCheckout = () => {
     placeOrder.reset()
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(pendingOrderStorageKey)
+    }
     setPayOrderId(null)
     placeOrder.mutate()
   }
@@ -150,7 +132,7 @@ export function useCheckoutPage() {
     profilePending: profile.isPending,
     isBusy,
     checkoutError,
-    payOrderId,
+    payOrderId: activePayOrderId,
     paymentCanceled,
     dismissPaymentNotice,
     startCheckout,

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { PageLoading } from '@/components/ui/loading-screen'
 import toast from 'react-hot-toast'
-import { useCart } from '@/lib/cart/CartContext'
+import { useCart } from '@/lib/cart/useCart'
 import { useProductPage } from '@/hooks/useProductPage'
 import { categoryPath, paths } from '@/paths'
 

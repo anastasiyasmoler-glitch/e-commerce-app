@@ -9,7 +9,7 @@ import { useSelectedStore } from '@/catalog/useSelectedStore'
 import { useCategories } from '@/hooks/useCategories'
 import { useMe } from '@/hooks/useMe'
 import { useSession } from '@/hooks/useSession'
-import { useCart } from '@/lib/cart/CartContext'
+import { useCart } from '@/lib/cart/useCart'
 import { categoryPath, paths, searchPath } from '@/paths'
 
 type StoreHeaderProps = {

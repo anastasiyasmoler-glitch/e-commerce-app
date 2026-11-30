@@ -9,7 +9,7 @@ import {
   orderConfirmationBanner,
   orderTimelineProgress,
 } from '@/lib/order/orderTimeline'
-import { useCart } from '@/lib/cart/CartContext'
+import { useCart } from '@/lib/cart/useCart'
 import { useProfile } from '@/hooks/useProfile'
 import { useSession } from '@/hooks/useSession'
 
@@ -44,7 +44,7 @@ export function useOrderConfirmationPage() {
         }
       }
     }
-  }, [returnedFromStripe, cart.clear])
+  }, [returnedFromStripe, cart])
 
   const query = useQuery({
     queryKey: orderKeys.detail(validId ? orderId : 0),

@@ -1,7 +1,7 @@
 import toast from 'react-hot-toast'
 import { useParams } from 'react-router-dom'
 import { useSelectedStore } from '@/catalog/useSelectedStore'
-import { useCart } from '@/lib/cart/CartContext'
+import { useCart } from '@/lib/cart/useCart'
 import { productImagePublicUrl } from '@/lib/catalog/productImageUrl'
 import { useCategories } from '@/hooks/useCategories'
 import { useProduct } from '@/hooks/useProduct'

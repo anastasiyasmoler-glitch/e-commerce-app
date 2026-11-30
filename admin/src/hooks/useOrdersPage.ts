@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useOrders } from '@/hooks/useOrders'
 import { ORDER_STATUS_FILTER_OPTIONS } from '@/lib/order/formatOrderRow'
 
 export function useOrdersPage() {
   const [page, setPage] = useState(1)
-  const [status, setStatus] = useState('all')
+  const [status, setStatusState] = useState('all')
   const orders = useOrders(page, status)
 
-  useEffect(() => {
+  const setStatus = (nextStatus: string) => {
+    setStatusState(nextStatus)
     setPage(1)
-  }, [status])
+  }
 
   const rows = orders.data?.rows ?? []
 

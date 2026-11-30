@@ -1,4 +1,4 @@
-import { useCart } from '@/lib/cart/CartContext'
+import { useCart } from '@/lib/cart/useCart'
 import { formatOrderMoney } from '@/lib/order/orderStatus'
 
 export function useCartPage() {

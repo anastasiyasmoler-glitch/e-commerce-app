@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react'
+import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import type { ConversationMessage, RecommendedProduct } from '@/api/recommendationApi'
 import { apiErrorMessage } from '@/api/http'
@@ -31,61 +31,46 @@ function messagesToTurns(messages: ConversationMessage[]): ChatTurn[] {
 
 export function useChatThread(storeId: number, storeName: string) {
   const [conversationId, setConversationId] = useState(() => readStoredConversationId(storeId))
-  const [turns, setTurns] = useState<ChatTurn[]>([])
+  const [sessionTurns, setSessionTurns] = useState<ChatTurn[]>([])
   const [draft, setDraft] = useState('')
-  const [restoringHistory, setRestoringHistory] = useState(
-    () => readStoredConversationId(storeId) !== null,
-  )
 
-  const historyQuery = useConversationHistory(
-    restoringHistory && conversationId ? conversationId : null,
-  )
-
+  const historyQuery = useConversationHistory(conversationId)
   const sendChat = useSendChatMessage()
   const endChat = useEndChatConversation()
 
   const busy = sendChat.isPending
 
+  const historyInvalid =
+    historyQuery.isError ||
+    (historyQuery.isSuccess &&
+      historyQuery.data !== undefined &&
+      historyQuery.data.store_id !== storeId)
+
   useEffect(() => {
-    if (!restoringHistory) {
-      return
-    }
-
-    if (historyQuery.isPending) {
-      return
-    }
-
-    if (historyQuery.isError) {
+    if (historyInvalid && conversationId !== null) {
       writeStoredConversationId(storeId, null)
-      setConversationId(null)
-      setRestoringHistory(false)
-      return
+    }
+  }, [conversationId, historyInvalid, storeId])
+
+  const restoredTurns = useMemo(() => {
+    if (historyInvalid || !historyQuery.isSuccess || historyQuery.data === undefined) {
+      return []
     }
 
-    if (!historyQuery.isSuccess || !historyQuery.data) {
-      return
-    }
+    return messagesToTurns(historyQuery.data.messages)
+  }, [historyInvalid, historyQuery.data, historyQuery.isSuccess])
 
-    const { data } = historyQuery
+  const turns = useMemo(
+    () => [...restoredTurns, ...sessionTurns],
+    [restoredTurns, sessionTurns],
+  )
 
-    if (data.store_id !== storeId) {
-      writeStoredConversationId(storeId, null)
-      setConversationId(null)
-      setTurns([])
-      setRestoringHistory(false)
-      return
-    }
+  const activeConversationId = historyInvalid ? null : conversationId
 
-    setTurns(messagesToTurns(data.messages))
-    setRestoringHistory(false)
-  }, [
-    historyQuery.data,
-    historyQuery.isError,
-    historyQuery.isPending,
-    historyQuery.isSuccess,
-    restoringHistory,
-    storeId,
-  ])
+  const restoringHistory =
+    conversationId !== null &&
+    !historyInvalid &&
+    (historyQuery.isPending || (historyQuery.isFetching && sessionTurns.length === 0 && restoredTurns.length === 0))
 
   async function submitMessage(rawMessage: string) {
     const message = rawMessage.trim()
@@ -104,19 +89,19 @@ export function useChatThread(storeId: number, storeName: string) {
       role: 'user',
       content: message,
     }
-    setTurns((current) => [...current, userTurn])
+    setSessionTurns((current) => [...current, userTurn])
 
     try {
       const response = await sendChat.mutateAsync({
         message,
         store_id: storeId,
-        conversation_id: conversationId,
+        conversation_id: activeConversationId,
       })
 
       setConversationId(response.conversation_id)
       writeStoredConversationId(storeId, response.conversation_id)
 
-      setTurns((current) => [
+      setSessionTurns((current) => [
         ...current,
         {
           id: crypto.randomUUID(),
@@ -126,7 +111,7 @@ export function useChatThread(storeId: number, storeName: string) {
         },
       ])
     } catch (error) {
-      setTurns((current) => current.filter((turn) => turn.id !== userTurn.id))
+      setSessionTurns((current) => current.filter((turn) => turn.id !== userTurn.id))
       setDraft(message)
       toast.error(apiErrorMessage(error))
     }
@@ -159,9 +144,8 @@ export function useChatThread(storeId: number, storeName: string) {
       }
     }
 
-    setTurns([])
+    setSessionTurns([])
     setConversationId(null)
-    setRestoringHistory(false)
     writeStoredConversationId(storeId, null)
     toast.success('Conversation ended. You can start a new one.')
   }
@@ -176,7 +160,7 @@ export function useChatThread(storeId: number, storeName: string) {
     busyEnding: endChat.isPending,
     suggestedPrompts: CHAT_SUGGESTED_PROMPTS,
     messageMaxLength: CHAT_MESSAGE_MAX_LENGTH,
-    showNewConversation: turns.length > 0 || conversationId !== null,
+    showNewConversation: turns.length > 0 || activeConversationId !== null,
     submitMessage,
     onSubmit,
     onComposerKeyDown,
