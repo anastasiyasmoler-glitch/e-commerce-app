@@ -66,7 +66,7 @@ class EloquentProductSnapshotRepository implements ProductSnapshotRepositoryInte
                 'is_published' => $isPublished,
                 'catalog_version' => $incomingVersion > 0
                     ? $incomingVersion
-                    : (int) ($existing?->catalog_version ?? 0),
+                    : ($existing !== null ? (int) $existing->catalog_version : 0),
             ],
         );
     }

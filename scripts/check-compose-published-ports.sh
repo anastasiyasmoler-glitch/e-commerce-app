@@ -22,6 +22,20 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
+# Release overlays use ${VAR:?…}; CI has no per-service .env — same placeholders as check-compose-release-env.sh
+export GATEWAY_TRUST_SECRET="${GATEWAY_TRUST_SECRET:-ci-gateway-trust-secret}"
+export JWT_SECRET="${JWT_SECRET:-ci-jwt-secret-minimum-32-characters}"
+export KAFKA_SASL_PASSWORD="${KAFKA_SASL_PASSWORD:-ci-kafka-sasl-password}"
+export MAIL_HOST="${MAIL_HOST:-smtp.example.com}"
+export STRIPE_PUBLISHABLE="${STRIPE_PUBLISHABLE:-pk_test_ci}"
+export STRIPE_SECRET="${STRIPE_SECRET:-sk_test_ci}"
+export STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET:-whsec_ci}"
+export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-ci-minio-user}"
+export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-ci-minio-secret}"
+export CLICKHOUSE_PASSWORD="${CLICKHOUSE_PASSWORD:-ci-clickhouse-pass}"
+export GEMINI_API_KEY="${GEMINI_API_KEY:-ci-gemini-key}"
+export OPENSEARCH_URL="${OPENSEARCH_URL:-http://opensearch:9200}"
+
 fail=0
 
 for dir in $SERVICES; do

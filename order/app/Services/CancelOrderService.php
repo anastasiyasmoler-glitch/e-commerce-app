@@ -27,13 +27,6 @@ class CancelOrderService
     ];
 
     /** @var list<string> */
-    private const STOCK_RELEASE_STATUSES = [
-        OrderStatus::Created->value,
-        OrderStatus::StockReserved->value,
-        OrderStatus::PaymentPending->value,
-    ];
-
-    /** @var list<string> */
     private const STAFF_PAID_CANCEL_STATUSES = [
         OrderStatus::Paid->value,
         OrderStatus::Confirmed->value,
@@ -86,9 +79,7 @@ class CancelOrderService
                 OrderEventPayload::notificationFields($order, ['reason' => $cancelReason]),
             );
 
-            if (in_array($previousStatus, self::STOCK_RELEASE_STATUSES, true)) {
-                $this->kafka->publish('stock.release_requested', $this->releasePayload($order));
-            }
+            $this->kafka->publish('stock.release_requested', $this->releasePayload($order));
 
             if ($previousStatus === OrderStatus::PaymentPending->value) {
                 $this->dispatchPaymentIntentCancel((int) $order->id);
