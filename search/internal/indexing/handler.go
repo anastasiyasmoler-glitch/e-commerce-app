@@ -165,12 +165,6 @@ func productDocumentFromPayload(payload []byte) (opensearch.ProductDocument, err
 	return doc, nil
 }
 
-func productIDFromDeletePayload(payload []byte) (string, error) {
-	id, _, err := productIDAndVersionFromDeletePayload(payload)
-
-	return id, err
-}
-
 func productIDAndVersionFromDeletePayload(payload []byte) (string, int64, error) {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(payload, &raw); err != nil {

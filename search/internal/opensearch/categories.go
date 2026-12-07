@@ -30,7 +30,7 @@ func (c *Client) EnsureCategoriesIndex(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	headResp.Body.Close()
+	closeResponseBody(headResp.Body)
 
 	if headResp.StatusCode == http.StatusOK {
 		return nil
@@ -50,7 +50,7 @@ func (c *Client) EnsureCategoriesIndex(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeResponseBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -81,7 +81,7 @@ func (c *Client) UpsertCategory(ctx context.Context, doc CategoryDocument) error
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeResponseBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -106,7 +106,7 @@ func (c *Client) DeleteCategory(ctx context.Context, categoryID string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeResponseBody(resp.Body)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil
@@ -155,7 +155,7 @@ func (c *Client) CategoryNames(ctx context.Context, ids []string) (map[string]st
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeResponseBody(resp.Body)
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
