@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Models\Stock;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
@@ -124,7 +125,7 @@ class ProductForm
             return;
         }
 
-        $reserved = (int) (\App\Models\Stock::query()
+        $reserved = (int) (Stock::query()
             ->where('product_id', (int) $productId)
             ->value('reserved') ?? 0);
 
