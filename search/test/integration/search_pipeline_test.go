@@ -39,7 +39,8 @@ func TestProductIndexingAndSearch(t *testing.T) {
 		"name": "Integration Oak Chair",
 		"slug": "integration-oak-chair",
 		"price": 4200,
-		"attributes": {"color":"oak"}
+		"attributes": {"color":"oak"},
+		"is_published": true
 	}`)))
 	require.NoError(t, client.Refresh(ctx))
 
@@ -103,14 +104,16 @@ func TestRepeatedProductUpdatedKeepsSingleIndexedDocument(t *testing.T) {
 		"store_id": 10,
 		"category_id": 501,
 		"name": "First title",
-		"price": 1000
+		"price": 1000,
+		"is_published": true
 	}`)
 	second := []byte(`{
 		"id": 99002,
 		"store_id": 10,
 		"category_id": 501,
 		"name": "Second title",
-		"price": 2500
+		"price": 2500,
+		"is_published": true
 	}`)
 
 	require.NoError(t, handler.Handle(ctx, "product.updated", first))

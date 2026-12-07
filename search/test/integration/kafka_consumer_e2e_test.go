@@ -52,7 +52,8 @@ func TestKafkaConsumerIndexesProductIntoOpenSearch(t *testing.T) {
 		"name": "Kafka Consumer Desk",
 		"slug": "kafka-consumer-desk",
 		"price": 9900,
-		"description": "Indexed via Kafka consumer"
+		"description": "Indexed via Kafka consumer",
+		"is_published": true
 	}`))
 
 	require.Eventually(t, func() bool {
@@ -98,7 +99,8 @@ func TestKafkaConsumerAppliesStockChanged(t *testing.T) {
 		"name": "Kafka Stock Lamp",
 		"price": 1200,
 		"quantity": 5,
-		"reserved": 0
+		"reserved": 0,
+		"is_published": true
 	}`)))
 	require.NoError(t, client.Refresh(ctx))
 
