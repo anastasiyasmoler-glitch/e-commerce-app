@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Contracts\KafkaPublisherInterface;
 use App\Models\ProductAttributeValue;
 use App\Services\CatalogReadService;
+use Illuminate\Support\Facades\DB;
 
 class ProductAttributeValueObserver
 {
@@ -30,7 +31,9 @@ class ProductAttributeValueObserver
             return;
         }
 
-        $this->cache->invalidateProduct($product->store_id, $product->id);
+        $storeId = $product->store_id;
+        $productId = $product->id;
+        DB::afterCommit(fn () => $this->cache->invalidateProduct($storeId, $productId));
         $this->kafka->publish('product.updated', $product->toEventPayload());
     }
 }

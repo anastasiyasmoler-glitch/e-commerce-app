@@ -6,8 +6,13 @@ use RuntimeException;
 
 final class InsufficientStockException extends RuntimeException
 {
+    public function __construct(private readonly string $reason = 'insufficient_stock')
+    {
+        parent::__construct($reason);
+    }
+
     public function failureReason(): string
     {
-        return 'insufficient_stock';
+        return $this->reason;
     }
 }

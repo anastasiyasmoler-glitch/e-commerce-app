@@ -91,7 +91,16 @@ class CatalogReadService
 
     public function invalidateStore(int $storeId): void
     {
-        Cache::increment($this->versionKey($storeId));
+        $key = $this->versionKey($storeId);
+
+        // CATA-10: INCR on a missing Redis key yields 1, same as the default version read path.
+        if (! Cache::has($key)) {
+            Cache::put($key, 2);
+
+            return;
+        }
+
+        Cache::increment($key);
     }
 
     public function invalidateProduct(int $storeId, int $productId): void

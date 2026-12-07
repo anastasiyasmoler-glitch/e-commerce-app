@@ -78,6 +78,41 @@ class StockReservationServiceTest extends TestCase
         $this->assertSame('invalid_payload', $kafka->messages[0]['body']['reason']);
     }
 
+    public function test_reserve_reports_specific_failure_reason_for_unpublished_product(): void
+    {
+        $kafka = new ArrayKafkaPublisher;
+        $this->app->instance(KafkaPublisherInterface::class, $kafka);
+
+        $store = Store::query()->create(['name' => 'S', 'slug' => 's-'.uniqid()]);
+        $category = Category::query()->create([
+            'store_id' => $store->id,
+            'name' => 'C',
+            'slug' => 'c',
+        ]);
+        $product = Product::query()->create([
+            'store_id' => $store->id,
+            'category_id' => $category->id,
+            'name' => 'Draft',
+            'slug' => 'draft',
+            'is_published' => false,
+        ]);
+        $product->stock()->update(['quantity' => 10, 'reserved' => 0]);
+
+        $service = $this->app->make(StockReservationService::class);
+        $service->reserve([
+            'order_id' => 88,
+            'items' => [[
+                'product_id' => $product->id,
+                'store_id' => $store->id,
+                'quantity' => 1,
+            ]],
+        ]);
+
+        $failed = $kafka->messages[array_key_last($kafka->messages)];
+        $this->assertSame('stock.reservation_failed', $failed['topic']);
+        $this->assertSame('unpublished_or_missing', $failed['body']['reason']);
+    }
+
     public function test_reserve_is_idempotent_for_the_same_order(): void
     {
         $kafka = new ArrayKafkaPublisher;

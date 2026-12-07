@@ -280,4 +280,12 @@ class CatalogReadTest extends TestCase
     {
         $this->getJson('/products')->assertUnprocessable();
     }
+
+    public function test_non_numeric_product_id_returns_not_found(): void
+    {
+        $store = Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
+
+        $this->getJson('/products/abc?store_id='.$store->id)
+            ->assertNotFound();
+    }
 }

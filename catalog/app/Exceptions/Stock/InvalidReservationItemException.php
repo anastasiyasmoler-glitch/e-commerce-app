@@ -8,6 +8,6 @@ final class InvalidReservationItemException extends RuntimeException
 {
     public function failureReason(): string
     {
-        return 'invalid_payload';
+        return 'invalid_item';
     }
 }

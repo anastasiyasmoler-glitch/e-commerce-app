@@ -8,6 +8,6 @@ final class ReservationConflictException extends RuntimeException
 {
     public function failureReason(): string
     {
-        return 'invalid_payload';
+        return 'reservation_conflict';
     }
 }

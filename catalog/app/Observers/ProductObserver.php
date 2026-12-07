@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Services\CatalogReadService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ProductObserver
@@ -43,7 +44,9 @@ class ProductObserver
             $product->unsetRelation('stock');
         }
 
-        $this->cache->invalidateProduct($product->store_id, $product->id);
+        $storeId = $product->store_id;
+        $productId = $product->id;
+        DB::afterCommit(fn () => $this->cache->invalidateProduct($storeId, $productId));
         $this->kafka->publish('product.created', $this->body($product));
 
         if ($product->is_published) {
@@ -53,7 +56,9 @@ class ProductObserver
 
     public function updated(Product $product): void
     {
-        $this->cache->invalidateProduct($product->store_id, $product->id);
+        $storeId = $product->store_id;
+        $productId = $product->id;
+        DB::afterCommit(fn () => $this->cache->invalidateProduct($storeId, $productId));
 
         if ($product->wasChanged('is_published')) {
             if ($product->is_published) {
@@ -68,7 +73,9 @@ class ProductObserver
 
     public function deleted(Product $product): void
     {
-        $this->cache->invalidateProduct($product->store_id, $product->id);
+        $storeId = $product->store_id;
+        $productId = $product->id;
+        DB::afterCommit(fn () => $this->cache->invalidateProduct($storeId, $productId));
         $this->kafka->publish('product.deleted', [
             'id' => $product->id,
             'store_id' => $product->store_id,
