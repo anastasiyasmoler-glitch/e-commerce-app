@@ -1,4 +1,5 @@
 import axios, { isAxiosError } from 'axios'
+import { isNetworkError, networkErrorMessage } from '@/lib/http/networkError'
 
 let accessToken: string | null = null
 
@@ -27,6 +28,10 @@ http.interceptors.request.use((config) => {
 })
 
 export function apiErrorMessage(error: unknown): string {
+  if (isNetworkError(error)) {
+    return networkErrorMessage()
+  }
+
   if (isAxiosError(error)) {
     const body = error.response?.data as
       | { message?: string; errors?: Record<string, string[]> }

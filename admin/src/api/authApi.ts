@@ -27,10 +27,28 @@ export function isStaff(user: MeResponse | null | undefined): boolean {
 }
 
 let sessionRestored: boolean | null = null
+let refreshTimer: ReturnType<typeof setTimeout> | null = null
+
+function scheduleAccessRefresh(expiresIn: number): void {
+  if (refreshTimer !== null) {
+    clearTimeout(refreshTimer)
+  }
+
+  const delaySeconds = Math.max(expiresIn - 60, 5)
+  refreshTimer = setTimeout(() => {
+    void refreshOnce().catch(() => {
+      setAccessToken(null)
+      resetSessionRestore()
+      queryClient.setQueryData(authKeys.session, false)
+      queryClient.removeQueries({ queryKey: authKeys.me })
+    })
+  }, delaySeconds * 1000)
+}
 
 function rememberAccess(tokens: TokenResponse): TokenResponse {
   setAccessToken(tokens.access_token)
   sessionRestored = true
+  scheduleAccessRefresh(tokens.expires_in)
   return tokens
 }
 
@@ -88,6 +106,7 @@ http.interceptors.response.use(
       original._retried ||
       url === '/refresh' ||
       url === '/login' ||
+      url === '/register' ||
       url === '/logout'
     ) {
       return Promise.reject(error)
