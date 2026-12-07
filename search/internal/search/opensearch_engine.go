@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/opensearch"
@@ -21,9 +22,12 @@ type OpenSearchEngine struct {
 }
 
 func (e *OpenSearchEngine) Search(ctx context.Context, params Params) (Result, error) {
-	body, err := buildSearchBody(params, e.FacetAttributeKeys, e.FuzzySearch)
+	body, empty, err := buildSearchBody(params, e.FacetAttributeKeys, e.FuzzySearch)
 	if err != nil {
 		return Result{}, err
+	}
+	if empty {
+		return emptyResult(params), nil
 	}
 
 	raw, err := e.Client.SearchIndex(ctx, body)
@@ -34,35 +38,111 @@ func (e *OpenSearchEngine) Search(ctx context.Context, params Params) (Result, e
 	return parseSearchResponse(ctx, raw, params, e.FacetAttributeKeys, e.Categories)
 }
 
-func buildSearchBody(p Params, facetAttributeKeys []string, fuzzySearch bool) ([]byte, error) {
+const maxResultWindow = 10000
+
+func emptyResult(params Params) Result {
+	return Result{
+		Query: params.Query,
+		Items: []Item{},
+		Facets: Facets{
+			Attributes: map[string][]FacetValue{},
+		},
+		Pagination: Pagination{
+			Page:       params.Page,
+			PerPage:    params.PerPage,
+			Total:      0,
+			TotalPages: 0,
+		},
+	}
+}
+
+func buildSearchBody(p Params, facetAttributeKeys []string, fuzzySearch bool) ([]byte, bool, error) {
 	from := (p.Page - 1) * p.PerPage
-	// OpenSearch rejects from+size beyond max_result_window (default 10000) with a 400.
-	// Clamp so an out-of-range page still returns a valid empty page instead of an error.
-	const maxResultWindow = 10000
+	if from >= maxResultWindow {
+		return nil, true, nil
+	}
+
 	if from+p.PerPage > maxResultWindow {
-		from = maxResultWindow - p.PerPage
-		if from < 0 {
-			from = 0
+		return nil, true, nil
+	}
+
+	must, err := buildTextMust(p.Query, fuzzySearch)
+	if err != nil {
+		return nil, false, err
+	}
+
+	baseFilters := catalogVisibilityFilters(p.StoreID)
+	postFilters := userFilters(p, userFilterOptions{})
+
+	boolQuery := map[string]interface{}{
+		"must": must,
+	}
+	if len(baseFilters) > 0 {
+		boolQuery["filter"] = baseFilters
+	}
+
+	payload := map[string]interface{}{
+		"from": from,
+		"size": p.PerPage,
+		"query": map[string]interface{}{
+			"bool": boolQuery,
+		},
+		"sort": buildSort(p.Sort),
+		"aggs": buildFacetAggs(p, facetAttributeKeys, fuzzySearch),
+	}
+
+	if len(postFilters) > 0 {
+		payload["post_filter"] = map[string]interface{}{
+			"bool": map[string]interface{}{
+				"filter": postFilters,
+			},
 		}
 	}
 
-	filters := []map[string]interface{}{}
-	if p.StoreID != "" {
+	body, err := json.Marshal(payload)
+
+	return body, false, err
+}
+
+func catalogVisibilityFilters(storeID string) []map[string]interface{} {
+	filters := []map[string]interface{}{
+		{
+			"bool": map[string]interface{}{
+				"must_not": map[string]interface{}{
+					"term": map[string]interface{}{"deleted": true},
+				},
+			},
+		},
+	}
+	if storeID != "" {
 		filters = append(filters, map[string]interface{}{
-			"term": map[string]interface{}{"store_id": p.StoreID},
+			"term": map[string]interface{}{"store_id": storeID},
 		})
 	}
-	if len(p.CategoryIDs) > 0 {
+
+	return filters
+}
+
+type userFilterOptions struct {
+	skipCategory  bool
+	skipAttribute string
+	skipAvailable bool
+	skipPrice     bool
+}
+
+func userFilters(p Params, opts userFilterOptions) []map[string]interface{} {
+	filters := []map[string]interface{}{}
+	if !opts.skipCategory && len(p.CategoryIDs) > 0 {
 		filters = append(filters, map[string]interface{}{
 			"terms": map[string]interface{}{"category_id": p.CategoryIDs},
 		})
 	}
-	if p.Available != nil {
+	if !opts.skipAvailable && p.Available != nil {
 		filters = append(filters, map[string]interface{}{
 			"term": map[string]interface{}{"available": *p.Available},
 		})
 	}
-	if p.PriceMin != nil || p.PriceMax != nil {
+	if !opts.skipPrice && (p.PriceMin != nil || p.PriceMax != nil) {
 		rangeFilter := map[string]interface{}{}
 		if p.PriceMin != nil {
 			rangeFilter["gte"] = *p.PriceMin
@@ -75,6 +155,9 @@ func buildSearchBody(p Params, facetAttributeKeys []string, fuzzySearch bool) ([
 		})
 	}
 	for code, value := range p.Attributes {
+		if opts.skipAttribute != "" && code == opts.skipAttribute {
+			continue
+		}
 		filters = append(filters, map[string]interface{}{
 			"term": map[string]interface{}{
 				fmt.Sprintf("attributes.%s", code): value,
@@ -82,77 +165,104 @@ func buildSearchBody(p Params, facetAttributeKeys []string, fuzzySearch bool) ([
 		})
 	}
 
-	var must interface{}
-	if strings.TrimSpace(p.Query) == "" {
-		must = map[string]interface{}{"match_all": map[string]interface{}{}}
-	} else {
-		multiMatch := map[string]interface{}{
-			"query":  p.Query,
-			"fields": []string{"name^2", "description"},
-		}
-		if fuzzySearch {
-			multiMatch["fuzziness"] = "AUTO"
-		}
-		must = map[string]interface{}{
-			"multi_match": multiMatch,
-		}
+	return filters
+}
+
+func buildTextMust(query string, fuzzySearch bool) (interface{}, error) {
+	if strings.TrimSpace(query) == "" {
+		return map[string]interface{}{"match_all": map[string]interface{}{}}, nil
 	}
 
-	boolQuery := map[string]interface{}{
-		"must": must,
+	multiMatch := map[string]interface{}{
+		"query":  query,
+		"fields": []string{"name^2", "description"},
 	}
-	if len(filters) > 0 {
-		boolQuery["filter"] = filters
+	if fuzzySearch {
+		multiMatch["fuzziness"] = "AUTO"
 	}
 
-	sort := []map[string]interface{}{}
-	switch p.Sort {
+	return map[string]interface{}{
+		"multi_match": multiMatch,
+	}, nil
+}
+
+func buildSort(sort Sort) []map[string]interface{} {
+	out := []map[string]interface{}{}
+	switch sort {
 	case SortPriceAsc:
-		sort = append(sort, map[string]interface{}{"price": map[string]string{"order": "asc"}})
+		out = append(out, map[string]interface{}{"price": map[string]string{"order": "asc"}})
 	case SortPriceDesc:
-		sort = append(sort, map[string]interface{}{"price": map[string]string{"order": "desc"}})
+		out = append(out, map[string]interface{}{"price": map[string]string{"order": "desc"}})
 	default:
-		sort = append(sort, map[string]interface{}{"_score": map[string]string{"order": "desc"}})
+		out = append(out, map[string]interface{}{"_score": map[string]string{"order": "desc"}})
 	}
 
-	aggs := map[string]interface{}{
-		"category_id": map[string]interface{}{
-			"terms": map[string]interface{}{"field": "category_id", "size": 50},
+	out = append(out, map[string]interface{}{"id": map[string]string{"order": "asc"}})
+
+	return out
+}
+
+func facetAgg(name string, p Params, facetAttributeKeys []string, fuzzySearch bool, opts userFilterOptions) map[string]interface{} {
+	must, _ := buildTextMust(p.Query, fuzzySearch)
+	filters := catalogVisibilityFilters(p.StoreID)
+	filters = append(filters, userFilters(p, opts)...)
+
+	return map[string]interface{}{
+		"filter": map[string]interface{}{
+			"bool": map[string]interface{}{
+				"must":   must,
+				"filter": filters,
+			},
 		},
-		"available": map[string]interface{}{
-			"terms": map[string]interface{}{"field": "available", "size": 2},
+		"aggs": map[string]interface{}{
+			name: termsOrRangeAgg(name, facetAttributeKeys),
 		},
-		"price": map[string]interface{}{
+	}
+}
+
+func termsOrRangeAgg(name string, facetAttributeKeys []string) map[string]interface{} {
+	if name == "price" {
+		return map[string]interface{}{
 			"range": map[string]interface{}{
 				"field": "price",
 				"ranges": []map[string]interface{}{
-					{"key": "0-5000", "to": 5000},
-					{"key": "5000-10000", "from": 5000, "to": 10000},
-					{"key": "10000-50000", "from": 10000, "to": 50000},
-					{"key": "50000+", "from": 50000},
+					{"key": "0-5000", "from": 0, "to": 5001},
+					{"key": "5001-10000", "from": 5001, "to": 10001},
+					{"key": "10001-50000", "from": 10001, "to": 50001},
+					{"key": "50001+", "from": 50001},
 				},
-			},
-		},
-	}
-
-	for _, key := range facetAttributeKeys {
-		aggs["attr_"+key] = map[string]interface{}{
-			"terms": map[string]interface{}{
-				"field": fmt.Sprintf("attributes.%s", key),
-				"size":  20,
 			},
 		}
 	}
 
-	payload := map[string]interface{}{
-		"from":  from,
-		"size":  p.PerPage,
-		"query": map[string]interface{}{"bool": boolQuery},
-		"sort":  sort,
-		"aggs":  aggs,
+	field := name
+	for _, key := range facetAttributeKeys {
+		if name == "attr_"+key {
+			field = fmt.Sprintf("attributes.%s", key)
+			break
+		}
 	}
 
-	return json.Marshal(payload)
+	return map[string]interface{}{
+		"terms": map[string]interface{}{
+			"field": field,
+			"size":  50,
+		},
+	}
+}
+
+func buildFacetAggs(p Params, facetAttributeKeys []string, fuzzySearch bool) map[string]interface{} {
+	aggs := map[string]interface{}{
+		"category_id": facetAgg("category_id", p, facetAttributeKeys, fuzzySearch, userFilterOptions{skipCategory: true}),
+		"available":   facetAgg("available", p, facetAttributeKeys, fuzzySearch, userFilterOptions{skipAvailable: true}),
+		"price":       facetAgg("price", p, facetAttributeKeys, fuzzySearch, userFilterOptions{skipPrice: true}),
+	}
+
+	for _, key := range facetAttributeKeys {
+		aggs["attr_"+key] = facetAgg("attr_"+key, p, facetAttributeKeys, fuzzySearch, userFilterOptions{skipAttribute: key})
+	}
+
+	return aggs
 }
 
 func parseSearchResponse(ctx context.Context, raw []byte, params Params, facetAttributeKeys []string, categories CategoryNameLookup) (Result, error) {
@@ -182,6 +292,9 @@ func parseSearchResponse(ctx context.Context, raw []byte, params Params, facetAt
 	if params.PerPage > 0 {
 		totalPages = (total + params.PerPage - 1) / params.PerPage
 	}
+	if params.Page > totalPages && totalPages > 0 {
+		items = []Item{}
+	}
 
 	result := Result{
 		Query: params.Query,
@@ -198,7 +311,7 @@ func parseSearchResponse(ctx context.Context, raw []byte, params Params, facetAt
 	}
 
 	if agg, ok := decoded.Aggregations["category_id"]; ok {
-		result.Facets.CategoryID = parseTermsBuckets(agg)
+		result.Facets.CategoryID = parseFilteredAggBuckets(agg, "category_id", false)
 		if categories != nil && len(result.Facets.CategoryID) > 0 {
 			ids := make([]string, 0, len(result.Facets.CategoryID))
 			for _, facet := range result.Facets.CategoryID {
@@ -206,28 +319,52 @@ func parseSearchResponse(ctx context.Context, raw []byte, params Params, facetAt
 			}
 			names, err := categories.CategoryNames(ctx, ids)
 			if err != nil {
-				return Result{}, err
-			}
-			for i := range result.Facets.CategoryID {
-				if label := names[result.Facets.CategoryID[i].Value]; label != "" {
-					result.Facets.CategoryID[i].Label = label
+				slog.Warn("category name lookup failed", "err", err)
+			} else {
+				for i := range result.Facets.CategoryID {
+					if label := names[result.Facets.CategoryID[i].Value]; label != "" {
+						result.Facets.CategoryID[i].Label = label
+					}
 				}
 			}
 		}
 	}
 	if agg, ok := decoded.Aggregations["available"]; ok {
-		result.Facets.Available = parseTermsBuckets(agg)
+		result.Facets.Available = parseFilteredAggBuckets(agg, "available", false)
 	}
 	if agg, ok := decoded.Aggregations["price"]; ok {
-		result.Facets.Price = parseRangeBuckets(agg)
+		result.Facets.Price = parseFilteredAggBuckets(agg, "price", true)
 	}
 	for _, key := range facetAttributeKeys {
-		if agg, ok := decoded.Aggregations["attr_"+key]; ok {
-			result.Facets.Attributes[key] = parseTermsBuckets(agg)
+		aggName := "attr_" + key
+		if agg, ok := decoded.Aggregations[aggName]; ok {
+			result.Facets.Attributes[key] = parseFilteredAggBuckets(agg, aggName, false)
 		}
 	}
 
 	return result, nil
+}
+
+func parseFilteredAggBuckets(raw json.RawMessage, inner string, rangeBuckets bool) []FacetValue {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return nil
+	}
+
+	innerRaw, ok := envelope[inner]
+	if !ok {
+		if rangeBuckets {
+			return parseRangeBuckets(raw)
+		}
+
+		return parseTermsBuckets(raw)
+	}
+
+	if rangeBuckets {
+		return parseRangeBuckets(innerRaw)
+	}
+
+	return parseTermsBuckets(innerRaw)
 }
 
 func mapHit(source map[string]interface{}) Item {

@@ -1,0 +1,9 @@
+.git
+.github
+loadtests
+*.md
+.env
+.env.*
+docker-compose*.yml
+test
+**/*_test.go

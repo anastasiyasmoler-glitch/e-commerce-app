@@ -3,6 +3,8 @@ package search
 import (
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -34,4 +36,24 @@ func TestParseParams(t *testing.T) {
 	require.Equal(t, "black", params.Attributes["color"])
 	require.Equal(t, 2, params.Page)
 	require.Equal(t, SortPriceAsc, params.Sort)
+}
+
+func TestParseParamsRejectsLongQuery(t *testing.T) {
+	query := url.Values{}
+	query.Set("q", strings.Repeat("a", maxQueryLength+1))
+
+	req := &http.Request{URL: &url.URL{RawQuery: query.Encode()}}
+	_, err := ParseParams(req)
+	require.Error(t, err)
+}
+
+func TestParseParamsRejectsTooManyAttributes(t *testing.T) {
+	query := url.Values{}
+	for i := 0; i <= maxAttributeFilters; i++ {
+		query.Set("attr.key"+strconv.Itoa(i), "v")
+	}
+
+	req := &http.Request{URL: &url.URL{RawQuery: query.Encode()}}
+	_, err := ParseParams(req)
+	require.Error(t, err)
 }

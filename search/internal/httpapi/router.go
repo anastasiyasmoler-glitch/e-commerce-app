@@ -25,7 +25,7 @@ func NewRouter(deps Dependencies) http.Handler {
 	})
 	registerDocsRoutes(mux)
 
-	return withMetricsAuth(withSearchRateLimit(mux))
+	return withAccessLog(withHTTPMetrics(withMetricsAuth(withSearchRateLimit(mux))))
 }
 
 func handleReadyz(w http.ResponseWriter, r *http.Request, deps Dependencies) {

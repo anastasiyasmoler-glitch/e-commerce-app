@@ -25,7 +25,7 @@ func TestKafkaConsumerIndexesProductIntoOpenSearch(t *testing.T) {
 	require.NoError(t, client.EnsureCategoriesIndex(ctx))
 
 	productID := "88001"
-	require.NoError(t, client.DeleteProduct(ctx, productID))
+	require.NoError(t, client.DeleteProduct(ctx, productID, 0))
 
 	handler := indexing.NewHandler(client, client)
 	groupID := uniqueConsumerGroup(t)
@@ -90,7 +90,7 @@ func TestKafkaConsumerAppliesStockChanged(t *testing.T) {
 	require.NoError(t, client.EnsureProductsIndex(ctx))
 
 	productID := "88002"
-	require.NoError(t, client.DeleteProduct(ctx, productID))
+	require.NoError(t, client.DeleteProduct(ctx, productID, 0))
 
 	handler := indexing.NewHandler(client, client)
 	require.NoError(t, handler.Handle(ctx, "product.created", []byte(`{

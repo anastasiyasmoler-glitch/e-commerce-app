@@ -24,12 +24,12 @@ func (r *recordingStore) UpsertProductCatalog(_ context.Context, doc opensearch.
 	return nil
 }
 
-func (r *recordingStore) DeleteProduct(_ context.Context, productID string) error {
+func (r *recordingStore) DeleteProduct(_ context.Context, productID string, _ int64) error {
 	r.deleted = append(r.deleted, productID)
 	return nil
 }
 
-func (r *recordingStore) PatchProductAvailability(_ context.Context, productID string, available bool) error {
+func (r *recordingStore) PatchProductAvailability(_ context.Context, productID string, available bool, _ int64) error {
 	r.patched[productID] = available
 	return nil
 }
@@ -118,7 +118,6 @@ func TestHandlerUpsertsProductCreated(t *testing.T) {
 	require.Equal(t, "3", store.upserted[0].StoreID)
 	require.Equal(t, "9", store.upserted[0].CategoryID)
 	require.Equal(t, 1500, store.upserted[0].Price)
-	require.True(t, store.upserted[0].Available)
 }
 
 func TestHandlerDeletesProduct(t *testing.T) {
@@ -145,7 +144,6 @@ func TestHandlerProductUpdatedUsesCatalogUpsertWithoutAvailability(t *testing.T)
 	require.NoError(t, err)
 	require.Len(t, store.upserted, 1)
 	require.Equal(t, "Renamed lamp", store.upserted[0].Name)
-	require.False(t, store.upserted[0].Available)
 	require.Len(t, store.patched, 0)
 }
 
@@ -157,10 +155,25 @@ func TestHandlerPatchesAvailabilityFromStock(t *testing.T) {
 		"product_id": 7,
 		"store_id": 1,
 		"quantity": 2,
-		"reserved": 2
+		"reserved": 2,
+		"catalog_version": 42
 	}`))
 	require.NoError(t, err)
 	require.False(t, store.patched["7"])
+}
+
+func TestHandlerRejectsInvalidPrice(t *testing.T) {
+	store := &recordingStore{patched: map[string]bool{}}
+	handler := newTestHandler(store)
+
+	err := handler.Handle(context.Background(), "product.created", []byte(`{
+		"id": 21,
+		"store_id": 1,
+		"name": "Broken",
+		"price": "free",
+		"is_published": true
+	}`))
+	require.Error(t, err)
 }
 
 func TestHandlerProductUpdatedTwiceUpsertsLatestPayload(t *testing.T) {

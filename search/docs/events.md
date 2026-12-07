@@ -29,7 +29,7 @@ Indexing ignores drafts: `product.created` / `product.updated` with `is_publishe
 ```json
 {
   "query": "desk",
-  "filters": { "store_id": 1, "category_id": 2 },
+  "filters": { "store_id": "1", "category_id": ["2"] },
   "result_count": 15,
   "timestamp": "2026-10-29T12:00:00Z"
 }

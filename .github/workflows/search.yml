@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   lint:
-    name: Format and vet
+    name: Format, vet, and golangci-lint
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -26,7 +26,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.23.4'
           cache-dependency-path: search/go.sum
 
       - name: Download modules
@@ -37,6 +37,15 @@ jobs:
 
       - name: Go vet
         run: go vet ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.1.6
+          working-directory: search
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   test:
     name: Unit tests
@@ -50,14 +59,14 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.23.4'
           cache-dependency-path: search/go.sum
 
       - name: Download modules
         run: go mod download
 
       - name: Go test
-        run: go test ./...
+        run: go test -race ./...
 
   integration:
     name: Integration tests
@@ -111,7 +120,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.23.4'
           cache-dependency-path: search/go.sum
 
       - name: Download modules
@@ -125,7 +134,7 @@ jobs:
             fi
             sleep 2
           done
-          for topic in search.performed product.created product.updated product.deleted category.created category.updated category.deleted stock.changed; do
+          for topic in search.performed product.created product.updated product.deleted product.published product.unpublished category.created category.updated category.deleted stock.changed; do
             docker run --rm --network host apache/kafka:3.9.1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic "$topic"
           done
 

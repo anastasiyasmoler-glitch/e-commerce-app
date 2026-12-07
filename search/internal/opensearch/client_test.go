@@ -30,6 +30,8 @@ func TestEnsureProductsIndexCreatesWhenMissing(t *testing.T) {
 		case r.Method == http.MethodPut && r.URL.Path == "/products":
 			created = true
 			w.WriteHeader(http.StatusCreated)
+		case r.Method == http.MethodPut && r.URL.Path == "/products/_mapping":
+			w.WriteHeader(http.StatusOK)
 		default:
 			http.NotFound(w, r)
 		}

@@ -8,9 +8,11 @@ import (
 )
 
 const (
-	defaultPage    = 1
-	defaultPerPage = 20
-	maxPerPage     = 100
+	defaultPage         = 1
+	defaultPerPage      = 20
+	maxPerPage          = 100
+	maxQueryLength      = 200
+	maxAttributeFilters = 10
 )
 
 type Sort string
@@ -36,6 +38,9 @@ type Params struct {
 
 func ParseParams(r *http.Request) (Params, error) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(q) > maxQueryLength {
+		return Params{}, fmt.Errorf("query too long")
+	}
 
 	storeID := strings.TrimSpace(r.URL.Query().Get("store_id"))
 	categoryIDs := r.URL.Query()["category_id"]
@@ -73,6 +78,9 @@ func ParseParams(r *http.Request) (Params, error) {
 			continue
 		}
 		attributes[code] = strings.TrimSpace(values[0])
+	}
+	if len(attributes) > maxAttributeFilters {
+		return Params{}, fmt.Errorf("too many attribute filters")
 	}
 
 	page := defaultPage

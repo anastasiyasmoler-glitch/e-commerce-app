@@ -1,6 +1,6 @@
 module github.com/anastasiyasmoler-glitch/e-commerce-app/search
 
-go 1.23
+go 1.23.4
 
 require (
 	github.com/alicebob/miniredis/v2 v2.33.0

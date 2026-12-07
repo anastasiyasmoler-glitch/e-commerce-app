@@ -107,6 +107,7 @@ func (c *Consumer) Run(ctx context.Context, handle MessageHandler) error {
 		for {
 			err := handle(ctx, message.Topic, message.Value)
 			if err == nil {
+				consumerMessagesTotal.WithLabelValues(message.Topic, "ok").Inc()
 				if commitErr := c.reader.CommitMessages(ctx, message); commitErr != nil {
 					slog.Error("kafka commit failed", "topic", message.Topic, "err", commitErr)
 				}
@@ -114,6 +115,7 @@ func (c *Consumer) Run(ctx context.Context, handle MessageHandler) error {
 			}
 
 			attempts++
+			consumerRetriesTotal.WithLabelValues(message.Topic).Inc()
 			slog.Error("kafka message handling failed, will retry",
 				"topic", message.Topic, "attempt", attempts, "max_attempts", c.maxAttempts, "err", err)
 			if ctx.Err() != nil {
@@ -121,6 +123,7 @@ func (c *Consumer) Run(ctx context.Context, handle MessageHandler) error {
 			}
 
 			if attempts >= c.maxAttempts {
+				consumerMessagesTotal.WithLabelValues(message.Topic, "dlq").Inc()
 				c.publishPoisonDlq(ctx, message, err)
 				if commitErr := c.reader.CommitMessages(ctx, message); commitErr != nil {
 					slog.Error("kafka commit failed after poison skip", "topic", message.Topic, "err", commitErr)

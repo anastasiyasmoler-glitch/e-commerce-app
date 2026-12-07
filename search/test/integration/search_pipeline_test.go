@@ -23,7 +23,7 @@ func TestProductIndexingAndSearch(t *testing.T) {
 	require.NoError(t, client.EnsureCategoriesIndex(ctx))
 
 	productID := "99001"
-	require.NoError(t, client.DeleteProduct(ctx, productID))
+	require.NoError(t, client.DeleteProduct(ctx, productID, 0))
 
 	handler := indexing.NewHandler(client, client)
 	require.NoError(t, handler.Handle(ctx, "category.created", []byte(`{
@@ -96,7 +96,7 @@ func TestRepeatedProductUpdatedKeepsSingleIndexedDocument(t *testing.T) {
 	require.NoError(t, client.EnsureProductsIndex(ctx))
 
 	productID := "99002"
-	require.NoError(t, client.DeleteProduct(ctx, productID))
+	require.NoError(t, client.DeleteProduct(ctx, productID, 0))
 
 	handler := indexing.NewHandler(client, client)
 	first := []byte(`{

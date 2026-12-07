@@ -50,7 +50,7 @@ Public `GET /search` (no JWT). Typical query parameters:
 | Parameter | Description |
 | --- | --- |
 | `q` | Full-text query |
-| `store_id` | Required tenant scope |
+| `store_id` | Optional store filter (recommended for storefront) |
 | `category_id`, filters | Facets and attributes |
 | `page`, `per_page`, `sort` | Pagination and sort |
 

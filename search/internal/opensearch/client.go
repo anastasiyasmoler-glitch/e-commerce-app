@@ -119,7 +119,7 @@ func (c *Client) EnsureProductsIndex(ctx context.Context) error {
 	headResp.Body.Close()
 
 	if headResp.StatusCode == http.StatusOK {
-		return nil
+		return c.ensureProductsMapping(ctx)
 	}
 
 	if headResp.StatusCode != http.StatusNotFound {
@@ -141,6 +141,34 @@ func (c *Client) EnsureProductsIndex(ctx context.Context) error {
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 		return fmt.Errorf("create index: status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+
+	return c.ensureProductsMapping(ctx)
+}
+
+func (c *Client) ensureProductsMapping(ctx context.Context) error {
+	const patch = `{
+  "properties": {
+    "catalog_version": { "type": "long" },
+    "deleted": { "type": "boolean" }
+  }
+}`
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.baseURL+"/"+productsIndex+"/_mapping", strings.NewReader(patch))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return fmt.Errorf("patch products mapping: status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 
 	return nil
@@ -175,7 +203,9 @@ const productsIndexMapping = `{
       "price": { "type": "integer" },
       "attributes": { "type": "object" },
       "image": { "type": "keyword" },
-      "available": { "type": "boolean" }
+      "available": { "type": "boolean" },
+      "catalog_version": { "type": "long" },
+      "deleted": { "type": "boolean" }
     }
   }
 }`

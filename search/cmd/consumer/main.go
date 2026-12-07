@@ -3,10 +3,14 @@ package main
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/config"
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/indexing"
@@ -48,6 +52,17 @@ func main() {
 		config.KafkaConsumeTopicsFromEnv(),
 		startOffset,
 	)
+
+	if metricsAddr := strings.TrimSpace(os.Getenv("METRICS_ADDR")); metricsAddr != "" {
+		go func() {
+			mux := http.NewServeMux()
+			mux.Handle("/metrics", promhttp.Handler())
+			slog.Info("consumer metrics listening", "addr", metricsAddr)
+			if err := http.ListenAndServe(metricsAddr, mux); err != nil && err != http.ErrServerClosed {
+				slog.Error("consumer metrics server failed", "err", err)
+			}
+		}()
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
