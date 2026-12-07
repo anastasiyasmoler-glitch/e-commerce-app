@@ -2,10 +2,11 @@
 
 namespace Tests\Unit;
 
+use App\Contracts\PaymentGatewayInterface;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Infrastructure\Payments\FakePaymentGateway;
 use App\Jobs\RefundPaymentIntentJob;
-use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +36,7 @@ class RefundPaymentIntentJobTest extends TestCase
         ]);
 
         $this->app->instance(
-            \App\Contracts\PaymentGatewayInterface::class,
+            PaymentGatewayInterface::class,
             new FakePaymentGateway,
         );
 
