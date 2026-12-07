@@ -35,11 +35,13 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.13",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
         "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
+        "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.5.12"
     },
     "autoload": {
@@ -89,7 +91,8 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
-        "lint": "pint --test",
+        "lint": "pint --test && phpstan analyse --memory-limit=512M",
+        "phpstan": "phpstan analyse --memory-limit=512M",
         "format": "pint"
     },
     "extra": {

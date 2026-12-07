@@ -32,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
                 $this->app,
                 config('trusted_proxies.at'),
             );
+            ProductionConfigGuard::requireDebugDisabled($this->app);
 
             $secret = config('gateway.trust_secret');
 

@@ -30,7 +30,9 @@ class AnalyticsEventIngestServiceTest extends TestCase
                 return $rows[0][1] === 'user.registered'
                     && is_array($decoded)
                     && ! isset($decoded['email'])
+                    && ! isset($decoded['name'])
                     && isset($decoded['email_hash'])
+                    && isset($decoded['name_hash'])
                     && str_starts_with((string) $rows[0][3], '2026-10-15');
             });
 
@@ -40,6 +42,7 @@ class AnalyticsEventIngestServiceTest extends TestCase
         $service = new AnalyticsEventIngestService($factory);
         $service->handle('user.registered', [
             'user_id' => 1,
+            'name' => 'Ada Lovelace',
             'email' => 'a@example.com',
             'occurred_at' => '2026-10-15T14:30:00+00:00',
         ]);

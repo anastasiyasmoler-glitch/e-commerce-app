@@ -18,13 +18,8 @@ class HealthController extends Controller
     {
         try {
             $clickHouse->make()->ping(true);
-        } catch (Throwable $exception) {
-            $body = ['message' => 'clickhouse not ready'];
-            if (config('app.debug')) {
-                $body['error'] = $exception->getMessage();
-            }
-
-            return response()->json($body, 503);
+        } catch (Throwable) {
+            return response()->json(['message' => 'clickhouse not ready'], 503);
         }
 
         return response('ok', 200)->header('Content-Type', 'text/plain; charset=UTF-8');

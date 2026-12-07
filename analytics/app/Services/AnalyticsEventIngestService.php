@@ -63,7 +63,8 @@ class AnalyticsEventIngestService
         $redacted = $payload;
         unset($redacted['password'], $redacted['phone']);
 
-        if ($topic === 'user.registered') {
+        if (isset($redacted['name']) && is_string($redacted['name']) && trim($redacted['name']) !== '') {
+            $redacted['name_hash'] = hash('sha256', strtolower(trim($redacted['name'])));
             unset($redacted['name']);
         }
 
