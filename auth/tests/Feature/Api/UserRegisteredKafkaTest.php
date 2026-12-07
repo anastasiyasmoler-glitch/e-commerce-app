@@ -45,7 +45,7 @@ class UserRegisteredKafkaTest extends TestCase
 
         $this->postJson('/login', [
             'email' => 'once@example.com',
-            'password' => 'ValidPass1word',
+            'password' => 'ValidP@ss1word',
         ])->assertOk();
 
         $this->assertSame([], $publisher->messages);
