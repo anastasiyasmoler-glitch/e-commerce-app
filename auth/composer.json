@@ -26,6 +26,7 @@
         "ecommerce/gateway-trust": "^1.0",
         "ecommerce/kafka-consume": "^1.0",
         "laravel/framework": "^13.17",
+        "laravel/socialite": "^5.31",
         "longlang/phpkafka": "^1.2",
         "laravel/tinker": "^3.0",
         "spatie/laravel-permission": "^8.3",

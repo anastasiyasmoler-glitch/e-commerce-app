@@ -6,6 +6,7 @@ use App\Contracts\Auth\RefreshTokenStore;
 use App\Contracts\Auth\TokenIssuer;
 use App\Contracts\Kafka\KafkaPublisherInterface;
 use App\Contracts\Repositories\AdminUserRepositoryInterface;
+use App\Contracts\Repositories\SocialUserRepositoryInterface;
 use App\Contracts\Repositories\UserRepository;
 use App\Infrastructure\ArrayRefreshTokenStore;
 use App\Infrastructure\Auth\TymonTokenIssuer;
@@ -15,7 +16,9 @@ use App\Kafka\LonglangKafkaPublisher;
 use App\Models\User;
 use App\Policies\UserPolicy;
 use App\Repositories\EloquentAdminUserRepository;
+use App\Repositories\EloquentSocialUserRepository;
 use App\Repositories\EloquentUserRepository;
+use App\Socialite\GoogleOidcProvider;
 use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -23,6 +26,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Socialite\Facades\Socialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -39,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
             return $app->make(RedisRefreshTokenStore::class);
         });
         $this->app->bind(AdminUserRepositoryInterface::class, EloquentAdminUserRepository::class);
+        $this->app->bind(SocialUserRepositoryInterface::class, EloquentSocialUserRepository::class);
         $this->app->singleton(ArrayKafkaPublisher::class);
         $this->app->bind(KafkaPublisherInterface::class, function ($app) {
             if ($app->environment('testing')) {
@@ -53,8 +58,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Password::defaults(function (): Password {
             return Password::min(12)
+                ->letters()
                 ->mixedCase()
-                ->numbers();
+                ->numbers()
+                ->symbols();
         });
 
         if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
@@ -62,12 +69,14 @@ class AppServiceProvider extends ServiceProvider
                 $this->app,
                 config('trusted_proxies.at'),
             );
+            ProductionConfigGuard::requireDebugDisabled($this->app);
 
             $jwtSecret = (string) config('jwt.secret');
 
             if ($jwtSecret === ''
                 || strlen($jwtSecret) < 32
-                || str_contains($jwtSecret, 'change-me')) {
+                || str_contains($jwtSecret, 'change-me')
+                || str_contains($jwtSecret, 'local-dev-jwt-secret')) {
                 throw new \RuntimeException('Set JWT_SECRET to a unique value with at least 32 characters in production.');
             }
 
@@ -106,5 +115,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::policy(User::class, UserPolicy::class);
+
+        Socialite::extend('google', function ($app) {
+            $config = $app['config']['services.google'];
+
+            return Socialite::buildProvider(GoogleOidcProvider::class, $config);
+        });
     }
 }
