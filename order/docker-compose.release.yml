@@ -10,6 +10,10 @@ x-order-prod-env: &order-prod-env
   STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Set STRIPE_WEBHOOK_SECRET in order/.env}
 
 services:
+  sql:
+    ports: !reset []
+  redis:
+    ports: !reset []
   back:
     volumes: !reset
       - ./.env:/var/www/html/.env:ro
@@ -34,6 +38,7 @@ services:
     environment:
       <<: *order-prod-env
   nginx:
+    ports: !reset []
     volumes: !reset
       - ./docker/nginx/certs:/etc/nginx/certs
   stripe-cli:

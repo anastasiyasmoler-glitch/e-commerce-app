@@ -35,4 +35,16 @@ class OrderTransitionPolicyTest extends TestCase
             OrderStatus::Cancelled->value,
         ));
     }
+
+    public function test_allows_retry_payment_after_failure_status(): void
+    {
+        $this->assertTrue(OrderTransitionPolicy::canTransition(
+            OrderStatus::PaymentFailed->value,
+            OrderStatus::Paid->value,
+        ));
+        $this->assertTrue(OrderTransitionPolicy::canTransitionFromAny(
+            [OrderStatus::PaymentPending->value, OrderStatus::PaymentFailed->value],
+            OrderStatus::Paid->value,
+        ));
+    }
 }

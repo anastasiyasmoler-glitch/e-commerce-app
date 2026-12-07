@@ -186,7 +186,7 @@ class CreateOrderTest extends TestCase
         ], $headers);
 
         $first->assertCreated();
-        $second->assertCreated();
+        $second->assertOk();
         $this->assertSame($first->json('data.id'), $second->json('data.id'));
         $this->assertDatabaseCount('orders', 1);
         $this->assertDatabaseCount('outbox_messages', 1);

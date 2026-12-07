@@ -148,7 +148,10 @@ class CancelOrderService
     {
         $payment = Payment::query()
             ->where('order_id', $orderId)
-            ->where('status', PaymentStatus::Pending->value)
+            ->whereIn('status', [
+                PaymentStatus::Pending->value,
+                PaymentStatus::Failed->value,
+            ])
             ->orderByDesc('id')
             ->first();
 

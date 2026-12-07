@@ -59,6 +59,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
+            ProductionConfigGuard::requireExplicitTrustedProxies(
+                $this->app,
+                config('trusted_proxies.at'),
+            );
+
             $gatewaySecret = config('gateway.trust_secret');
 
             if (! is_string($gatewaySecret) || trim($gatewaySecret) === '') {

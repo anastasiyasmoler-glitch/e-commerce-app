@@ -97,7 +97,9 @@ class OrderController extends Controller
             (string) config('order.default_currency', 'USD'),
         );
 
-        return response()->json(['data' => OrderResource::toArray($order)], 201);
+        $status = $order->getAttribute('idempotent_replay') ? 200 : 201;
+
+        return response()->json(['data' => OrderResource::toArray($order)], $status);
     }
 
     public function cancel(Request $request, int $order): JsonResponse

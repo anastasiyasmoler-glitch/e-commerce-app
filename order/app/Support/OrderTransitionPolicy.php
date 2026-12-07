@@ -36,6 +36,7 @@ final class OrderTransitionPolicy
         ],
         OrderStatus::PaymentFailed->value => [
             OrderStatus::PaymentPending->value,
+            OrderStatus::Paid->value,
             OrderStatus::Cancelled->value,
         ],
         OrderStatus::Cancelled->value => [],

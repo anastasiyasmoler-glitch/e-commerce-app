@@ -160,26 +160,44 @@ class OrderPaymentService
         }
 
         DB::transaction(function () use ($payment, $notification): void {
-            $orderId = (int) $payment->order_id;
-            $order = $this->orders->findById($orderId);
+            $lockedPayment = Payment::query()
+                ->whereKey($payment->id)
+                ->lockForUpdate()
+                ->first();
 
-            if ($order === null) {
+            if ($lockedPayment === null) {
                 return;
             }
 
-            if ($this->webhookAmountMismatch($order, $notification)) {
-                $this->requestRefund((string) $payment->provider_payment_id, 'amount_mismatch');
-                $payment->status = PaymentStatus::Refunded->value;
-                $payment->error_message = 'amount_or_currency_mismatch';
-                $payment->save();
+            if ($lockedPayment->status === PaymentStatus::Succeeded->value) {
+                return;
+            }
+
+            $orderId = (int) $lockedPayment->order_id;
+
+            $lockedOrder = Order::query()
+                ->whereKey($orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($lockedOrder === null) {
+                return;
+            }
+
+            if ($this->webhookAmountMismatch($lockedOrder, $notification)) {
+                $this->requestRefund((string) $lockedPayment->provider_payment_id, 'amount_mismatch');
+                $lockedPayment->status = PaymentStatus::Refunded->value;
+                $lockedPayment->error_message = 'amount_or_currency_mismatch';
+                $lockedPayment->save();
 
                 return;
             }
 
-            $payment->status = PaymentStatus::Succeeded->value;
-            $payment->save();
+            $lockedPayment->status = PaymentStatus::Succeeded->value;
+            $lockedPayment->error_message = null;
+            $lockedPayment->save();
 
-            if (in_array($order->status, [
+            if (in_array($lockedOrder->status, [
                 OrderStatus::Confirmed->value,
                 OrderStatus::Shipped->value,
                 OrderStatus::Completed->value,
@@ -187,10 +205,10 @@ class OrderPaymentService
                 return;
             }
 
-            if ($order->status === OrderStatus::Cancelled->value) {
-                $this->requestRefund((string) $payment->provider_payment_id, 'order_cancelled');
-                $payment->status = PaymentStatus::Refunded->value;
-                $payment->save();
+            if ($lockedOrder->status === OrderStatus::Cancelled->value) {
+                $this->requestRefund((string) $lockedPayment->provider_payment_id, 'order_cancelled');
+                $lockedPayment->status = PaymentStatus::Refunded->value;
+                $lockedPayment->save();
 
                 return;
             }

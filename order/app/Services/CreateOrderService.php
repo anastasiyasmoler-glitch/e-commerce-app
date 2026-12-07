@@ -49,6 +49,8 @@ class CreateOrderService
                 $existing = $this->orders->findById($existingOrderId);
 
                 if ($existing !== null) {
+                    $existing->setAttribute('idempotent_replay', true);
+
                     return $existing;
                 }
             }
@@ -84,6 +86,8 @@ class CreateOrderService
             $this->assertOutboxPayloadWithinLimit($outboxBody);
 
             $this->kafka->publish('order.created', $outboxBody);
+
+            $order->setAttribute('idempotent_replay', false);
 
             return $order;
         });
