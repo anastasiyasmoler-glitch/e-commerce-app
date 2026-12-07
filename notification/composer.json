@@ -28,7 +28,7 @@
         "php": "^8.5",
         "ecommerce/gateway-trust": "^1.0",
         "ecommerce/kafka-consume": "^1.0",
-        "laravel/framework": "^13.17",
+        "laravel/framework": "^13.44.1",
         "laravel/tinker": "^3.0",
         "longlang/phpkafka": "^1.2",
         "mongodb/laravel-mongodb": "^5.11",

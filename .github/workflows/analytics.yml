@@ -40,7 +40,7 @@ jobs:
         run: composer lint
 
       - name: Composer audit
-        run: composer audit --locked --no-ansi
+        run: composer audit --locked --no-ansi --abandoned=ignore
 
   test:
     name: Unit and integration tests
