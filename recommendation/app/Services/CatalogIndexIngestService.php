@@ -151,8 +151,6 @@ class CatalogIndexIngestService
      */
     private function upsertFromCatalogEvent(array $payload): bool
     {
-        $this->projections->upsertFromCatalogEvent($payload);
-
         $productId = (int) ($payload['id'] ?? 0);
         $storeId = (int) ($payload['store_id'] ?? 0);
         if ($productId < 1 || $storeId < 1) {
@@ -161,7 +159,26 @@ class CatalogIndexIngestService
 
         $text = $this->embeddingText->fromCatalogPayload($payload);
         if ($text === '') {
+            $this->projections->upsertFromCatalogEvent($payload);
+
             return false;
+        }
+
+        $newHash = hash('sha256', $text);
+        $storedPayload = $this->projections->findStoredPayload($productId, $storeId);
+        $previousHash = $storedPayload !== null
+            ? hash('sha256', $this->embeddingText->fromCatalogPayload($storedPayload))
+            : null;
+
+        $this->projections->upsertFromCatalogEvent($payload);
+
+        if ($previousHash !== null && $previousHash === $newHash) {
+            $this->syncVectorMetadata($productId, $storeId, [
+                'is_published' => (bool) ($payload['is_published'] ?? false),
+                'in_stock' => (bool) ($payload['in_stock'] ?? true),
+            ]);
+
+            return true;
         }
 
         EmbedProductJob::dispatch($productId, $storeId, $payload)->afterCommit();

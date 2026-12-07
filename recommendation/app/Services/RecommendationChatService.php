@@ -6,6 +6,8 @@ use App\Contracts\LlmClient;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
 use App\Support\ProductAttributeMatcher;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 class RecommendationChatService
@@ -61,8 +63,14 @@ class RecommendationChatService
         }
 
         try {
-            $queryVector = $this->llm->embed($searchQuery);
-        } catch (Throwable) {
+            $queryVector = $this->llm->embed($searchQuery, 'RETRIEVAL_QUERY');
+        } catch (Throwable $exception) {
+            Log::warning('recommendation_chat_embed_failed', [
+                'conversation_id' => $conversation['id'],
+                'store_id' => $storeId,
+                'error' => $exception->getMessage(),
+            ]);
+
             return $this->finishTurn(
                 $conversation['id'],
                 $this->prompts->embedUnavailableAnswer(),
@@ -70,12 +78,30 @@ class RecommendationChatService
                 [],
             );
         }
-        $hits = $this->vectors->searchSimilar(
-            $storeId,
-            $queryVector,
-            $limit,
-            (bool) $filters['in_stock_only'],
-        );
+
+        $searchLimit = $this->vectorSearchLimit($limit, $filters);
+
+        try {
+            $hits = $this->vectors->searchSimilar(
+                $storeId,
+                $queryVector,
+                $searchLimit,
+                (bool) $filters['in_stock_only'],
+            );
+        } catch (RuntimeException $exception) {
+            Log::warning('recommendation_chat_qdrant_failed', [
+                'conversation_id' => $conversation['id'],
+                'store_id' => $storeId,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return $this->finishTurn(
+                $conversation['id'],
+                $this->prompts->embedUnavailableAnswer(),
+                $filters,
+                [],
+            );
+        }
         $productIds = array_values(array_unique(array_column($hits, 'product_id')));
         $rows = $this->projections->findPayloadsByStore($storeId, $productIds);
         $rows = $this->readModelVerifier->verify(
@@ -83,9 +109,9 @@ class RecommendationChatService
             $rows,
             (bool) $filters['in_stock_only'],
         );
-        $products = $this->formatProducts($storeId, $rows, $hits, $filters);
+        $products = $this->formatProducts($storeId, $rows, $hits, $filters, $limit);
 
-        $answer = $this->buildAnswer($message, $products, $priorHistory);
+        $answer = $this->buildAnswer($message, $products, $priorHistory, $conversation['id']);
 
         return $this->finishTurn($conversation['id'], $answer, $filters, $products);
     }
@@ -130,7 +156,27 @@ class RecommendationChatService
      * @param  array<string, mixed>  $filters
      * @return list<array<string, mixed>>
      */
-    private function formatProducts(int $storeId, array $rows, array $hits, array $filters): array
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function vectorSearchLimit(int $limit, array $filters): int
+    {
+        $attributeFilters = is_array($filters['attributes'] ?? null) ? $filters['attributes'] : [];
+        $hasPostFilters = $filters['max_price_cents'] !== null
+            || $filters['min_price_cents'] !== null
+            || $attributeFilters !== [];
+
+        if (! $hasPostFilters) {
+            return $limit;
+        }
+
+        $multiplier = max(1, (int) config('recommendation.chat.search_overscan_multiplier', 5));
+        $cap = max($limit, (int) config('recommendation.chat.search_overscan_max', 50));
+
+        return min($cap, $limit * $multiplier);
+    }
+
+    private function formatProducts(int $storeId, array $rows, array $hits, array $filters, int $limit): array
     {
         if ($rows === []) {
             return [];
@@ -153,6 +199,10 @@ class RecommendationChatService
         usort($products, static function (array $a, array $b): int {
             return ($b['score'] ?? 0) <=> ($a['score'] ?? 0);
         });
+
+        if (count($products) > $limit) {
+            $products = array_slice($products, 0, $limit);
+        }
 
         return $products;
     }
@@ -226,7 +276,7 @@ class RecommendationChatService
      * @param  list<array<string, mixed>>  $products
      * @param  list<array{role: string, content: string}>  $priorHistory
      */
-    private function buildAnswer(string $message, array $products, array $priorHistory): string
+    private function buildAnswer(string $message, array $products, array $priorHistory, string $conversationId): string
     {
         if ($products === []) {
             return $this->prompts->noMatchAnswer();
@@ -236,7 +286,12 @@ class RecommendationChatService
 
         try {
             return trim($this->llm->generate($prompt));
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            Log::warning('recommendation_chat_generate_failed', [
+                'conversation_id' => $conversationId,
+                'error' => $exception->getMessage(),
+            ]);
+
             return $this->prompts->fallbackAnswer($products);
         }
     }

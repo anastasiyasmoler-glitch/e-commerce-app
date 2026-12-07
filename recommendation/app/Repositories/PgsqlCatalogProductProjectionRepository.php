@@ -58,6 +58,26 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
         );
     }
 
+    public function findStoredPayload(int $productId, int $storeId): ?array
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql' || $productId < 1 || $storeId < 1) {
+            return null;
+        }
+
+        $row = DB::table('catalog_product_projections')
+            ->where('product_id', $productId)
+            ->where('store_id', $storeId)
+            ->value('payload');
+
+        if (! is_string($row) || $row === '') {
+            return null;
+        }
+
+        $decoded = json_decode($row, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
     public function deleteByProductAndStore(int $productId, int $storeId): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {

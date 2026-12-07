@@ -177,7 +177,7 @@ class ChatEndpointTest extends TestCase
                     ], JSON_THROW_ON_ERROR),
                     'The Rose Sofa is a close match.',
                 );
-            $mock->shouldReceive('embed')->once()->with('pink sofa')->andReturn([0.1, 0.2]);
+            $mock->shouldReceive('embed')->once()->with('pink sofa', 'RETRIEVAL_QUERY')->andReturn([0.1, 0.2]);
         });
 
         $response = $this->postJson('/recommendations/chat', [

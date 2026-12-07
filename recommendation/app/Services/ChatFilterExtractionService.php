@@ -33,13 +33,13 @@ class ChatFilterExtractionService
             $raw = $this->llm->generate(
                 $this->prompts->buildFilterExtractionPrompt($userMessage, $priorHistory),
             );
-            $decoded = json_decode(trim($raw), true, 512, JSON_THROW_ON_ERROR);
-            if (! is_array($decoded)) {
+            $decoded = $this->decodeLlmJson($raw);
+            if ($decoded === null) {
                 return $this->fallback($userMessage);
             }
 
             return $this->normalize($decoded, $userMessage);
-        } catch (JsonException|Throwable) {
+        } catch (Throwable) {
             return $this->fallback($userMessage);
         }
     }
@@ -91,8 +91,57 @@ class ChatFilterExtractionService
             'in_stock_only' => (bool) ($decoded['in_stock_only'] ?? false),
             'max_price_cents' => $this->nullablePositiveInt($decoded['max_price_cents'] ?? null),
             'min_price_cents' => $this->nullablePositiveInt($decoded['min_price_cents'] ?? null),
-            'attributes' => is_array($decoded['attributes'] ?? null) ? $decoded['attributes'] : [],
+            'attributes' => $this->normalizeAttributes($decoded['attributes'] ?? null),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decodeLlmJson(string $raw): ?array
+    {
+        $trimmed = trim($raw);
+        if (preg_match('/```(?:json)?\s*(\{.*\})\s*```/s', $trimmed, $matches) === 1) {
+            $trimmed = trim($matches[1]);
+        }
+
+        try {
+            $decoded = json_decode($trimmed, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function normalizeAttributes(mixed $attributes): array
+    {
+        if (! is_array($attributes)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($attributes as $key => $value) {
+            if (! is_string($key) || $key === '') {
+                continue;
+            }
+
+            if (! is_scalar($value) || is_bool($value)) {
+                continue;
+            }
+
+            $stringValue = trim((string) $value);
+            if ($stringValue === '') {
+                continue;
+            }
+
+            $normalized[strtolower($key)] = $stringValue;
+        }
+
+        return $normalized;
     }
 
     /**

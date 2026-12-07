@@ -119,13 +119,13 @@ class ConversationService
             array_shift($messages);
         }
 
-        return array_values(array_map(
+        return array_map(
             static fn (array $row): array => [
                 'role' => (string) $row['role'],
                 'content' => (string) $row['content'],
             ],
             $messages,
-        ));
+        );
     }
 
     /**
@@ -166,6 +166,6 @@ class ConversationService
             ? $lastActivity
             : Carbon::parse((string) $lastActivity);
 
-        return $now->diffInMinutes($last) > $idleMinutes;
+        return $last->diffInMinutes($now) > $idleMinutes;
     }
 }

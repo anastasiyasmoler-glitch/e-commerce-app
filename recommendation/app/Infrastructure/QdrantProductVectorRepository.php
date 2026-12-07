@@ -8,6 +8,8 @@ use RuntimeException;
 
 class QdrantProductVectorRepository implements ProductVectorIndexInterface
 {
+    private bool $collectionReady = false;
+
     public function upsertProductVector(
         int $productId,
         int $storeId,
@@ -180,6 +182,10 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
 
     private function ensureCollection(): void
     {
+        if ($this->collectionReady) {
+            return;
+        }
+
         $name = (string) config('recommendation.qdrant.collection');
         $size = (int) config('recommendation.embedding_dimensions');
 
@@ -193,10 +199,37 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
             ]);
 
         if ($response->successful() || $response->status() === 409) {
+            $this->ensurePayloadIndexes();
+            $this->collectionReady = true;
+
             return;
         }
 
         throw new RuntimeException('Qdrant create collection failed: '.$response->body());
+    }
+
+    private function ensurePayloadIndexes(): void
+    {
+        $indexes = [
+            ['store_id', 'integer'],
+            ['is_published', 'bool'],
+            ['in_stock', 'bool'],
+        ];
+
+        foreach ($indexes as [$field, $schema]) {
+            $response = Http::timeout(15)
+                ->acceptJson()
+                ->put($this->collectionUrl('/index'), [
+                    'field_name' => $field,
+                    'field_schema' => $schema,
+                ]);
+
+            if ($response->successful() || in_array($response->status(), [409, 400], true)) {
+                continue;
+            }
+
+            throw new RuntimeException('Qdrant payload index failed for '.$field.': '.$response->body());
+        }
     }
 
     private function pointId(int $productId, int $storeId): int

@@ -11,6 +11,11 @@ interface CatalogProductProjectionRepositoryInterface
      */
     public function upsertFromCatalogEvent(array $payload): void;
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findStoredPayload(int $productId, int $storeId): ?array;
+
     public function deleteByProductAndStore(int $productId, int $storeId): void;
 
     /**

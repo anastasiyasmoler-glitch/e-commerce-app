@@ -104,6 +104,45 @@ class ConversationEndpointTest extends TestCase
         $this->assertDatabaseMissing('recommendation_messages', ['conversation_id' => $id]);
     }
 
+    public function test_show_returns_gone_when_idle_timeout_exceeded(): void
+    {
+        $id = (string) Str::uuid();
+        $now = now();
+
+        DB::table('recommendation_conversations')->insert([
+            'id' => $id,
+            'user_id' => 42,
+            'store_id' => 1,
+            'expires_at' => $now->copy()->addHours(24),
+            'last_activity_at' => $now->copy()->subMinutes(45),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->getJson('/recommendations/conversations/'.$id, $this->customerHeaders())
+            ->assertGone();
+    }
+
+    public function test_purge_command_removes_idle_conversation(): void
+    {
+        $id = (string) Str::uuid();
+        $now = now();
+
+        DB::table('recommendation_conversations')->insert([
+            'id' => $id,
+            'user_id' => 42,
+            'store_id' => 1,
+            'expires_at' => $now->copy()->addHours(24),
+            'last_activity_at' => $now->copy()->subMinutes(45),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->artisan('recommendations:purge-conversations')->assertSuccessful();
+
+        $this->assertDatabaseMissing('recommendation_conversations', ['id' => $id]);
+    }
+
     public function test_purge_command_removes_expired_conversation(): void
     {
         $id = (string) Str::uuid();

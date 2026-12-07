@@ -25,6 +25,7 @@ class CatalogIndexIngestServiceTest extends TestCase
         ];
 
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
+        $projections->shouldReceive('findStoredPayload')->once()->with(42, 1)->andReturn(null);
         $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
@@ -128,6 +129,7 @@ class CatalogIndexIngestServiceTest extends TestCase
         ];
 
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
+        $projections->shouldReceive('findStoredPayload')->once()->with(42, 1)->andReturn(null);
         $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
@@ -175,6 +177,7 @@ class CatalogIndexIngestServiceTest extends TestCase
             ->once()
             ->with(2)
             ->andReturn($rows);
+        $projections->shouldReceive('findStoredPayload')->twice()->andReturn(null);
         $projections->shouldReceive('upsertFromCatalogEvent')->twice();
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
@@ -194,6 +197,44 @@ class CatalogIndexIngestServiceTest extends TestCase
             'vector_failures' => 0,
         ], $stats);
         Queue::assertPushed(EmbedProductJob::class, 2);
+    }
+
+    public function test_product_updated_skips_embed_when_embedding_text_unchanged(): void
+    {
+        Queue::fake();
+
+        $payload = [
+            'id' => 42,
+            'store_id' => 1,
+            'name' => 'Pink sofa',
+            'description' => 'Soft fabric',
+            'is_published' => true,
+            'in_stock' => true,
+        ];
+
+        $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
+        $projections->shouldReceive('findStoredPayload')->once()->with(42, 1)->andReturn([
+            'id' => 42,
+            'store_id' => 1,
+            'name' => 'Pink sofa',
+            'description' => 'Soft fabric',
+            'is_published' => true,
+            'in_stock' => true,
+        ]);
+        $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
+
+        $vectors = Mockery::mock(ProductVectorIndexInterface::class);
+        $vectors->shouldReceive('updateProductVectorMetadata')->once()->with(42, 1, true, true);
+        $vectors->shouldNotReceive('upsertProductVector');
+
+        $service = new CatalogIndexIngestService(
+            $projections,
+            $vectors,
+            new ProductEmbeddingTextBuilder,
+        );
+        $service->handle('product.updated', $payload);
+
+        Queue::assertNothingPushed();
     }
 
     public function test_unknown_topic_is_ignored(): void

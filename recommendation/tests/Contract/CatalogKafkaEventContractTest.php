@@ -88,6 +88,7 @@ class CatalogKafkaEventContractTest extends TestCase
         $payload = $this->loadFixture('product.created.json');
 
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
+        $projections->shouldReceive('findStoredPayload')->once()->andReturn(null);
         $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
 
         Queue::fake();
@@ -114,6 +115,7 @@ class CatalogKafkaEventContractTest extends TestCase
         $payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
 
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
+        $projections->shouldReceive('findStoredPayload')->once()->andReturn(null);
         $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
 
         Queue::fake();

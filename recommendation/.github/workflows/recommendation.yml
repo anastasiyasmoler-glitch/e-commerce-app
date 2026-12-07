@@ -37,6 +37,9 @@ jobs:
       - name: Laravel Pint
         run: php vendor/bin/pint --test
 
+      - name: PHPStan
+        run: php vendor/bin/phpstan analyse --memory-limit=512M
+
   test:
     name: Unit and feature tests
     needs: lint
