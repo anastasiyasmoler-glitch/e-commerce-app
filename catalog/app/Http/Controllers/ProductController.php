@@ -21,12 +21,14 @@ class ProductController extends Controller
         $categoryId = $request->validated('category_id');
         $page = (int) ($request->validated('page') ?? 1);
         $perPage = (int) ($request->validated('per_page') ?? 20);
+        $includeDescendants = $request->boolean('include_descendants', true);
 
         $rows = $this->catalog->products(
             $storeId,
             $categoryId !== null ? (int) $categoryId : null,
             $page,
             $perPage,
+            $includeDescendants,
         )->map(fn (Product $product) => $this->present($product))->values();
 
         return response()->json(['data' => $rows]);

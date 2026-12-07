@@ -57,8 +57,20 @@ export async function fetchCategories(storeId: number, parentId?: number | null)
   return data.data
 }
 
+export async function fetchCategoryBySlug(
+  storeId: number,
+  slug: string,
+): Promise<CatalogCategory | null> {
+  const { data } = await http.get<{ data: CatalogCategory[] }>('/api/catalog/categories', {
+    params: { store_id: storeId, slug },
+  })
+
+  return data.data[0] ?? null
+}
+
 export type CatalogProductsParams = {
   category_id?: number
+  include_descendants?: boolean
   page?: number
   per_page?: number
 }

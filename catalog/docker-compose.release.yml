@@ -7,7 +7,12 @@ x-catalog-prod-env: &catalog-prod-env
   AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY (MinIO) in catalog/.env}
 
 services:
+  sql:
+    ports: !reset []
+  redis:
+    ports: !reset []
   minio:
+    ports: !reset []
     environment:
       MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID in catalog/.env}
       MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY in catalog/.env}
@@ -27,5 +32,6 @@ services:
     environment:
       <<: *catalog-prod-env
   nginx:
+    ports: !reset []
     volumes: !reset
       - ./docker/nginx/certs:/etc/nginx/certs

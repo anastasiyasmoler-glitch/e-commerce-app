@@ -213,6 +213,69 @@ class CatalogReadTest extends TestCase
             ->assertJsonPath('data.0.slug', 'sofa-gamma');
     }
 
+    public function test_products_include_descendants_from_child_categories(): void
+    {
+        $store = Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
+        $sofas = Category::query()->create([
+            'store_id' => $store->id,
+            'name' => 'Sofas',
+            'slug' => 'sofas',
+        ]);
+        $straight = Category::query()->create([
+            'store_id' => $store->id,
+            'parent_id' => $sofas->id,
+            'name' => 'Straight sofas',
+            'slug' => 'straight-sofas',
+        ]);
+
+        Product::query()->create([
+            'store_id' => $store->id,
+            'category_id' => $sofas->id,
+            'name' => 'Parent sofa',
+            'slug' => 'parent-sofa',
+            'price' => 1000,
+            'is_published' => true,
+        ]);
+        Product::query()->create([
+            'store_id' => $store->id,
+            'category_id' => $straight->id,
+            'name' => 'Child sofa',
+            'slug' => 'child-sofa',
+            'price' => 1100,
+            'is_published' => true,
+        ]);
+
+        $this->getJson('/products?store_id='.$store->id.'&category_id='.$sofas->id.'&include_descendants=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->getJson('/products?store_id='.$store->id.'&category_id='.$sofas->id.'&include_descendants=0')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.slug', 'parent-sofa');
+    }
+
+    public function test_categories_can_be_resolved_by_slug_at_any_depth(): void
+    {
+        $store = Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
+        $sofas = Category::query()->create([
+            'store_id' => $store->id,
+            'name' => 'Sofas',
+            'slug' => 'sofas',
+        ]);
+        $straight = Category::query()->create([
+            'store_id' => $store->id,
+            'parent_id' => $sofas->id,
+            'name' => 'Straight sofas',
+            'slug' => 'straight-sofas',
+        ]);
+
+        $this->getJson('/categories?store_id='.$store->id.'&slug=straight-sofas')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $straight->id);
+    }
+
     public function test_products_list_requires_store_id(): void
     {
         $this->getJson('/products')->assertUnprocessable();

@@ -14,6 +14,12 @@ class ResetDemoCatalogCommand extends Command
 
     public function handle(): int
     {
+        if (app()->environment('production')) {
+            $this->error('catalog:reset-demo-catalog is disabled in production.');
+
+            return self::FAILURE;
+        }
+
         $this->warn('This deletes all catalog stores, products, and related rows.');
 
         $this->call('db:seed', [

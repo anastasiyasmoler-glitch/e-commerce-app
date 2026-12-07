@@ -13,10 +13,23 @@ interface CatalogReadRepositoryInterface
      */
     public function categoriesForStore(int $storeId, ?int $parentId): Collection;
 
+    public function findCategoryByStoreAndSlug(int $storeId, string $slug): ?Category;
+
+    /**
+     * @return list<int>
+     */
+    public function categoryIdsInSubtree(int $storeId, int $rootCategoryId): array;
+
     /**
      * @return Collection<int, Product>
      */
-    public function productsForStore(int $storeId, ?int $categoryId, int $page, int $perPage): Collection;
+    public function productsForStore(
+        int $storeId,
+        ?int $categoryId,
+        int $page,
+        int $perPage,
+        bool $includeDescendants = true,
+    ): Collection;
 
     public function findProductInStore(int $storeId, int $productId): ?Product;
 }

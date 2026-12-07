@@ -44,6 +44,7 @@ export function useCategoryListing(
     queryFn: () =>
       fetchProducts(storeId!, {
         category_id: categoryId,
+        include_descendants: true,
         page,
         per_page: perPage,
       }),

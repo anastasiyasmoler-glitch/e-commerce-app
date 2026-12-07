@@ -22,6 +22,11 @@ class CatalogReadService
     /**
      * @return Collection<int, Category>
      */
+    public function categoryBySlug(int $storeId, string $slug): ?Category
+    {
+        return $this->catalog->findCategoryByStoreAndSlug($storeId, $slug);
+    }
+
     public function categories(int $storeId, ?int $parentId): Collection
     {
         $key = $this->categoriesKey($storeId, $parentId);
@@ -42,15 +47,20 @@ class CatalogReadService
     /**
      * @return Collection<int, Product>
      */
-    public function products(int $storeId, ?int $categoryId, int $page, int $perPage): Collection
-    {
-        $key = $this->productsKey($storeId, $categoryId, $page, $perPage);
+    public function products(
+        int $storeId,
+        ?int $categoryId,
+        int $page,
+        int $perPage,
+        bool $includeDescendants = true,
+    ): Collection {
+        $key = $this->productsKey($storeId, $categoryId, $page, $perPage, $includeDescendants);
 
         /** @var list<array{product: array<string, mixed>, stock: ?array<string, mixed>, attribute_values: list<array{value: array<string, mixed>, attribute: ?array<string, mixed>}>}> $rows */
         $rows = Cache::remember(
             $key,
             self::TTL_SECONDS,
-            fn () => $this->catalog->productsForStore($storeId, $categoryId, $page, $perPage)
+            fn () => $this->catalog->productsForStore($storeId, $categoryId, $page, $perPage, $includeDescendants)
                 ->map(fn (Product $product) => $this->productToCacheRow($product))
                 ->values()
                 ->all(),
@@ -111,12 +121,18 @@ class CatalogReadService
         return "catalog:store:{$storeId}:v{$v}:categories:{$parent}";
     }
 
-    private function productsKey(int $storeId, ?int $categoryId, int $page, int $perPage): string
-    {
+    private function productsKey(
+        int $storeId,
+        ?int $categoryId,
+        int $page,
+        int $perPage,
+        bool $includeDescendants,
+    ): string {
         $v = $this->version($storeId);
         $cat = $categoryId ?? 'all';
+        $desc = $includeDescendants ? 'subtree' : 'direct';
 
-        return "catalog:store:{$storeId}:v{$v}:products:{$cat}:p{$page}:n{$perPage}";
+        return "catalog:store:{$storeId}:v{$v}:products:{$cat}:{$desc}:p{$page}:n{$perPage}";
     }
 
     private function productKey(int $storeId, int $productId): string

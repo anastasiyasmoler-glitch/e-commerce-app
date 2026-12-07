@@ -11,6 +11,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\ValidationException;
 
 class ProductForm
 {
@@ -94,15 +95,43 @@ class ProductForm
                     ->mutateRelationshipDataBeforeCreateUsing(function (array $data, $get): array {
                         $data['store_id'] = (int) $get('store_id');
                         unset($data['reserved']);
+                        self::assertQuantityCoversReserved($data);
 
                         return $data;
                     })
-                    ->mutateRelationshipDataBeforeSaveUsing(function (array $data, $get): array {
+                    ->mutateRelationshipDataBeforeSaveUsing(function (array $data, $get, $livewire): array {
                         $data['store_id'] = (int) $get('store_id');
                         unset($data['reserved']);
+                        self::assertQuantityCoversReserved($data, $livewire->getRecord()?->getKey());
 
                         return $data;
                     }),
             ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function assertQuantityCoversReserved(array $data, int|string|null $productId = null): void
+    {
+        if (! isset($data['quantity']) || ! is_numeric($data['quantity'])) {
+            return;
+        }
+
+        $quantity = (int) $data['quantity'];
+
+        if ($productId === null) {
+            return;
+        }
+
+        $reserved = (int) (\App\Models\Stock::query()
+            ->where('product_id', (int) $productId)
+            ->value('reserved') ?? 0);
+
+        if ($quantity < $reserved) {
+            throw ValidationException::withMessages([
+                'stock.quantity' => ["Quantity cannot be less than reserved ({$reserved})."],
+            ]);
+        }
     }
 }
