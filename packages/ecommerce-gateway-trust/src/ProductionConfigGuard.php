@@ -37,4 +37,18 @@ final class ProductionConfigGuard
             );
         }
     }
+
+    /**
+     * SECU-12: never run production with debug responses enabled.
+     */
+    public static function requireDebugDisabled(Application $app): void
+    {
+        if (! self::shouldEnforceSecrets($app)) {
+            return;
+        }
+
+        if (filter_var(config('app.debug'), FILTER_VALIDATE_BOOLEAN)) {
+            throw new \RuntimeException('APP_DEBUG must be false in production.');
+        }
+    }
 }

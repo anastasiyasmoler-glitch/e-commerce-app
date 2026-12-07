@@ -63,11 +63,16 @@ class AppServiceProvider extends ServiceProvider
                 $this->app,
                 config('trusted_proxies.at'),
             );
+            ProductionConfigGuard::requireDebugDisabled($this->app);
 
             $gatewaySecret = config('gateway.trust_secret');
 
-            if (! is_string($gatewaySecret) || trim($gatewaySecret) === '') {
-                throw new \RuntimeException('GATEWAY_TRUST_SECRET must be set in production for order API trust.');
+            if (
+                ! is_string($gatewaySecret)
+                || trim($gatewaySecret) === ''
+                || str_contains($gatewaySecret, 'local-gateway-trust-secret')
+            ) {
+                throw new \RuntimeException('GATEWAY_TRUST_SECRET must be a unique value in production for order API trust.');
             }
 
             $secret = config('services.stripe.webhook_secret');
@@ -77,6 +82,7 @@ class AppServiceProvider extends ServiceProvider
                 || trim($secret) === ''
                 || $secret === 'whsec_'
                 || str_contains($secret, 'placeholder')
+                || str_contains($secret, 'whsec_placeholder')
             ) {
                 throw new \RuntimeException('STRIPE_WEBHOOK_SECRET must be set to a real webhook signing secret in production.');
             }

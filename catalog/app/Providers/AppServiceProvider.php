@@ -72,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
                 $this->app,
                 config('trusted_proxies.at'),
             );
+            ProductionConfigGuard::requireDebugDisabled($this->app);
 
             if ((string) config('gateway.trust_secret') === '') {
                 throw new \RuntimeException('GATEWAY_TRUST_SECRET must be set in production for Filament admin trust.');
