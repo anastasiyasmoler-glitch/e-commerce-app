@@ -19,9 +19,6 @@ class CatalogReadService
         private readonly CatalogReadRepositoryInterface $catalog,
     ) {}
 
-    /**
-     * @return Collection<int, Category>
-     */
     public function categoryBySlug(int $storeId, string $slug): ?Category
     {
         return $this->catalog->findCategoryByStoreAndSlug($storeId, $slug);
