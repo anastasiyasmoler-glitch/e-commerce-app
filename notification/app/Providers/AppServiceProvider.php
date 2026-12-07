@@ -33,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
+            ProductionConfigGuard::requireExplicitTrustedProxies(
+                $this->app,
+                config('trusted_proxies.at'),
+            );
+
             $secret = config('gateway.trust_secret');
 
             if (! is_string($secret) || trim($secret) === '') {

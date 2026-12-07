@@ -58,6 +58,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
+            ProductionConfigGuard::requireExplicitTrustedProxies(
+                $this->app,
+                config('trusted_proxies.at'),
+            );
+
             $jwtSecret = (string) config('jwt.secret');
 
             if ($jwtSecret === ''

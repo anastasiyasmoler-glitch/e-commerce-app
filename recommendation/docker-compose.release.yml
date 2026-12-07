@@ -6,6 +6,10 @@ x-recommendation-prod-env: &recommendation-prod-env
   GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in recommendation/.env}
 
 services:
+  postgres:
+    ports: !reset []
+  qdrant:
+    ports: !reset []
   back:
     volumes: !reset
       - ./.env:/var/www/html/.env:ro
@@ -26,6 +30,7 @@ services:
     environment:
       <<: *recommendation-prod-env
   nginx:
+    ports: !reset []
     volumes: !reset
       - ./docker/nginx/certs:/etc/nginx/certs
       - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro

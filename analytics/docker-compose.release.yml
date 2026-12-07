@@ -7,6 +7,7 @@ x-analytics-prod-env: &analytics-prod-env
 
 services:
   clickhouse:
+    ports: !reset []
     environment:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in analytics/.env}
   back:
@@ -22,5 +23,6 @@ services:
     environment:
       <<: *analytics-prod-env
   nginx:
+    ports: !reset []
     volumes: !reset
       - ./docker/nginx/certs:/etc/nginx/certs

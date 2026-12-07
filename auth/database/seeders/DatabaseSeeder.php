@@ -11,6 +11,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            return;
+        }
+
         foreach (['admin', 'customer', 'analyst'] as $role) {
             Role::findOrCreate($role, 'web');
         }

@@ -4,7 +4,7 @@ services:
     volumes:
       - mongo_data:/data/db
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 5s
@@ -15,7 +15,7 @@ services:
   mail:
     image: mailhog/mailhog:v1.0.1
     ports:
-      - "8026:8025"
+      - "127.0.0.1:8026:8025"
     networks: [default]
 
   kafka:
@@ -42,7 +42,7 @@ services:
       KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:-local-kafka-sasl-password}
       KAFKA_SASL_CONFIG_DIR: /opt/kafka-sasl-config
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     volumes:
       - kafka_data:/var/lib/kafka/data
       - ./docker/kafka:/opt/kafka-sasl-config:ro
@@ -229,8 +229,8 @@ services:
       context: ./docker/nginx
       dockerfile: Dockerfile
     ports:
-      - "8081:80"
-      - "8443:443"
+      - "127.0.0.1:8081:80"
+      - "127.0.0.1:8443:443"
     volumes:
       - ./public:/var/www/html/public
       - ./docker/nginx/certs:/etc/nginx/certs

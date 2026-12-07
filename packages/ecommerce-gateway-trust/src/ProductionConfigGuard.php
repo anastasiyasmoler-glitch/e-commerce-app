@@ -19,4 +19,22 @@ final class ProductionConfigGuard
 
         return $envPath !== '' && is_file($envPath);
     }
+
+    /**
+     * SECU-7: in production do not trust all proxies (rate-limit / XFF bypass).
+     */
+    public static function requireExplicitTrustedProxies(Application $app, mixed $trustedConfig): void
+    {
+        if (! self::shouldEnforceSecrets($app)) {
+            return;
+        }
+
+        $trusted = is_string($trustedConfig) ? trim($trustedConfig) : '';
+
+        if ($trusted === '' || $trusted === '*') {
+            throw new \RuntimeException(
+                'Set TRUSTED_PROXIES to gateway/Docker CIDRs in production (not empty or *).',
+            );
+        }
+    }
 }
