@@ -12,6 +12,7 @@ export const paths = {
   orders: '/orders',
   order: '/orders/:id',
   orderConfirmation: '/orders/:id/confirmation',
+  googleCallback: '/auth/google/callback',
 } as const
 
 export function searchPath(query?: string): string {

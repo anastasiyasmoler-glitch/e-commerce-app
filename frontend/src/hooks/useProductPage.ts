@@ -5,8 +5,9 @@ import { useCart } from '@/lib/cart/useCart'
 import { productImagePublicUrl } from '@/lib/catalog/productImageUrl'
 import { useCategories } from '@/hooks/useCategories'
 import { useProduct } from '@/hooks/useProduct'
+import { isNotFoundError } from '@/lib/http/networkError'
 
-export type ProductPageStatus = 'loading' | 'no-store' | 'not-found' | 'ready'
+export type ProductPageStatus = 'loading' | 'no-store' | 'not-found' | 'error' | 'ready'
 
 export function useProductPage() {
   const { id } = useParams()
@@ -28,7 +29,11 @@ export function useProductPage() {
     status = 'loading'
   } else if (storesError || storeId === undefined) {
     status = 'no-store'
-  } else if (!validId || productQuery.isError || !product) {
+  } else if (productQuery.isError && isNotFoundError(productQuery.error)) {
+    status = 'not-found'
+  } else if (productQuery.isError) {
+    status = 'error'
+  } else if (!validId || !product) {
     status = 'not-found'
   }
 

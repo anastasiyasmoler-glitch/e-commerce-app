@@ -1,10 +1,5 @@
-export function formatUsd(cents: number, currency = 'USD'): string {
-  if (currency !== 'USD') {
-    return `${(cents / 100).toFixed(2)} ${currency}`
-  }
+import { formatMoney } from '@/lib/money/formatMoney'
 
-  return `$${(cents / 100).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
+export function formatUsd(cents: number, currency = 'USD'): string {
+  return formatMoney(cents, currency)
 }

@@ -44,6 +44,15 @@ export function ProductPage() {
     return <PageLoading />
   }
 
+  if (productPage.status === 'error') {
+    return (
+      <Container className="py-20 text-center">
+        <h2 className="font-display text-[28px] font-medium">Could not load product</h2>
+        <p className="mt-2 text-[15px] text-muted">Check your connection and try again.</p>
+      </Container>
+    )
+  }
+
   if (productPage.status === 'no-store') {
     return (
       <Container className="py-20 text-center">

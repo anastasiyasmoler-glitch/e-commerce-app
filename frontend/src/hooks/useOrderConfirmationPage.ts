@@ -9,6 +9,7 @@ import {
   orderConfirmationBanner,
   orderTimelineProgress,
 } from '@/lib/order/orderTimeline'
+import { clearCheckoutSessionStorage } from '@/lib/cart/clearCheckoutSessionStorage'
 import { useCart } from '@/lib/cart/useCart'
 import { useProfile } from '@/hooks/useProfile'
 import { useSession } from '@/hooks/useSession'
@@ -36,14 +37,7 @@ export function useOrderConfirmationPage() {
       return
     }
     cart.clear()
-    if (typeof sessionStorage !== 'undefined') {
-      for (let i = sessionStorage.length - 1; i >= 0; i--) {
-        const key = sessionStorage.key(i)
-        if (key?.startsWith('checkout-pending-order:') || key?.startsWith('checkout-idempotency:')) {
-          sessionStorage.removeItem(key)
-        }
-      }
-    }
+    clearCheckoutSessionStorage()
   }, [returnedFromStripe, cart])
 
   const query = useQuery({

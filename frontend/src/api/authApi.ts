@@ -25,11 +25,59 @@ export const authKeys = {
 }
 
 let sessionRestored: boolean | null = null
+let refreshTimer: ReturnType<typeof setTimeout> | null = null
+
+function scheduleAccessRefresh(expiresIn: number): void {
+  if (refreshTimer !== null) {
+    clearTimeout(refreshTimer)
+  }
+
+  const delaySeconds = Math.max(expiresIn - 60, 5)
+  refreshTimer = setTimeout(() => {
+    void refreshOnce().catch(() => {
+      setAccessToken(null)
+      clearDisplayName()
+      resetSessionRestore()
+      queryClient.setQueryData(authKeys.session, false)
+      queryClient.removeQueries({ queryKey: authKeys.me })
+    })
+  }, delaySeconds * 1000)
+}
 
 function rememberAccess(tokens: TokenResponse): TokenResponse {
   setAccessToken(tokens.access_token)
   sessionRestored = true
+  scheduleAccessRefresh(tokens.expires_in)
   return tokens
+}
+
+export function applyTokenResponse(tokens: TokenResponse): TokenResponse {
+  return rememberAccess(tokens)
+}
+
+export function googleStartUrl(): string {
+  return `${http.defaults.baseURL}/auth/google`
+}
+
+export function parseTokenFragment(hash: string): TokenResponse | null {
+  const trimmed = hash.startsWith('#') ? hash.slice(1) : hash
+  if (trimmed === '') {
+    return null
+  }
+
+  const params = new URLSearchParams(trimmed)
+  const accessToken = params.get('access_token')
+  const expiresIn = Number(params.get('expires_in'))
+
+  if (accessToken === null || accessToken === '' || !Number.isFinite(expiresIn)) {
+    return null
+  }
+
+  return {
+    access_token: accessToken,
+    token_type: params.get('token_type') ?? 'bearer',
+    expires_in: expiresIn,
+  }
 }
 
 export function resetSessionRestore(): void {

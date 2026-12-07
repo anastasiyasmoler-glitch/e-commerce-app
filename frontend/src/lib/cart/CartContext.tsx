@@ -1,17 +1,51 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMe } from '@/hooks/useMe'
+import { useSession } from '@/hooks/useSession'
 import {
   readCartLinesFromStorage,
   writeCartLinesToStorage,
 } from '@/lib/cart/cartStorage'
+import { clearCheckoutSessionStorage } from '@/lib/cart/clearCheckoutSessionStorage'
 import { CartContext, type CartContextValue } from '@/lib/cart/cartContext'
 import type { CartLine } from '@/lib/cart/types'
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [lines, setLines] = useState<CartLine[]>(() => readCartLinesFromStorage())
+  const session = useSession()
+  const me = useMe()
+  const ownerKey =
+    session.isFetched && session.data === true && me.data
+      ? String(me.data.id)
+      : session.isFetched && session.data === false
+        ? 'guest'
+        : null
+
+  const [activeOwner, setActiveOwner] = useState<string | null>(null)
+  const [lines, setLines] = useState<CartLine[]>([])
 
   useEffect(() => {
-    writeCartLinesToStorage(lines)
-  }, [lines])
+    if (ownerKey === null) {
+      return
+    }
+
+    if (ownerKey === activeOwner) {
+      return
+    }
+
+    if (activeOwner !== null) {
+      clearCheckoutSessionStorage()
+    }
+
+    setActiveOwner(ownerKey)
+    setLines(readCartLinesFromStorage(ownerKey))
+  }, [ownerKey, activeOwner])
+
+  useEffect(() => {
+    if (activeOwner === null) {
+      return
+    }
+
+    writeCartLinesToStorage(activeOwner, lines)
+  }, [lines, activeOwner])
 
   const addLine = useCallback((line: Omit<CartLine, 'quantity'>, quantity = 1) => {
     const qty = Math.max(1, quantity)

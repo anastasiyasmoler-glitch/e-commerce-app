@@ -108,11 +108,12 @@ export function useCheckoutPage() {
   }
 
   const startCheckout = () => {
-    placeOrder.reset()
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.removeItem(pendingOrderStorageKey)
+    if (activePayOrderId !== null) {
+      setPayOrderId(activePayOrderId)
+      return
     }
-    setPayOrderId(null)
+
+    placeOrder.reset()
     placeOrder.mutate()
   }
 

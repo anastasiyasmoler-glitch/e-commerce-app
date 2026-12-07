@@ -14,6 +14,8 @@ import { OrdersPage } from './pages/OrdersPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SearchPage } from './pages/SearchPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { GoogleCallbackPage } from './pages/GoogleCallbackPage'
+
 export const router = createBrowserRouter([
   {
     path: paths.home,
@@ -25,6 +27,7 @@ export const router = createBrowserRouter([
       { path: 'products/:id', element: <ProductPage /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'cart', element: <CartPage /> },
+      { path: 'auth/google/callback', element: <GoogleCallbackPage /> },
       {
         element: <RequireAuth />,
         children: [

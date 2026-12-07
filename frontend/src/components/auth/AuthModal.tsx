@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { formErrorMessage } from '@/lib/form'
 import { Button } from '@/components/ui/button'
+import { googleStartUrl } from '@/api/authApi'
 import { useLogin } from '@/hooks/useLogin'
 import { useRegister } from '@/hooks/useRegister'
 import {
@@ -173,6 +174,9 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
             </Button>
           </form>
         )}
+        <Button variant="outline" size="lg" className="mt-4 h-11 w-full rounded-sm" asChild>
+          <a href={googleStartUrl()}>Continue with Google</a>
+        </Button>
         <p className="text-center text-[13px] text-muted-foreground">
           {mode === 'login' ? (
             <>
