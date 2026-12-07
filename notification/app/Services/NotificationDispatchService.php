@@ -53,7 +53,13 @@ class NotificationDispatchService
 
         $log = $this->logs->createPending($event, 'email', $recipient, $payload, $dedupeKey);
 
-        SendNotificationEmailJob::dispatch((string) $log->getKey(), $skipDlqPublish)->afterCommit();
+        try {
+            SendNotificationEmailJob::dispatch((string) $log->getKey(), $skipDlqPublish)->afterCommit();
+        } catch (Throwable $exception) {
+            $this->logs->markFailed($log, 'Failed to enqueue email job: '.$exception->getMessage());
+
+            throw $exception;
+        }
 
         return $log;
     }

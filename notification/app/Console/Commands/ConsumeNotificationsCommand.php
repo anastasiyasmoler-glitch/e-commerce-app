@@ -56,6 +56,11 @@ class ConsumeNotificationsCommand extends Command
             return $this->shouldCommitAfterDecodeFailure($dlq);
         }
 
+        if ($message->getTopic() === 'order.paid') {
+            // SAGA-25 / ORDE-11: payment publishes paid+confirmed together; confirmed is the receipt email.
+            return true;
+        }
+
         $recipient = (string) ($payload['email'] ?? $payload['recipient'] ?? '');
 
         if ($recipient === '') {

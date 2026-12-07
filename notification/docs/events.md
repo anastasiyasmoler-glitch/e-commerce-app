@@ -18,7 +18,7 @@ Payload JSON must include `email` or `recipient` for routing (Order publishes `e
 
 Kafka events use the shared envelope (`event_id`, `occurred_at`, `schema_version`). The consumer commits offsets only after successful handling, retries on failure, and may publish to a service DLQ topic (see `ecommerce-kafka-consume`).
 
-Order payment publishes **both** `order.paid` and `order.confirmed` in one DB transaction; notification sends a single paid email and **skips** the redundant confirmed message when a paid log already exists for the same `order_id` and recipient (SAGA-25).
+Order payment publishes **both** `order.paid` and `order.confirmed` in one DB transaction. The consumer **ignores** `order.paid` and sends a single **OrderConfirmedMail** on `order.confirmed` (SAGA-25 / ORDE-11). Duplicate Kafka deliveries are deduped by `dedupe_key` on pending/sent logs (MESS-31).
 
 SMTP jobs use `SendNotificationEmailJob` with exponential backoff from `KAFKA_BACKOFF_BASE_MS` (milliseconds doubled per attempt, minimum 1 s between tries).
 

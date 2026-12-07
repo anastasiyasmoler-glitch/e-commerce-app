@@ -7,23 +7,40 @@ use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use MongoDB\Driver\Exception\BulkWriteException;
 
 class MongoNotificationLogRepository implements NotificationLogRepositoryInterface
 {
     public function createPending(string $event, string $channel, string $recipient, array $payload, string $dedupeKey): NotificationLog
     {
-        return NotificationLog::query()->create([
-            'event' => $event,
-            'channel' => $channel,
-            'recipient' => $recipient,
-            'payload' => $payload,
-            'dedupe_key' => $dedupeKey,
-            'status' => NotificationLog::STATUS_PENDING,
-            'attempts' => 0,
-            'error_message' => null,
-            'is_dlq' => false,
-            'sent_at' => null,
-        ]);
+        $existing = $this->findInFlightOrSentByDedupeKey($dedupeKey);
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        try {
+            return NotificationLog::query()->create([
+                'event' => $event,
+                'channel' => $channel,
+                'recipient' => $recipient,
+                'payload' => $payload,
+                'dedupe_key' => $dedupeKey,
+                'status' => NotificationLog::STATUS_PENDING,
+                'attempts' => 0,
+                'error_message' => null,
+                'is_dlq' => false,
+                'sent_at' => null,
+            ]);
+        } catch (BulkWriteException $exception) {
+            if ($exception->getCode() === 11000) {
+                $existing = $this->findInFlightOrSentByDedupeKey($dedupeKey);
+                if ($existing !== null) {
+                    return $existing;
+                }
+            }
+
+            throw $exception;
+        }
     }
 
     public function findById(string $id): ?NotificationLog
