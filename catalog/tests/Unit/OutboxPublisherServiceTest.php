@@ -77,7 +77,7 @@ class OutboxPublisherServiceTest extends TestCase
 
             public function publish(string $topic, array $body, ?string $partitionKey = null): void
             {
-                throw new \RuntimeException('broker down');
+                throw new RuntimeException('broker down');
             }
         };
 
@@ -111,7 +111,7 @@ class OutboxPublisherServiceTest extends TestCase
 
             public function publish(string $topic, array $body, ?string $partitionKey = null): void
             {
-                throw new \RuntimeException('broker down');
+                throw new RuntimeException('broker down');
             }
         };
 

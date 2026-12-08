@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Contracts\KafkaPublisherInterface;
 use App\Kafka\ArrayKafkaPublisher;
 use App\Models\Attribute;
 use App\Models\Category;
@@ -19,7 +20,7 @@ class AttributeObserverTest extends TestCase
     {
         $kafka = new ArrayKafkaPublisher;
         $this->app->instance(ArrayKafkaPublisher::class, $kafka);
-        $this->app->instance(\App\Contracts\KafkaPublisherInterface::class, $kafka);
+        $this->app->instance(KafkaPublisherInterface::class, $kafka);
 
         $store = Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
         $category = Category::query()->create([
