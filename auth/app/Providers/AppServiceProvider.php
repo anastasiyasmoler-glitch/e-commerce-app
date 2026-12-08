@@ -71,14 +71,7 @@ class AppServiceProvider extends ServiceProvider
             );
             ProductionConfigGuard::requireDebugDisabled($this->app);
 
-            $jwtSecret = (string) config('jwt.secret');
-
-            if ($jwtSecret === ''
-                || strlen($jwtSecret) < 32
-                || str_contains($jwtSecret, 'change-me')
-                || str_contains($jwtSecret, 'local-dev-jwt-secret')) {
-                throw new \RuntimeException('Set JWT_SECRET to a unique value with at least 32 characters in production.');
-            }
+            ProductionConfigGuard::requireJwtSecret($this->app, config('jwt.secret'));
 
             $gatewaySecret = (string) config('gateway.trust_secret');
 
