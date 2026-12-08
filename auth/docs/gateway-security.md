@@ -4,11 +4,19 @@ Auth’s nginx (`docker/nginx/nginx.conf`) is the HTTPS entry point for SPAs and
 
 ## SECU-16 — CORS and refresh cookie
 
-- `map $http_origin $cors_allow_origin` reflects **only** configured dev origins (`localhost:5173`, `localhost:5174`). Unknown origins get no `Access-Control-Allow-Origin` (empty map value).
-- API locations set `Access-Control-Allow-Credentials: true` only together with that map, so arbitrary sites cannot use credentialed cross-origin calls against the gateway.
-- Refresh cookies are issued by Auth Laravel (`RefreshTokenCookie`); gateway proxy paths do not widen cookie scope beyond Auth routes.
+Nginx `map $http_origin $cors_allow_origin` (`auth/docker/nginx/nginx.conf`) allow-lists **exact** dev origins only:
 
-Extend the origin `map` for production SPA hostnames (see root `.env.deploy.example`).
+| `Origin` header | `$cors_allow_origin` |
+|---|---|
+| `http://localhost:5173` | echoed back |
+| `http://localhost:5174` | echoed back |
+| `https://localhost:5173` | echoed back |
+| `https://localhost:5174` | echoed back |
+| anything else | empty (no `Access-Control-Allow-Origin`) |
+
+API proxy locations add `Access-Control-Allow-Credentials: true` only when the map is non-empty, so arbitrary sites cannot use credentialed cross-origin calls against the gateway. Refresh cookies are issued by Auth Laravel (`RefreshTokenCookie`); gateway proxy paths do not widen cookie scope beyond Auth routes.
+
+For production, add storefront/admin hostnames to the same `map` (see root `.env.deploy.example`).
 
 ## SECU-5 — MinIO via `/product-images/`
 
