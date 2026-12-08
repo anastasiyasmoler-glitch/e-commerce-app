@@ -1,5 +1,7 @@
 # Kafka events
 
+Monorepo topic map: [docs/kafka-event-matrix.md](../../docs/kafka-event-matrix.md).
+
 Consumer group: configured via environment (see `internal/config`). Worker: `cmd/consumer`.
 
 ## New consumer groups and offsets

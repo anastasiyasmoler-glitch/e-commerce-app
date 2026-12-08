@@ -24,6 +24,21 @@ To list volumes: `docker volume ls | grep kafka_data`. The prefix depends on the
 
 SASL PLAIN is enabled in all profiles. Set `KAFKA_SASL_PASSWORD` in `notification/.env` and matching client env in Auth, Catalog, Order, and other producers/consumers.
 
+## Consumer groups (reference)
+
+Operational groups are configured per service (`config/kafka.php` / Search env). Full topic map: [docs/kafka-event-matrix.md](../../docs/kafka-event-matrix.md).
+
+| Group id | Service | Role |
+| --- | --- | --- |
+| `notification-service-group` | Notification | Customer email facts |
+| `catalog-service-group` | Catalog | Order saga + outbox relay |
+| `order-service-group` | Order | Product snapshot + stock results |
+| `search-service-group` | Search | OpenSearch indexing |
+| `analytics-service-group` | Analytics | ClickHouse ingest |
+| `recommendation-service-group` | Recommendation | Catalog projection + vectors |
+
+Resetting `kafka_data` clears committed offsets for all groups. After a wipe, consumers recreate groups using each service’s offset policy (Search defaults to `first` — see `search/docs/events.md`).
+
 ## After wiping broker data
 
 1. Restart `kafka` and consumer/outbox workers for every service that uses the broker.
