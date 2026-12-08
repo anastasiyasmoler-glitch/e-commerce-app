@@ -86,4 +86,7 @@ func TestReadyzFailsWhenOpenSearchDown(t *testing.T) {
 
 	NewRouter(Dependencies{Ready: stubReady{err: context.DeadlineExceeded}}).ServeHTTP(rec, req)
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Contains(t, rec.Body.String(), "opensearch not ready")
+	require.NotContains(t, rec.Body.String(), "DeadlineExceeded")
+	require.NotContains(t, rec.Body.String(), "deadline")
 }

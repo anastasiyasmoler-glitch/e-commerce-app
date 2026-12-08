@@ -23,6 +23,7 @@ paths:
             type: string
         - name: store_id
           in: query
+          description: Optional store scope (recommended for storefront; omit for cross-store admin queries)
           schema:
             type: string
         - name: category_id
