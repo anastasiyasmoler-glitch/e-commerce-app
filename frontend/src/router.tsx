@@ -8,7 +8,6 @@ import { HomePage } from './pages/HomePage'
 import { ProductPage } from './pages/ProductPage'
 import { paths } from './paths'
 import { CartPage } from './pages/CartPage'
-import { OrdersPage } from './pages/OrdersPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SearchPage } from './pages/SearchPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -27,6 +26,9 @@ const OrderConfirmationPage = lazy(() =>
   import('./pages/OrderConfirmationPage').then((module) => ({
     default: module.OrderConfirmationPage,
   })),
+)
+const OrdersPage = lazy(() =>
+  import('./pages/OrdersPage').then((module) => ({ default: module.OrdersPage })),
 )
 
 function LazyPage({ children }: { children: ReactNode }) {
@@ -65,7 +67,14 @@ export const router = createBrowserRouter([
               </LazyPage>
             ),
           },
-          { path: 'orders', element: <OrdersPage /> },
+          {
+            path: 'orders',
+            element: (
+              <LazyPage>
+                <OrdersPage />
+              </LazyPage>
+            ),
+          },
           {
             path: 'orders/:id/confirmation',
             element: (

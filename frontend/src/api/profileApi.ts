@@ -1,7 +1,6 @@
 import { clearDisplayName, writeDisplayName } from '@/auth/displayName'
 import { http, setAccessToken } from './http'
-import type { MeResponse } from './authApi'
-import { resetSessionRestore } from './authApi'
+import { resetSessionRestore, type MeResponse } from './authApi'
 import type { DeleteProfileValues, UpdatePasswordValues, UpdateProfileValues } from '@/lib/validators/auth'
 
 export async function getProfile(): Promise<MeResponse> {

@@ -4,8 +4,8 @@ import {
   fetchProducts,
   type CatalogProductsParams,
 } from '@/api/catalogApi'
-import { findCategoryBySlug } from '@/lib/catalog/categoryBySlug'
-import { useCategories } from './useCategories'
+import { findCategoryBySlugInMap } from '@/lib/catalog/categoryTree'
+import { useCategories, useCategoryMap } from './useCategories'
 
 export function useProducts(
   storeId: number | undefined,
@@ -27,14 +27,20 @@ export function useCategoryListing(
   perPage: number,
 ) {
   const roots = useCategories(storeId)
+  const categoryMapQuery = useCategoryMap(storeId)
 
-  const categoryBySlug = useQuery({
-    queryKey: catalogKeys.categoryBySlug(storeId, slug),
-    queryFn: () => findCategoryBySlug(storeId!, slug!),
-    enabled: storeId !== undefined && Boolean(slug),
-  })
+  const current =
+    slug === undefined
+      ? null
+      : categoryMapQuery.data
+        ? findCategoryBySlugInMap(categoryMapQuery.data, slug)
+        : null
 
-  const current = slug ? (categoryBySlug.data ?? null) : null
+  const categoryBySlug = {
+    isLoading: Boolean(slug) && categoryMapQuery.isLoading,
+    isSuccess: !slug || categoryMapQuery.isSuccess,
+    data: slug && categoryMapQuery.isSuccess ? current : undefined,
+  }
   const children = useCategories(storeId, current?.id ?? null)
 
   const categoryId = current?.id

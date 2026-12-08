@@ -1,5 +1,4 @@
-import type { CatalogCategory } from '@/api/catalogApi'
-import { fetchCategories } from '@/api/catalogApi'
+import { fetchCategories, type CatalogCategory } from '@/api/catalogApi'
 
 export type CategoryMap = Map<number, CatalogCategory>
 
@@ -64,4 +63,16 @@ export function categoryNameMap(map: CategoryMap): Record<string, string> {
     names[String(category.id)] = category.name
   }
   return names
+}
+
+export function findCategoryBySlugInMap(
+  map: CategoryMap,
+  slug: string,
+): CatalogCategory | null {
+  for (const category of map.values()) {
+    if (category.slug === slug) {
+      return category
+    }
+  }
+  return null
 }
