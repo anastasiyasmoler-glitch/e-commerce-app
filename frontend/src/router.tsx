@@ -1,20 +1,37 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { StoreLayout } from './components/layout/StoreLayout'
+import { PageLoading } from './components/ui/loading-screen'
 import { CategoryPage } from './pages/CategoryPage'
 import { HomePage } from './pages/HomePage'
 import { ProductPage } from './pages/ProductPage'
 import { paths } from './paths'
 import { CartPage } from './pages/CartPage'
-import { ChatPage } from './pages/ChatPage'
-import { CheckoutPage } from './pages/CheckoutPage'
-import { OrderDetailPage } from './pages/OrderDetailPage'
-import { OrderConfirmationPage } from './pages/OrderConfirmationPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SearchPage } from './pages/SearchPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { GoogleCallbackPage } from './pages/GoogleCallbackPage'
+
+const ChatPage = lazy(() =>
+  import('./pages/ChatPage').then((module) => ({ default: module.ChatPage })),
+)
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((module) => ({ default: module.CheckoutPage })),
+)
+const OrderDetailPage = lazy(() =>
+  import('./pages/OrderDetailPage').then((module) => ({ default: module.OrderDetailPage })),
+)
+const OrderConfirmationPage = lazy(() =>
+  import('./pages/OrderConfirmationPage').then((module) => ({
+    default: module.OrderConfirmationPage,
+  })),
+)
+
+function LazyPage({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<PageLoading />}>{children}</Suspense>
+}
 
 export const router = createBrowserRouter([
   {
@@ -32,11 +49,39 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: 'profile', element: <ProfilePage /> },
-          { path: 'assistant', element: <ChatPage /> },
-          { path: 'checkout', element: <CheckoutPage /> },
+          {
+            path: 'assistant',
+            element: (
+              <LazyPage>
+                <ChatPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'checkout',
+            element: (
+              <LazyPage>
+                <CheckoutPage />
+              </LazyPage>
+            ),
+          },
           { path: 'orders', element: <OrdersPage /> },
-          { path: 'orders/:id/confirmation', element: <OrderConfirmationPage /> },
-          { path: 'orders/:id', element: <OrderDetailPage /> },
+          {
+            path: 'orders/:id/confirmation',
+            element: (
+              <LazyPage>
+                <OrderConfirmationPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'orders/:id',
+            element: (
+              <LazyPage>
+                <OrderDetailPage />
+              </LazyPage>
+            ),
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
