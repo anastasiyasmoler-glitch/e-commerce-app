@@ -67,10 +67,10 @@ class ClickHouseMetricsIntegrationTest extends ClickHouseIntegrationTestCase
         $this->assertSame(2, $report['created']);
         $this->assertSame(2, $report['paid']);
         $this->assertSame(1, $report['cancelled']);
-        $this->assertSame(8000, $report['revenue_cents']);
+        $this->assertSame(5000, $report['revenue_cents']);
         $this->assertSame(1.0, $report['conversion_rate']);
         $this->assertSame('USD', $report['currency']);
-        $this->assertSame(4000, $report['average_order_value_cents']);
+        $this->assertSame(5000, $report['average_order_value_cents']);
     }
 
     public function test_search_metrics_include_zero_result_queries(): void

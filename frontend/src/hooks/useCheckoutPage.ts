@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { createOrder, getOrder, orderKeys } from '@/api/orderApi'
 import { apiErrorMessage } from '@/api/http'
+import { getOrCreateCheckoutIdempotencyKey } from '@/lib/cart/checkoutIdempotencyKey'
 import { readPendingPayOrderId } from '@/lib/cart/readPendingPayOrderId'
 import { useCart } from '@/lib/cart/useCart'
 import { waitForOrderStatus } from '@/lib/order/waitForOrderStatus'
@@ -26,24 +27,14 @@ export function useCheckoutPage() {
     [cart.lines],
   )
 
-  const checkoutIdempotencyKey = useMemo(() => {
-    const storageKey = `checkout-idempotency:${cartFingerprint}`
-
-    if (typeof sessionStorage === 'undefined') {
-      return crypto.randomUUID()
-    }
-
-    const existing = sessionStorage.getItem(storageKey)
-
-    if (existing !== null && existing !== '') {
-      return existing
-    }
-
-    const created = crypto.randomUUID()
-    sessionStorage.setItem(storageKey, created)
-
-    return created
-  }, [cartFingerprint])
+  const checkoutIdempotencyKey = useMemo(
+    () =>
+      getOrCreateCheckoutIdempotencyKey(
+        cartFingerprint,
+        typeof sessionStorage === 'undefined' ? null : sessionStorage,
+      ),
+    [cartFingerprint],
+  )
 
   const pendingOrderStorageKey = `checkout-pending-order:${cartFingerprint}`
 

@@ -40,6 +40,7 @@ docker compose up -d --build
 | --- | --- |
 | [docs/openapi.yaml](docs/openapi.yaml) | Report APIs |
 | [docs/events.md](docs/events.md) | Kafka topics |
+| [../docs/kafka-event-matrix.md](../docs/kafka-event-matrix.md) | Cross-service consumer matrix |
 | [docs/architecture.md](docs/architecture.md) | Architecture diagrams |
 
 ## Report APIs
@@ -49,7 +50,7 @@ Staff JWT via gateway (`admin`, `analyst`):
 | Method | Path | Metrics |
 | --- | --- | --- |
 | GET | `/analytics/users` | Registrations by day |
-| GET | `/analytics/orders` | Order funnel and revenue |
+| GET | `/analytics/orders` | Order funnel; net revenue excludes paid orders cancelled in range |
 | GET | `/analytics/search` | Search volume and zero-result queries |
 
 Query parameters: `from`, `to` (date range). Schemas in OpenAPI.
