@@ -10,6 +10,7 @@ on:
       - 'packages/ecommerce-kafka-consume/**'
       - 'packages/ecommerce-kafka-publish/**'
       - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/catalog.yml'
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - 'packages/ecommerce-kafka-consume/**'
       - 'packages/ecommerce-kafka-publish/**'
       - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/catalog.yml'
 
 concurrency:

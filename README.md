@@ -119,7 +119,7 @@ Equivalent to reset, then `catalog:republish-product-updates`.
 | Frontend | Storefront SPA | `npm run dev` → `:5173` | uses gateway | [frontend/README.md](frontend/README.md) |
 | Admin | Staff SPA | `npm run dev` → `:5174` | uses gateway | [admin/README.md](admin/README.md) |
 
-Self-signed TLS on service nginx (443 mapped to host ports above). Trust or skip verification in clients during dev.
+Self-signed TLS on service nginx (443 mapped to host ports above). Trust or skip verification in clients during dev. Certificates are **not** in git; generate with each service `docker/nginx/generate-certs.sh` (see [docs/development-tls-certs.md](docs/development-tls-certs.md)).
 
 When backends run **behind the Auth gateway**, set `TRUSTED_PROXIES` in each Laravel service `.env` (comma-separated Docker/gateway CIDRs or IPs). Leave empty in `local`/`testing` for dev defaults; in production an empty value means forwarded headers from unknown clients are ignored (see each service `config/trusted_proxies.php`).
 

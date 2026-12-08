@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "463662bd4f30025faf6c046587d04bb8",
+    "content-hash": "5cdd432ecd1172f0da9f06be32103850",
     "packages": [
         {
             "name": "brick/math",
@@ -558,6 +558,49 @@
                 "MIT"
             ],
             "description": "Shared Kafka consumer helpers for e-commerce Laravel services",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "ecommerce/observability",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../packages/ecommerce-observability",
+                "reference": "f81dd0d8cbc55ed9f16d0c239d0249a4094f53ba"
+            },
+            "require": {
+                "illuminate/http": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^12.5"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Ecommerce\\Observability\\ObservabilityServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Ecommerce\\Observability\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Ecommerce\\Observability\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Shared HTTP Prometheus metrics and OTLP tracing helpers for e-commerce Laravel services",
             "transport-options": {
                 "symlink": true,
                 "relative": true

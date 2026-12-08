@@ -2,6 +2,7 @@
 
 use App\Exceptions\InvalidRefreshTokenException;
 use App\Http\Middleware\RequireAccessToken;
+use Ecommerce\Observability\Http\Middleware\RecordHttpMetrics;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
 
+        $middleware->append(RecordHttpMetrics::class);
         $middleware->alias([
             'auth.access' => RequireAccessToken::class,
             'role' => RoleMiddleware::class,

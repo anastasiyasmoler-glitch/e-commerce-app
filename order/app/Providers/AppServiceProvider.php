@@ -75,17 +75,10 @@ class AppServiceProvider extends ServiceProvider
                 throw new \RuntimeException('GATEWAY_TRUST_SECRET must be a unique value in production for order API trust.');
             }
 
-            $secret = config('services.stripe.webhook_secret');
-
-            if (
-                ! is_string($secret)
-                || trim($secret) === ''
-                || $secret === 'whsec_'
-                || str_contains($secret, 'placeholder')
-                || str_contains($secret, 'whsec_placeholder')
-            ) {
-                throw new \RuntimeException('STRIPE_WEBHOOK_SECRET must be set to a real webhook signing secret in production.');
-            }
+            ProductionConfigGuard::requireStripeWebhookSecret(
+                $this->app,
+                config('services.stripe.webhook_secret'),
+            );
         }
     }
 }

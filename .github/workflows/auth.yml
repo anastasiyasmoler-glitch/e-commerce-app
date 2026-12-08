@@ -8,6 +8,7 @@ on:
     paths:
       - 'auth/**'
       - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - 'scripts/check-gateway-auth-headers.sh'
       - 'scripts/check-compose-published-ports.sh'
       - 'scripts/check-compose-release-env.sh'
@@ -21,6 +22,7 @@ on:
     paths:
       - 'auth/**'
       - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - 'scripts/check-gateway-auth-headers.sh'
       - 'scripts/check-compose-published-ports.sh'
       - 'scripts/check-compose-release-env.sh'

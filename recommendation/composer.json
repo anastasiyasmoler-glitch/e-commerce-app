@@ -19,11 +19,19 @@
             "options": {
                 "symlink": true
             }
+        },
+        {
+            "type": "path",
+            "url": "../packages/ecommerce-observability",
+            "options": {
+                "symlink": true
+            }
         }
     ],
     "require": {
         "php": "^8.3",
         "ecommerce/gateway-trust": "^1.0",
+        "ecommerce/observability": "^1.0",
         "ecommerce/kafka-consume": "^1.0",
         "laravel/framework": "^13.44.1",
         "laravel/tinker": "^3.0",

@@ -56,7 +56,9 @@ If Search is not running, the **search** scrape target stays down until `search-
 
 ## Metrics from applications
 
-Prometheus scrapes itself, Jaeger, and **Search** (`GET /metrics` on `search-back:8080`). Search allows `/metrics` from private/loopback clients when `METRICS_BEARER_TOKEN` is empty; set the env var on `search-back` and add `authorization: Bearer: …` under that scrape config when scraping across untrusted networks. Other Laravel services can add `/metrics` later and new `scrape_configs` in `observability/prometheus/prometheus.yml`.
+Prometheus scrapes itself, Jaeger, and **Search** (`GET /metrics` on `search-back:8080`). Search allows `/metrics` from private/loopback clients when `METRICS_BEARER_TOKEN` is empty; set the env var on `search-back` and add `authorization: Bearer: …` under that scrape config when scraping across untrusted networks.
+
+Laravel services with `ecommerce/observability` expose `GET /metrics` on the app (plain text Prometheus). Wired today: Auth, Catalog, Order, Notification, Analytics, Recommendation. Add `scrape_configs` in `observability/prometheus/prometheus.yml` when you want them in Grafana.
 
 ## Traces
 
