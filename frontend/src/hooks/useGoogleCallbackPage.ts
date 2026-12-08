@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { applyTokenResponse, authKeys, me, parseTokenFragment } from '@/api/authApi'
 import { useQueryClient } from '@tanstack/react-query'
@@ -6,25 +6,37 @@ import { paths } from '@/paths'
 
 export type GoogleCallbackStatus = 'working' | 'error'
 
+function readCallbackError(searchParams: URLSearchParams): string | null {
+  const oauthError = searchParams.get('error')
+  if (oauthError) {
+    return 'Google sign-in was cancelled or expired. Try again.'
+  }
+
+  const tokens = parseTokenFragment(window.location.hash)
+  if (tokens === null) {
+    return 'Google sign-in did not return a session. Try again.'
+  }
+
+  return null
+}
+
 export function useGoogleCallbackPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [status, setStatus] = useState<GoogleCallbackStatus>('working')
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const immediateError = useMemo(() => readCallbackError(searchParams), [searchParams])
+  const [status, setStatus] = useState<GoogleCallbackStatus>(() =>
+    immediateError ? 'error' : 'working',
+  )
+  const [errorMessage, setErrorMessage] = useState<string | null>(() => immediateError)
 
   useEffect(() => {
-    const oauthError = searchParams.get('error')
-    if (oauthError) {
-      setStatus('error')
-      setErrorMessage('Google sign-in was cancelled or expired. Try again.')
+    if (immediateError !== null) {
       return
     }
 
     const tokens = parseTokenFragment(window.location.hash)
     if (tokens === null) {
-      setStatus('error')
-      setErrorMessage('Google sign-in did not return a session. Try again.')
       return
     }
 
@@ -51,7 +63,7 @@ export function useGoogleCallbackPage() {
     return () => {
       cancelled = true
     }
-  }, [navigate, queryClient, searchParams])
+  }, [immediateError, navigate, queryClient])
 
   return { status, errorMessage }
 }

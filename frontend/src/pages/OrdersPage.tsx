@@ -12,6 +12,7 @@ import { Container } from '@/components/ui/container'
 import { PageLoading } from '@/components/ui/loading-screen'
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge'
 import { useOrdersPage } from '@/hooks/useOrdersPage'
+import { formatDateTime } from '@/lib/datetime/formatDateTime'
 import { formatOrderMoney } from '@/lib/order/orderStatus'
 import { orderPath, paths } from '@/paths'
 import { apiErrorMessage } from '@/api/http'
@@ -72,7 +73,7 @@ export function OrdersPage() {
                   <p className="font-medium text-ink">Order #{order.id}</p>
                   <p className="text-[13px] text-muted">
                     {order.created_at
-                      ? new Date(order.created_at).toLocaleString()
+                      ? formatDateTime(order.created_at)
                       : '—'}
                   </p>
                 </div>

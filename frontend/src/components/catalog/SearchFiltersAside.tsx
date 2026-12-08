@@ -125,7 +125,7 @@ export function SearchFiltersAside({
               <li key={facet.value}>
                 <button
                   type="button"
-                  onClick={() => setAvailableFilter(inStock ? true : false)}
+                  onClick={() => setAvailableFilter(inStock)}
                   className={`flex w-full items-center justify-between rounded-[6px] border px-3 py-2 text-left text-[14px] transition-colors ${
                     active
                       ? 'border-brand bg-brand-soft text-ink'

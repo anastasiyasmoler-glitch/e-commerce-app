@@ -34,7 +34,7 @@ export function SearchPage() {
     return (
       <Container className="py-20 text-center">
         <h1 className="font-display text-[28px] font-medium">Search is unavailable</h1>
-        <p className="mt-2 text-[15px] text-muted">Check that Search and OpenSearch are running.</p>
+        <p className="mt-2 text-[15px] text-muted">Please try again later.</p>
       </Container>
     )
   }

@@ -1,5 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { catalogKeys, fetchProducts, type CatalogProductsParams } from '@/api/catalogApi'
+import {
+  catalogKeys,
+  fetchProducts,
+  type CatalogProductsParams,
+} from '@/api/catalogApi'
 import { findCategoryBySlug } from '@/lib/catalog/categoryBySlug'
 import { useCategories } from './useCategories'
 
@@ -25,7 +29,7 @@ export function useCategoryListing(
   const roots = useCategories(storeId)
 
   const categoryBySlug = useQuery({
-    queryKey: ['catalog', 'category-by-slug', storeId, slug ?? ''],
+    queryKey: catalogKeys.categoryBySlug(storeId, slug),
     queryFn: () => findCategoryBySlug(storeId!, slug!),
     enabled: storeId !== undefined && Boolean(slug),
   })

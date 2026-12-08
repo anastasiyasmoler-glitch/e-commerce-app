@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { CatalogStore } from '@/api/catalogApi'
 import { useStores } from '@/hooks/useStores'
 import {
   readSelectedStoreId,
@@ -6,38 +7,54 @@ import {
 } from '@/lib/catalog/selectedStoreStorage'
 import { SelectedStoreContext, type SelectedStoreContextValue } from '@/catalog/useSelectedStore'
 
+function resolveSelectedId(stores: CatalogStore[], selectedId: number | null): number | null {
+  if (stores.length === 0) {
+    return selectedId
+  }
+
+  if (selectedId !== null && stores.some((store) => store.id === selectedId)) {
+    return selectedId
+  }
+
+  return stores[0]?.id ?? null
+}
+
 export function SelectedStoreProvider({ children }: { children: ReactNode }) {
   const storesQuery = useStores()
-  const stores = storesQuery.data ?? []
+  const stores = useMemo(() => storesQuery.data ?? [], [storesQuery.data])
   const [selectedId, setSelectedId] = useState<number | null>(() => readSelectedStoreId())
 
+  const effectiveSelectedId = useMemo(
+    () => resolveSelectedId(stores, selectedId),
+    [stores, selectedId],
+  )
+
   useEffect(() => {
-    if (stores.length === 0) {
+    if (stores.length === 0 || effectiveSelectedId === selectedId) {
       return
     }
 
-    const selectedExists =
-      selectedId !== null && stores.some((store) => store.id === selectedId)
+    writeSelectedStoreId(effectiveSelectedId)
+  }, [stores.length, effectiveSelectedId, selectedId])
 
-    if (!selectedExists) {
-      const fallback = stores[0]?.id ?? null
-      setSelectedId(fallback)
-      writeSelectedStoreId(fallback)
-    }
-  }, [stores, selectedId])
+  const selectedStore =
+    stores.find((store) => store.id === effectiveSelectedId) ?? stores[0] ?? null
 
-  const selectedStore = stores.find((store) => store.id === selectedId) ?? stores[0] ?? null
+  const selectStore = useCallback((store: CatalogStore) => {
+    setSelectedId(store.id)
+    writeSelectedStoreId(store.id)
+  }, [])
 
-  const value: SelectedStoreContextValue = {
-    stores,
-    selectedStore,
-    selectStore: (store) => {
-      setSelectedId(store.id)
-      writeSelectedStoreId(store.id)
-    },
-    isPending: storesQuery.isPending,
-    isError: storesQuery.isError,
-  }
+  const value = useMemo(
+    (): SelectedStoreContextValue => ({
+      stores,
+      selectedStore,
+      selectStore,
+      isPending: storesQuery.isPending,
+      isError: storesQuery.isError,
+    }),
+    [stores, selectedStore, selectStore, storesQuery.isPending, storesQuery.isError],
+  )
 
   return <SelectedStoreContext.Provider value={value}>{children}</SelectedStoreContext.Provider>
 }

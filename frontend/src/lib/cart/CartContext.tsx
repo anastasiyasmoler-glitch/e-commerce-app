@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMe } from '@/hooks/useMe'
 import { useSession } from '@/hooks/useSession'
 import {
@@ -9,43 +9,22 @@ import { clearCheckoutSessionStorage } from '@/lib/cart/clearCheckoutSessionStor
 import { CartContext, type CartContextValue } from '@/lib/cart/cartContext'
 import type { CartLine } from '@/lib/cart/types'
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const session = useSession()
-  const me = useMe()
-  const ownerKey =
-    session.isFetched && session.data === true && me.data
-      ? String(me.data.id)
-      : session.isFetched && session.data === false
-        ? 'guest'
-        : null
+const idleCartValue: CartContextValue = {
+  lines: [],
+  itemCount: 0,
+  subtotalCents: 0,
+  addLine: () => undefined,
+  setQuantity: () => undefined,
+  removeLine: () => undefined,
+  clear: () => undefined,
+}
 
-  const [activeOwner, setActiveOwner] = useState<string | null>(null)
-  const [lines, setLines] = useState<CartLine[]>([])
-
-  useEffect(() => {
-    if (ownerKey === null) {
-      return
-    }
-
-    if (ownerKey === activeOwner) {
-      return
-    }
-
-    if (activeOwner !== null) {
-      clearCheckoutSessionStorage()
-    }
-
-    setActiveOwner(ownerKey)
-    setLines(readCartLinesFromStorage(ownerKey))
-  }, [ownerKey, activeOwner])
+function CartOwnerProvider({ ownerKey, children }: { ownerKey: string; children: ReactNode }) {
+  const [lines, setLines] = useState<CartLine[]>(() => readCartLinesFromStorage(ownerKey))
 
   useEffect(() => {
-    if (activeOwner === null) {
-      return
-    }
-
-    writeCartLinesToStorage(activeOwner, lines)
-  }, [lines, activeOwner])
+    writeCartLinesToStorage(ownerKey, lines)
+  }, [lines, ownerKey])
 
   const addLine = useCallback((line: Omit<CartLine, 'quantity'>, quantity = 1) => {
     const qty = Math.max(1, quantity)
@@ -100,4 +79,39 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [lines, addLine, setQuantity, removeLine, clear])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
+}
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const session = useSession()
+  const me = useMe()
+  const ownerKey =
+    session.isFetched && session.data === true && me.data
+      ? String(me.data.id)
+      : session.isFetched && session.data === false
+        ? 'guest'
+        : null
+
+  const previousOwnerRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (ownerKey === null) {
+      return
+    }
+
+    if (previousOwnerRef.current !== null && previousOwnerRef.current !== ownerKey) {
+      clearCheckoutSessionStorage()
+    }
+
+    previousOwnerRef.current = ownerKey
+  }, [ownerKey])
+
+  if (ownerKey === null) {
+    return <CartContext.Provider value={idleCartValue}>{children}</CartContext.Provider>
+  }
+
+  return (
+    <CartOwnerProvider key={ownerKey} ownerKey={ownerKey}>
+      {children}
+    </CartOwnerProvider>
+  )
 }

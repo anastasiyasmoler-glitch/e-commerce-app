@@ -1,4 +1,5 @@
 import type { SearchParams } from '@/api/searchApi'
+import { formatMoney } from '@/lib/money/formatMoney'
 
 const SORT_VALUES = ['relevance', 'price_asc', 'price_desc'] as const
 
@@ -86,10 +87,7 @@ export function priceRangeFromFacetKey(key: string): { price_min?: number; price
 }
 
 export function formatPriceCents(cents: number): string {
-  return `$${(cents / 100).toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  })}`
+  return formatMoney(cents, 'USD', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 }
 
 /** OpenSearch price buckets are in cents (`0-5000` = $0–$50). */

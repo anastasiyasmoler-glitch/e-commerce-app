@@ -144,8 +144,8 @@ export function orderConfirmationBanner(
   if (options?.returnedFromStripe && status === 'payment_pending') {
     return {
       tone: 'pending',
-      title: 'You paid on Stripe — confirming',
-      body: 'Stripe accepted the payment. This page updates when Order receives the webhook.',
+      title: 'Payment received — confirming',
+      body: 'Your payment went through. This page will update in a few moments.',
     }
   }
 

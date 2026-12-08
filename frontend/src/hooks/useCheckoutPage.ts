@@ -75,11 +75,9 @@ export function useCheckoutPage() {
 
       if (waited.status !== 'payment_pending') {
         if (waited.status === 'payment_failed') {
-          throw new Error(
-            'Payment could not be set up. Check STRIPE_SECRET in order/.env and restart the order stack.',
-          )
+          throw new Error('Payment could not be set up. Try again in a moment or contact support.')
         }
-        throw new Error(`Order cannot be paid (status: ${waited.status}).`)
+        throw new Error('This order cannot be paid right now. Try again or contact support.')
       }
 
       return order.id

@@ -14,6 +14,7 @@ import { CheckoutPaymentPanel } from '@/components/checkout/CheckoutPaymentPanel
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge'
 import { useOrderDetailPage } from '@/hooks/useOrderDetailPage'
 import { orderCancelHelperText } from '@/lib/order/orderTimeline'
+import { formatDateTime } from '@/lib/datetime/formatDateTime'
 import { formatOrderMoney } from '@/lib/order/orderStatus'
 import { paths } from '@/paths'
 import { apiErrorMessage } from '@/api/http'
@@ -88,7 +89,7 @@ export function OrderDetailPage() {
 
       <p className="mb-8 text-[15px] text-muted">
         Placed{' '}
-        {order.created_at ? new Date(order.created_at).toLocaleString() : '—'}
+        {formatDateTime(order.created_at)}
       </p>
 
       {detail.showPaymentForm && detail.orderId !== null ? (

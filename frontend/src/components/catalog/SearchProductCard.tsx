@@ -3,6 +3,7 @@ import type { SearchItem } from '@/api/searchApi'
 import { ProductImage } from '@/components/catalog/ProductImage'
 import { productImagePublicUrl } from '@/lib/catalog/productImageUrl'
 import { Button } from '@/components/ui/button'
+import { formatUsd } from '@/lib/money/formatUsd'
 import { productPath } from '@/paths'
 
 export function SearchProductCard({ product, storeName }: { product: SearchItem; storeName: string }) {
@@ -33,14 +34,11 @@ export function SearchProductCard({ product, storeName }: { product: SearchItem;
         </Link>
         <div className="mt-2 flex min-h-[22px] items-baseline justify-between gap-2">
           {product.price > 0 ? (
-            <span className="text-[15px] font-semibold text-ink">
-              ${(product.price / 100).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </span>
+            <span className="text-[15px] font-semibold text-ink">{formatUsd(product.price)}</span>
           ) : (
-            <span aria-hidden className="invisible text-[15px] font-semibold">$0.00</span>
+            <span aria-hidden className="invisible text-[15px] font-semibold">
+              {formatUsd(0)}
+            </span>
           )}
           <span
             className={`inline-flex shrink-0 items-center gap-1.5 text-[13px] ${

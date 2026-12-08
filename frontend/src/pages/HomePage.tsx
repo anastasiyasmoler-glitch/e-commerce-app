@@ -26,9 +26,7 @@ export function HomePage() {
     return (
       <Container className="py-20 text-center">
         <h2 className="font-display text-[28px] font-medium">No stores in the catalog yet</h2>
-        <p className="mt-2 text-[15px] text-muted">
-          Seed the Catalog service or add a store in Filament, then refresh this page.
-        </p>
+        <p className="mt-2 text-[15px] text-muted">Please check back soon.</p>
       </Container>
     )
   }

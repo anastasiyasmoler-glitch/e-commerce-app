@@ -78,11 +78,11 @@ export function CheckoutPage() {
           <p className="font-semibold">Checkout could not start</p>
           <p className="mt-1">{checkout.checkoutError}</p>
           <p className="mt-2 text-ink">
-            If a product is not available, it is missing from Order snapshots — remove it from the{' '}
+            If an item is no longer available, remove it from your{' '}
             <Link to={paths.cart} className="underline">
               cart
             </Link>{' '}
-            or wait for catalog events to sync.
+            and try again.
           </p>
         </div>
       ) : null}
