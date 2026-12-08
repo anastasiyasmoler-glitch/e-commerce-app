@@ -25,9 +25,11 @@ cd notification && docker compose up -d kafka
 cd ../recommendation
 cp .env.example .env
 # set GEMINI_API_KEY
-sh docker/nginx/generate-certs.sh
+sh docker/nginx/generate-certs.sh   # dev TLS; keys stay out of git (see ../docs/development-tls-certs.md)
 docker compose up -d --build
 ```
+
+Prometheus HTTP counters: `GET /metrics` (same path on direct nginx port). Requires `ecommerce/observability` middleware in the app bootstrap.
 
 | Endpoint | URL |
 | --- | --- |
@@ -58,8 +60,15 @@ Rate limits and schemas: OpenAPI.
 ## Indexing
 
 1. Consume catalog Kafka events → upsert `catalog_product_projections`.
-2. Build embedding text → Gemini `embed` → upsert Qdrant collection `catalog_products`.
-3. Chat: extract filters → vector search → verify against local projection → LLM reply.
+2. Build embedding text → Gemini `embed` with task type **`RETRIEVAL_DOCUMENT`** → upsert Qdrant collection `catalog_products`.
+3. Chat: extract filters → query embed with **`RETRIEVAL_QUERY`** → vector search (payload indexes on `store_id`, `is_published`, `in_stock`) → verify against local projection → LLM reply.
+
+Collection creation and Qdrant payload indexes run once per process (not on every upsert/search). See `QdrantProductVectorRepository`.
+
+## Chat safety
+
+- User text is wrapped in `<<<USER>>>` blocks and sanitized (`UserPromptSanitizer`).
+- Gemini `generateContent` uses a separate **system instruction** from `user_boundary_rules.txt` (prompt injection hardening).
 
 ## Docker services
 

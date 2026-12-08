@@ -166,6 +166,6 @@ class ConversationService
             ? $lastActivity
             : Carbon::parse((string) $lastActivity);
 
-        return $last->diffInMinutes($now) > $idleMinutes;
+        return $last->lte($now->copy()->subMinutes($idleMinutes));
     }
 }

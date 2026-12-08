@@ -1,4 +1,5 @@
 import { analyticsPeriodLabel } from '@/lib/analytics/period'
+import { formatMoney } from '@/lib/money/formatMoney'
 
 export type AnalyticsKpi = {
   label: string
@@ -47,18 +48,6 @@ export type SearchMetricsPayload = {
 
 const numberFmt = new Intl.NumberFormat('en-US')
 
-function formatMoney(cents: number, currency: string | null): string {
-  const amount = cents / 100
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency ?? 'USD',
-      maximumFractionDigits: 0,
-    }).format(amount)
-  } catch {
-    return `$${amount.toFixed(0)}`
-  }
-}
 
 function buildLineChart(byDay: { date: string; count: number }[]): { points: string; area: string } {
   const width = 560
@@ -100,7 +89,7 @@ function buildRevenueBars(
     return {
       key: row.date,
       day,
-      value: formatMoney(row.revenue_cents, currency),
+      value: formatMoney(row.revenue_cents, currency ?? 'USD', { maximumFractionDigits: 0 }),
       height: Math.max(8, Math.round((row.revenue_cents / max) * 100)),
     }
   })
@@ -126,7 +115,7 @@ export function mapAnalyticsSummary(
     kpis: [
       {
         label: 'Revenue',
-        value: formatMoney(o.revenue_cents, o.currency),
+        value: formatMoney(o.revenue_cents, o.currency ?? 'USD', { maximumFractionDigits: 0 }),
         caption: 'Paid orders in selected period',
       },
       {
@@ -149,7 +138,7 @@ export function mapAnalyticsSummary(
       {
         label: 'Average order value',
         value: o.average_order_value_cents != null
-          ? formatMoney(o.average_order_value_cents, o.currency)
+          ? formatMoney(o.average_order_value_cents, o.currency ?? 'USD', { maximumFractionDigits: 0 })
           : '—',
         caption: o.average_order_value_cents != null ? 'Among paid orders in period' : 'No paid orders in period',
         trend:
