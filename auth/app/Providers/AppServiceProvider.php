@@ -74,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
             ProductionConfigGuard::requireDebugDisabled($this->app);
 
             ProductionConfigGuard::requireJwtSecret($this->app, config('jwt.secret'));
+            ProductionConfigGuard::requireNoMockOidcIssuer($this->app, config('services.google.issuer'));
 
             $gatewaySecret = (string) config('gateway.trust_secret');
 

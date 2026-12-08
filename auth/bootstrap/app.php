@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\AuthTokenStoreUnavailableException;
 use App\Exceptions\InvalidRefreshTokenException;
 use App\Http\Middleware\RequireAccessToken;
 use Ecommerce\Observability\Http\Middleware\RecordHttpMetrics;
@@ -65,6 +66,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (InvalidRefreshTokenException $e) {
             return response()->json(['message' => $e->getMessage()], 401);
+        });
+
+        $exceptions->render(function (AuthTokenStoreUnavailableException $e, Request $request) use ($isJwtJson) {
+            if ($isJwtJson($request)) {
+                return response()->json(['message' => $e->getMessage()], 503);
+            }
         });
 
         $exceptions->render(function (AuthenticationException $e, Request $request) use ($isJwtJson) {

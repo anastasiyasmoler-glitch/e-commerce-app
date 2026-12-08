@@ -38,6 +38,12 @@ class ProductionConfigGuardTest extends TestCase
         ProductionConfigGuard::requireStripeWebhookSecret($this->productionApp(), 'whsec_placeholder');
     }
 
+    public function test_mock_oidc_guard_rejects_issuer_in_production(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        ProductionConfigGuard::requireNoMockOidcIssuer($this->productionApp(), 'http://oidc:8080/default');
+    }
+
     private function productionApp(): Application
     {
         $app = $this->createMock(Application::class);

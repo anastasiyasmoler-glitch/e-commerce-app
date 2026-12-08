@@ -6,8 +6,8 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 
 ## Summary
 
-- **fixed:** 117
-- **partial:** 101
+- **fixed:** 121
+- **partial:** 97
 - **open:** 28
 - **total:** 246
 
@@ -92,14 +92,14 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | SECU-10 | fixed | packages/ecommerce-gateway-trust ProductionConfigGuard JWT secret |
 | SECU-11 | fixed | order fail-closed Stripe webhook secret 11c660f |
 | SECU-12 | partial | compose.release strips APP_DEBUG (partial: dev default) |
-| SECU-13 | partial | auth Google link verified-email check (partial) |
-| SECU-14 | partial | auth verify-email rate limit (partial: no mailer) |
+| SECU-13 | fixed | auth Google link requires provider + local email verified |
+| SECU-14 | fixed | auth verify-email throttle + ProfileVerifyEmailThrottleTest |
 | SECU-15 | partial | search rate_limit.go + catalog throttle (partial) |
 | SECU-16 | partial | auth/docs/gateway-security.md CORS allow-list |
 | SECU-17 | partial | admin catalogAdmin gateway-login POST |
 | SECU-18 | fixed | catalog RecheckFilamentGatewayAdmin 38562db |
-| SECU-19 | partial | auth userFromAccessToken error handling (partial) |
-| SECU-2 | partial | auth compose documents mock OIDC dev-only (partial: prod overlay) |
+| SECU-19 | fixed | auth userFromAccessToken 503 on Redis/DB store failures |
+| SECU-2 | fixed | auth mock-oauth compose profile; release clears OIDC_ISSUER |
 | SECU-20 | partial | observability health + nginx internal /metrics |
 | SECU-21 | fixed | auth Password::defaults min 12 |
 | SECU-22 | partial | infra: TLS keys still in repo (partial: documented rotate) |

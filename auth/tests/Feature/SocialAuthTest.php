@@ -56,6 +56,25 @@ class SocialAuthTest extends TestCase
         $this->assertSame('sub-ada', $linked->provider_id);
     }
 
+    public function test_callback_does_not_link_unverified_local_account_even_when_google_email_is_verified(): void
+    {
+        $existing = User::factory()->unverified()->create([
+            'email' => 'ada@example.com',
+        ]);
+
+        $this->fakeGoogleUser('Ada', 'ada@example.com', 'sub-ada', true);
+
+        $this->assertOAuthRedirectToFrontend();
+
+        $this->assertNull($existing->fresh()->provider);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'google-sub-ada@oauth.local',
+            'provider' => 'google',
+            'provider_id' => 'sub-ada',
+        ]);
+    }
+
     public function test_callback_creates_separate_user_when_email_is_not_verified(): void
     {
         $existing = User::factory()->create([

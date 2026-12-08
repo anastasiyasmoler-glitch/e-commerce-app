@@ -14,6 +14,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-production}
       APP_DEBUG: "false"
+      OIDC_ISSUER: ""
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in auth/.env}
       GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:?Set GATEWAY_TRUST_SECRET in auth/.env}
       KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in auth/.env}

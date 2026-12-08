@@ -43,7 +43,7 @@ class SocialAuthService
         if ($emailVerified && $normalizedEmail !== null) {
             $user = $this->users->findByEmail($normalizedEmail);
 
-            if ($user !== null) {
+            if ($user !== null && $this->localEmailIsVerified($user)) {
                 return $this->users->linkProvider($user, $provider, $providerId);
             }
         }
@@ -54,5 +54,12 @@ class SocialAuthService
         $this->events->dispatch(new Registered($user));
 
         return $user;
+    }
+
+    private function localEmailIsVerified(User $user): bool
+    {
+        $verifiedAt = $user->getAttributes()['email_verified_at'] ?? null;
+
+        return $verifiedAt !== null && $verifiedAt !== '';
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Auth;
 
+use App\Exceptions\AuthTokenStoreUnavailableException;
 use App\Exceptions\InvalidRefreshTokenException;
 use App\Models\User;
 
@@ -39,6 +40,8 @@ interface TokenIssuer
     /**
      * Resolve the user for a raw bearer token. Returns null when the token is
      * invalid, expired, or was issued for refreshing rather than access.
+     *
+     * @throws AuthTokenStoreUnavailableException when Redis or the database is unavailable
      */
     public function userFromAccessToken(string $token): ?User;
 }

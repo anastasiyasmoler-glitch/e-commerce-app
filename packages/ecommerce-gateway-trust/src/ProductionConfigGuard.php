@@ -74,6 +74,24 @@ final class ProductionConfigGuard
     /**
      * SECU-11 / SAGA-14: Stripe webhook verification must not use placeholders in production.
      */
+    /**
+     * SECU-2: mock OIDC issuer (dev mock-oauth profile) must not be enabled in production.
+     */
+    public static function requireNoMockOidcIssuer(Application $app, mixed $issuer): void
+    {
+        if (! self::shouldEnforceSecrets($app)) {
+            return;
+        }
+
+        $oidcIssuer = is_string($issuer) ? trim($issuer) : '';
+
+        if ($oidcIssuer !== '') {
+            throw new \RuntimeException(
+                'OIDC_ISSUER must be empty in production; use real Google OAuth credentials only.',
+            );
+        }
+    }
+
     public static function requireStripeWebhookSecret(Application $app, mixed $secret): void
     {
         if (! self::shouldEnforceSecrets($app)) {

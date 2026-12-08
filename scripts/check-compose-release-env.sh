@@ -68,6 +68,20 @@ for dir in $SERVICES; do
         echo "FAIL: $dir back APP_DEBUG must be false when APP_DEBUG=true on host (got: ${debug_val:-<unset>})" >&2
         fail=1
       fi
+      if [ "$dir" = auth ]; then
+        oidc_issuer=$(cd "$compose_dir" && docker compose $STACK config --format json \
+          | jq -r '.services.back.environment.OIDC_ISSUER // empty' 2>/dev/null || true)
+        if [ -n "$oidc_issuer" ]; then
+          echo "FAIL: auth release back OIDC_ISSUER must be empty (got: $oidc_issuer)" >&2
+          fail=1
+        fi
+        mock_oidc=$(cd "$compose_dir" && docker compose $STACK config --format json \
+          | jq -r '.services.oidc // empty' 2>/dev/null || true)
+        if [ -n "$mock_oidc" ]; then
+          echo "FAIL: auth release compose must not include mock-oauth service (oidc)" >&2
+          fail=1
+        fi
+      fi
       ;;
   esac
 done
