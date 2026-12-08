@@ -34,9 +34,11 @@ class CategoryForm
                     ->searchable()
                     ->preload(),
                 TextInput::make('name')
-                    ->required(),
+                    ->required()
+                    ->maxLength(255),
                 TextInput::make('slug')
                     ->required()
+                    ->maxLength(255)
                     ->unique(ignoreRecord: true, modifyRuleUsing: function ($rule, $get) {
                         $storeId = (int) $get('store_id');
 

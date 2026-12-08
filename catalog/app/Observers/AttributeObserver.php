@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\Contracts\KafkaPublisherInterface;
 use App\Models\Attribute;
 use App\Models\Product;
 use App\Services\CatalogReadService;
-use App\Support\ProductEventPayload;
+use App\Support\DeferredProductEventPublisher;
 use Illuminate\Support\Facades\DB;
 
 class AttributeObserver
 {
     public function __construct(
-        private readonly KafkaPublisherInterface $kafka,
         private readonly CatalogReadService $cache,
+        private readonly DeferredProductEventPublisher $productEvents,
     ) {}
 
     public function updated(Attribute $attribute): void
@@ -46,7 +45,7 @@ class AttributeObserver
                 $storeId = $product->store_id;
                 $productId = $product->id;
                 DB::afterCommit(fn () => $this->cache->invalidateProduct($storeId, $productId));
-                $this->kafka->publish('product.updated', ProductEventPayload::full($product));
+                $this->productEvents->deferUpdated($productId);
             });
     }
 }

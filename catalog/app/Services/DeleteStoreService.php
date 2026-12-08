@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Attribute;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
@@ -29,6 +30,11 @@ class DeleteStoreService
                     ->orderByDesc('id')
                     ->each(fn (Category $category) => $category->delete());
             }
+
+            Attribute::query()
+                ->where('store_id', $store->id)
+                ->orderBy('id')
+                ->each(fn (Attribute $attribute) => $attribute->delete());
 
             $store->delete();
         });

@@ -25,6 +25,7 @@ use App\Repositories\Contracts\StockRepositoryInterface;
 use App\Repositories\EloquentCatalogReadRepository;
 use App\Repositories\EloquentOutboxMessageRepository;
 use App\Repositories\EloquentStockRepository;
+use App\Support\DeferredProductEventPublisher;
 use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Ecommerce\KafkaConsume\DeadLetterPublisher;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
@@ -50,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
             EloquentOutboxMessageRepository::class,
         );
         $this->app->singleton(ArrayKafkaPublisher::class);
+        $this->app->singleton(DeferredProductEventPublisher::class);
         $this->app->singleton(LonglangKafkaPublisher::class);
         $this->app->singleton(DeadLetterPublisher::class, fn () => new DeadLetterPublisher(config('kafka')));
         $this->app->bind(KafkaPublisherInterface::class, function ($app) {

@@ -21,6 +21,14 @@ class Stock extends Model
                     'quantity' => 'On-hand quantity cannot be less than reserved units.',
                 ]);
             }
+
+            $productStoreId = Product::query()->whereKey($stock->product_id)->value('store_id');
+
+            if ($productStoreId !== null && (int) $stock->store_id !== (int) $productStoreId) {
+                throw ValidationException::withMessages([
+                    'store_id' => 'Stock store must match the product store.',
+                ]);
+            }
         });
     }
 

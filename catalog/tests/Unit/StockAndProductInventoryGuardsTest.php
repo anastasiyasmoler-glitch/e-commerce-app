@@ -78,6 +78,64 @@ class StockAndProductInventoryGuardsTest extends TestCase
         $category->save();
     }
 
+    public function test_stock_rejects_store_id_mismatch_with_product(): void
+    {
+        $product = $this->seedProductWithStock(quantity: 10, reserved: 0);
+        $otherStore = Store::query()->create(['name' => 'Other', 'slug' => 'other']);
+
+        $stock = $product->stock;
+        $this->assertNotNull($stock);
+        $stock->store_id = $otherStore->id;
+
+        $this->expectException(ValidationException::class);
+        $stock->save();
+    }
+
+    public function test_product_rejects_svg_image_path(): void
+    {
+        $product = $this->seedProductWithStock(quantity: 1, reserved: 0);
+        $product->image = 'evil.svg';
+
+        $this->expectException(ValidationException::class);
+        $product->save();
+    }
+
+    public function test_category_rejects_self_parent(): void
+    {
+        $store = Store::query()->create(['name' => 'Main', 'slug' => 'main']);
+        $category = Category::query()->create([
+            'store_id' => $store->id,
+            'name' => 'Root',
+            'slug' => 'root',
+        ]);
+
+        $category->parent_id = $category->id;
+
+        $this->expectException(ValidationException::class);
+        $category->save();
+    }
+
+    public function test_category_rejects_cyclic_parent_chain(): void
+    {
+        $store = Store::query()->create(['name' => 'Main', 'slug' => 'main']);
+        $parent = Category::query()->create([
+            'store_id' => $store->id,
+            'name' => 'Parent',
+            'slug' => 'parent',
+        ]);
+        $child = Category::query()->create([
+            'store_id' => $store->id,
+            'name' => 'Child',
+            'slug' => 'child',
+            'parent_id' => $parent->id,
+        ]);
+
+        $parent->parent_id = $child->id;
+
+        $this->expectException(ValidationException::class);
+        $parent->save();
+    }
+
     public function test_product_rejects_store_change_when_stock_has_reserved_units(): void
     {
         $product = $this->seedProductWithStock(quantity: 10, reserved: 2);

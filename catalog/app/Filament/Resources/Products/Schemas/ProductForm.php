@@ -35,7 +35,8 @@ class ProductForm
                     ->searchable()
                     ->preload(),
                 TextInput::make('name')
-                    ->required(),
+                    ->required()
+                    ->maxLength(255),
                 TextInput::make('slug')
                     ->required()
                     ->unique(ignoreRecord: true, modifyRuleUsing: function ($rule, $get) {
@@ -44,7 +45,8 @@ class ProductForm
                         return $storeId > 0 ? $rule->where('store_id', $storeId) : $rule;
                     }),
                 TextInput::make('sku')
-                    ->label('SKU'),
+                    ->label('SKU')
+                    ->maxLength(64),
                 TextInput::make('price')
                     ->integer()
                     ->minValue(0)

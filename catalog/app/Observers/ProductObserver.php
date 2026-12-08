@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Services\CatalogReadService;
+use App\Support\DeferredProductEventPublisher;
 use App\Support\ProductEventPayload;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,10 +19,17 @@ class ProductObserver
     public function __construct(
         private readonly KafkaPublisherInterface $kafka,
         private readonly CatalogReadService $cache,
+        private readonly DeferredProductEventPublisher $productEvents,
     ) {}
 
     public function saving(Product $product): void
     {
+        if ($product->image !== null && preg_match('/\.svgz?$/i', (string) $product->image) === 1) {
+            throw ValidationException::withMessages([
+                'image' => 'SVG uploads are not allowed. Use JPEG, PNG, or WebP.',
+            ]);
+        }
+
         $category = Category::query()->find($product->category_id);
 
         if ($category === null) {
@@ -50,11 +58,7 @@ class ProductObserver
         $storeId = $product->store_id;
         $productId = $product->id;
         DB::afterCommit(fn () => $this->cache->invalidateProduct($storeId, $productId));
-        $this->kafka->publish('product.created', ProductEventPayload::full($product));
-
-        if ($product->is_published) {
-            $this->kafka->publish('product.published', ProductEventPayload::full($product));
-        }
+        $this->productEvents->deferCreated($productId);
     }
 
     public function updated(Product $product): void
@@ -64,11 +68,8 @@ class ProductObserver
         DB::afterCommit(fn () => $this->cache->invalidateProduct($storeId, $productId));
 
         if ($product->wasChanged('is_published')) {
-            if ($product->is_published) {
-                $this->kafka->publish('product.published', ProductEventPayload::full($product));
-            } else {
-                $this->kafka->publish('product.unpublished', ProductEventPayload::unpublished($product));
-            }
+            $topic = $product->is_published ? 'product.published' : 'product.unpublished';
+            $this->productEvents->deferLifecycle($productId, $topic);
         }
 
         if ($product->wasChanged([
@@ -81,7 +82,7 @@ class ProductObserver
             'price',
             'image',
         ])) {
-            $this->kafka->publish('product.updated', ProductEventPayload::full($product));
+            $this->productEvents->deferUpdated($productId);
         }
     }
 

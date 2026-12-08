@@ -16,8 +16,8 @@ class ResetDemoCatalogCommand extends Command
 
     public function handle(): int
     {
-        if (app()->environment('production')) {
-            $this->error('catalog:reset-demo-catalog is disabled in production.');
+        if (app()->environment('production') || config('catalog.allow_demo_reset') === false) {
+            $this->error('catalog:reset-demo-catalog is disabled in production and release builds.');
 
             return self::FAILURE;
         }
