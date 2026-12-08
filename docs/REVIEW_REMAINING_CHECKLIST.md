@@ -27,15 +27,15 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] **X-FRON-2** — refresh rotation vs multi-tab (auth replay grace + SPA locks/broadcast)
 - [x] **SECU-5/16** — MinIO GET-only proxy, CORS allow-list (`auth/docs/gateway-security.md`, `docker/nginx/nginx.conf`)
 - [x] **SECU-17 / FRON-3** — Filament via gateway-login POST (no `?token=` from Admin SPA)
-- [ ] 🟡 **RECO-2 / X-RECO-2** — reco nginx certs on deploy; versioned projection ingest
+- [x] 🟡 **RECO-2 / X-RECO-2** — reco nginx certs on deploy (`9063b89`); versioned projection ingest (`fdf6fbc` / `0ad1081`)
 
 ### P1 — product / API
 
-- [ ] 🟡 **CATA-16** — API Resources, pagination meta (public `available` done in `3f28230`)
-- [ ] 🟡 **CATA-12** — FK guards category/product cross-store (partial observer)
+- [x] 🟡 **CATA-16** — `ProductResource` + list `meta` (`f0793fd`); public `available` in `3f28230`
+- [x] 🟡 **CATA-12** — FK guards + unit tests (`f0793fd`, `6eaaab6`)
 - [ ] ⬜ **ORDE-19–20** — scaffold cleanup order/notification (not full restructure)
-- [ ] 📋 **SEAR-4–9** — verify in code; close docs if done
-- [ ] ⬜ **X-SEAR-1** — verify empty `attributes` (may be fixed in indexing tests)
+- [x] ✅ **SEAR-4–9** — verified: catalog upsert vs `stock.changed`, `catalog_version` stale guard, consumer `FirstOffset`, async `search.performed`, rate limit + `q`/attr caps, HTTP server timeouts + graceful shutdown (`search/internal/opensearch/products.go`, `search/cmd/server/main.go`, `search/internal/search/service.go`, `search/internal/httpapi/rate_limit.go`, `search/internal/kafka/consumer.go`)
+- [x] ✅ **X-SEAR-1** — empty `attributes:[]` → empty map; `handler_test.go` `TestHandlerUpsertsProductWithEmptyAttributesArray`
 
 ### P2 — frontend / admin
 
@@ -44,7 +44,7 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] **FRON-19** — admin analytics keys/currency/KPI labels
 - [x] 🟡 **FRON-12** — storefront CI: oxlint, build, vitest (`.github/workflows/frontend.yml`)
 - [ ] ⬜ **FRON-18,21,24** — code-split, dedupe components
-- [ ] ⬜ **FRON-13** — SPA in gateway compose / Deployer (stub Dockerfiles exist)
+- [x] 🟡 **FRON-13** — `auth/docker-compose.spa.yml` (storefront + admin-spa, `COMPOSE_SPA=1` in `fullstack.sh`); Deployer passes `GHCR_IMAGE_STOREFRONT` / `GHCR_IMAGE_ADMIN` when set
 
 ### P3 — infra / tooling
 
@@ -52,12 +52,13 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] 🟡 **TOOL-4,7** — deploy: release_path before symlink, COMPOSE_RELEASE guard, smoke after switch
 - [x] 🟡 **TOOL-8** — notification vendor volume documented (README + compose comment; release overlay drops mount)
 - [x] 🟡 **TOOL-9** — `restart: unless-stopped` on kafka/nginx/sql( postgres)/clickhouse; Kafka readiness wait in `fullstack.sh`
-- [ ] 🟡 **MESS-22–23** — Kafka volume doc; shared `ecommerce-kafka-publish` package
+- [ ] 🟡 **MESS-22** — Kafka volume doc
+- [x] 🟡 **MESS-23** — `packages/ecommerce-kafka-publish` wired in catalog (`76beb3b`, `f0793fd`)
 - [x] ✅ **TOOL-13** — pre-push + integration tests require `ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1`; DB name guard
 - [ ] ⬜ **TOOL-16,21–25** — strict_types (mass), docker hygiene, seed JPEGs
 - [x] 🟡 **TOOL-18** — composer vendor cache action, workflow `permissions`, push limited to main/develop; Dependabot (`.github/dependabot.yml`)
 - [ ] 🟡 **TOOL-20** — metrics/tracer dedupe (6 copies)
-- [ ] ⬜ **RECO-24** — analytics scaffold removal (User, welcome, SQLite jobs)
+- [x] ⬜ **RECO-24** — analytics scaffold removed (`00a5625`); default `users` migration still ships (no app users)
 
 ### P4 — docs / tests only
 
