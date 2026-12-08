@@ -6,14 +6,11 @@ use longlang\phpkafka\Consumer\ConsumerConfig;
 
 trait AppliesKafkaConsumerIdentity
 {
+    /**
+     * Static group.instance.id prevents horizontal consumer scale-out; intentionally unused.
+     */
     protected function applyKafkaConsumerInstanceId(ConsumerConfig $config): void
     {
-        $instanceId = config('kafka.consumer_instance_id');
-
-        if (! is_string($instanceId) || trim($instanceId) === '') {
-            return;
-        }
-
-        $config->setGroupInstanceId(trim($instanceId));
+        unset($config);
     }
 }
