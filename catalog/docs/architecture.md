@@ -1,5 +1,7 @@
 # Architecture
 
+Application folder roles and observability wiring: [app-layout.md](app-layout.md).
+
 ## Context
 
 ```mermaid

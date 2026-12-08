@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Support\ProductPublicImageUrl;
+use App\Support\ProductEventPayload;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -94,24 +94,7 @@ class Product extends Model
      */
     public function toEventPayload(): array
     {
-        $version = $this->updated_at?->getTimestamp() ?? time();
-
-        return [
-            'id' => $this->id,
-            'store_id' => $this->store_id,
-            'catalog_version' => $version,
-            'category_id' => $this->category_id,
-            'name' => $this->name,
-            'slug' => $this->slug,
-            'description' => $this->description,
-            'sku' => $this->sku,
-            'price' => $this->price,
-            'attributes' => $this->attributesMap(),
-            'image' => $this->image,
-            'image_url' => ProductPublicImageUrl::fromStoragePath($this->image),
-            'is_published' => (bool) $this->is_published,
-            'in_stock' => $this->isInStock(),
-        ];
+        return ProductEventPayload::full($this);
     }
 
     public function isInStock(): bool

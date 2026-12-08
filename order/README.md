@@ -18,6 +18,7 @@ REST clients reach this service through the **Auth gateway** (`/api/orders*`), w
 | Idempotency | PostgreSQL (`order_idempotency_keys`, same DB transaction as the order — not Redis) |
 | Payments | Stripe (test mode) |
 | Messaging | Kafka, outbox relay |
+| Observability | `ecommerce/observability` package — HTTP Prometheus metrics (`RecordHttpMetrics`), `/healthz`, `/readyz`, `/metrics`, OTLP tracing (`TRACING_*` in `.env.example`) |
 | Edge | Nginx TLS, host port **8445** |
 
 ## Getting started

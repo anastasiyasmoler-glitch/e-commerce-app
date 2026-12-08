@@ -43,6 +43,7 @@ Postgres: database `catalog`, user/password `marketplace`.
 | [docs/openapi.yaml](docs/openapi.yaml) | Public REST API |
 | [docs/events.md](docs/events.md) | Kafka topics |
 | [docs/architecture.md](docs/architecture.md) | Architecture diagrams |
+| [docs/app-layout.md](docs/app-layout.md) | `app/` layering, event payload builders, observability package |
 
 ## Public REST API
 
@@ -66,6 +67,17 @@ Search and facets are provided by the Search service.
 | `consumer` | Kafka inventory consumer |
 | `outbox` | Outbox → Kafka relay |
 | `nginx` | TLS |
+
+## Demo seed images (Git LFS)
+
+Product photos for `CatalogSeeder` live under `database/seeders/Data/product-photos/*.jpg` (~21 MB total). They are tracked with **Git LFS** (see repo root `.gitattributes`). After clone:
+
+```bash
+git lfs install
+git lfs pull
+```
+
+Seeder uploads to MinIO only when `filesystems.default=s3`. Without LFS blobs, demo products seed but images are skipped (`ProductImageMap`).
 
 ## Testing
 

@@ -13,7 +13,24 @@ final class ProductEventPayload
      */
     public static function full(Product $product): array
     {
-        return $product->toEventPayload();
+        $version = $product->updated_at?->getTimestamp() ?? time();
+
+        return [
+            'id' => $product->id,
+            'store_id' => $product->store_id,
+            'catalog_version' => $version,
+            'category_id' => $product->category_id,
+            'name' => $product->name,
+            'slug' => $product->slug,
+            'description' => $product->description,
+            'sku' => $product->sku,
+            'price' => $product->price,
+            'attributes' => $product->attributesMap(),
+            'image' => $product->image,
+            'image_url' => ProductPublicImageUrl::fromStoragePath($product->image),
+            'is_published' => (bool) $product->is_published,
+            'in_stock' => $product->isInStock(),
+        ];
     }
 
     /**
@@ -21,10 +38,13 @@ final class ProductEventPayload
      */
     public static function unpublished(Product $product): array
     {
+        $version = $product->updated_at?->getTimestamp() ?? time();
+
         return [
             'id' => $product->id,
             'store_id' => $product->store_id,
             'is_published' => false,
+            'catalog_version' => $version,
         ];
     }
 
@@ -33,9 +53,12 @@ final class ProductEventPayload
      */
     public static function deleted(Product $product): array
     {
+        $version = $product->updated_at?->getTimestamp() ?? time();
+
         return [
             'id' => $product->id,
             'store_id' => $product->store_id,
+            'catalog_version' => $version,
         ];
     }
 }

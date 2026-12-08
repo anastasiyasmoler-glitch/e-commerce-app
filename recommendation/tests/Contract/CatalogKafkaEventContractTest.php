@@ -14,12 +14,12 @@ use Tests\TestCase;
 
 /**
  * Golden fixtures under tests/Fixtures/CatalogKafka mirror Catalog Kafka payloads
- * (Product::toEventPayload(), ProductObserver, StockObserver).
+ * (`ProductEventPayload`, `CategoryEventPayload`, `StockEventPayload`, observers).
  */
 class CatalogKafkaEventContractTest extends TestCase
 {
     /**
-     * Keys emitted by catalog/app/Models/Product.php::toEventPayload().
+     * Keys emitted by catalog/app/Support/ProductEventPayload.php::full().
      *
      * @var list<string>
      */

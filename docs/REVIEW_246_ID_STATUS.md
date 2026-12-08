@@ -6,9 +6,9 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 
 ## Summary
 
-- **fixed:** 138
-- **partial:** 92
-- **open:** 16
+- **fixed:** 147
+- **partial:** 86
+- **open:** 13
 - **total:** 246
 
 **Legend:** `fixed` = remediated on branch · `partial` = improved but not fully closed · `open` = not addressed.
@@ -25,7 +25,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | MESS-13 | fixed | order+catalog OutboxRelay max attempts + dead status columns |
 | MESS-14 | fixed | auth UserRegistered → outbox not sync HTTP publish |
 | MESS-15 | partial | catalog store cascade observers (partial: attribute paths remain) |
-| MESS-16 | partial | event envelope catalog_version field (partial: per-topic ordering) |
+| MESS-16 | fixed | catalog ProductEventPayload unpublished/deleted include catalog_version |
 | MESS-17 | fixed | search async search.performed publisher |
 | MESS-18 | fixed | packages/ecommerce-kafka-consume SharedKafkaProducer + DLQ/outbox publisher reuse |
 | MESS-19 | fixed | recommendation `max_poll_interval_ms` default 900s + config test |
@@ -34,7 +34,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | MESS-21 | fixed | analytics ingest email/name hash + 05_gdpr_redact_legacy_pii.sql + clickhouse-migrations.md |
 | MESS-22 | partial | notification/docs/kafka-broker.md documents volume/persistence |
 | MESS-23 | fixed | packages/ecommerce-kafka-publish wired catalog/order |
-| MESS-24 | partial | KafkaEventPartitionKey.php (partial: not all events) |
+| MESS-24 | fixed | KafkaEventPartitionKey order/user_id; auth+notification+catalog+order publishers |
 | MESS-25 | fixed | consumer group.instance.id disabled; config keys removed |
 | MESS-26 | fixed | packages/ecommerce-kafka-consume ManualCommit discard batch + AppliesKafkaConsumerFetchSize |
 | MESS-27 | fixed | search/docs/events.md FirstOffset |
@@ -58,8 +58,8 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | SAGA-1 | fixed | order CreateOrderService locks currency to store snapshot |
 | SAGA-10 | fixed | outbox relay backoff logged with retry_after/backoff_seconds |
 | SAGA-11 | fixed | order skips cancel on stock.reservation_failed infrastructure kind |
-| SAGA-12 | partial | order Stripe idempotency_key on PaymentIntent (partial) |
-| SAGA-13 | partial | order OrderPaymentService webhook ordering guards (partial) |
+| SAGA-12 | fixed | order PaymentIntent idempotency_key + OrderPaymentServiceTest |
+| SAGA-13 | fixed | order webhook amount/currency/metadata guards + ordering tests |
 | SAGA-14 | fixed | order webhook secret fail-closed with SECU-11 |
 | SAGA-15 | partial | order policies restrict analyst ship/cancel/payment (partial) |
 | SAGA-16 | fixed | order+catalog is_published checks on order path |
@@ -128,9 +128,9 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | CATA-19 | partial | catalog SVG upload blocked partial |
 | CATA-2 | fixed | catalog Filament ProductForm reserved field fix |
 | CATA-20 | partial | catalog ResetDemoCatalogCommand production guard |
-| CATA-21 | open | open: observers still hold event contract |
-| CATA-22 | open | open: app/ layout + strict_types policy only |
-| CATA-23 | open | open: copied Tracer per service |
+| CATA-21 | fixed | catalog `Support/*EventPayload` builders; thin observers |
+| CATA-22 | fixed | catalog/docs/app-layout.md + architecture link |
+| CATA-23 | fixed | `ecommerce/observability` only; no local Tracer copy |
 | CATA-24 | fixed | catalog composer audit CI + filament ^5.12.5 |
 | CATA-25 | fixed | catalog removed AGENTS.md duplicate workflow ecommerce/catalog name |
 | CATA-26 | partial | catalog tests SQLite-heavy partial |
@@ -152,7 +152,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | ORDE-11 | partial | notification idempotent dispatch keys partial |
 | ORDE-12 | partial | notification DLQ mark-before-publish |
 | ORDE-13 | partial | notification paginated history + indexes |
-| ORDE-14 | partial | order domain exceptions → HTTP partial |
+| ORDE-14 | fixed | order OrderController OrderNotFoundException; fulfillment HTTP tests |
 | ORDE-15 | partial | order OrderTransitionService partial |
 | ORDE-16 | partial | OrderEventPayload centralizes arrays partial |
 | ORDE-17 | partial | notification queue driver docs partial |
@@ -164,7 +164,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | ORDE-22 | partial | notification mailable layout + text views |
 | ORDE-23 | fixed | notification insufficient_stock human copy OrderEmailViewsTest |
 | ORDE-24 | partial | notification cors.php removed order scaffold prior |
-| ORDE-25 | open | open: copied metrics/tracer six services |
+| ORDE-25 | fixed | order `ecommerce/observability` + README; no local metrics/tracer copy |
 | ORDE-26 | partial | order README/OpenAPI GET /me identity |
 | ORDE-27 | partial | order OrderEventPayloadTest + ExpireStaleOrdersTest |
 | ORDE-3 | fixed | order stock release on created cancel path |
@@ -211,16 +211,16 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | ID | Status | Evidence |
 |---|---|---|
 | SEAR-1 | fixed | search/internal/kafka/consumer.go retry/DLQ pattern |
-| SEAR-10 | partial | search readyz generic errors + metrics (partial consumer metrics) |
+| SEAR-10 | fixed | search/internal/httpapi/search.go slog on 500; router readyz generic JSON; middleware metrics+access log; kafka consumer metrics + docker-compose METRICS_ADDR |
 | SEAR-11 | fixed | search post_filter facets 4c9bca5 |
 | SEAR-12 | fixed | search go 1.24 + govulncheck in CI lint job |
 | SEAR-13 | fixed | .github/workflows/search.yml golangci-lint v2.1.6 |
 | SEAR-14 | fixed | search categories mget degrade |
 | SEAR-15 | fixed | search/internal/indexing/parse.go json.RawMessage IDs |
-| SEAR-16 | partial | search ensureProductsMapping patch |
+| SEAR-16 | fixed | search/internal/opensearch/client.go ensureProductsMapping on existing index; BootstrapIndices via cmd/* |
 | SEAR-17 | fixed | search empty page + price sort id tiebreaker |
 | SEAR-18 | fixed | search Dockerfile TARGETARCH .dockerignore restart |
-| SEAR-19 | fixed | search/internal/opensearch/bootstrap.go cmd server consumer |
+| SEAR-19 | partial | opensearch.BootstrapIndices only cmd/server+consumer; internal/search still depends on kafka (full client rewrite open) |
 | SEAR-2 | fixed | search/docker-compose.release.yml internal OpenSearch |
 | SEAR-20 | fixed | search rate_limit_test stale_guard_test |
 | SEAR-21 | fixed | search/docs/events.md filters + offsets |
@@ -241,10 +241,10 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | FRON-11 | partial | packages/spa-shared sessionSync formatMoney |
 | FRON-12 | fixed | frontend.yml vitest build |
 | FRON-13 | partial | auth/docker-compose.spa.yml COMPOSE_SPA |
-| FRON-14 | partial | zod bump shadcn devDep |
+| FRON-14 | fixed | npm audit fix frontend/admin; frontend README documents residual vitest dev deps |
 | FRON-15 | fixed | frontend queryClient retry + isNotFoundError |
 | FRON-16 | partial | packages/spa-shared formatMoney |
-| FRON-17 | open | open: oxlint minimal rules |
+| FRON-17 | fixed | frontend+admin `.oxlintrc.json` correctness category, no-debugger, eqeqeq, TS unused-vars |
 | FRON-18 | partial | React.lazy routes |
 | FRON-19 | fixed | admin analytics currency keys |
 | FRON-2 | fixed | frontend authApi logout refresh without access |
@@ -270,14 +270,14 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | TOOL-11 | partial | frontend.yml includes admin build |
 | TOOL-12 | partial | PHPStan recommendation/analytics workflows partial |
 | TOOL-13 | fixed | husky ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE |
-| TOOL-14 | open | open: husky skips phpstan some services |
-| TOOL-15 | open | open: README/CI copy drift |
-| TOOL-16 | partial | docs/php-strict-types-policy.md incremental only |
+| TOOL-14 | fixed | root `lint:php` → `scripts/lint-php.sh` Pint then PHPStan all 6 services; README documents Husky |
+| TOOL-15 | fixed | root README + remediation checklist gateway ports; service CI YAML synced to `.github/workflows/` |
+| TOOL-16 | partial | auth 7935d6a + order/notification/analytics/recommendation app/routes/database strict_types; catalog ~220 files remain |
 | TOOL-17 | open | open: GHCR images unused by deploy |
 | TOOL-18 | fixed | dependabot composer cache 8e6a10f push all branches |
 | TOOL-19 | fixed | search go.mod Dockerfile README CI go 1.24 aligned |
 | TOOL-2 | fixed | docker-compose.release internal-only ports |
-| TOOL-20 | partial | packages/ecommerce-observability all Laravel services 11c660f |
+| TOOL-20 | fixed | packages/ecommerce-observability wired catalog + order (all six Laravel apps use package) |
 | TOOL-21 | partial | root .dockerignore + seed JPEG README partial |
 | TOOL-22 | open | open: compose run orchestrator bind mounts |
 | TOOL-23 | open | open: laravel scaffold duplication |

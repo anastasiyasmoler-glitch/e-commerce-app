@@ -7,6 +7,7 @@ namespace App\Observers;
 use App\Contracts\KafkaPublisherInterface;
 use App\Models\Category;
 use App\Services\CatalogReadService;
+use App\Support\CategoryEventPayload;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -85,35 +86,18 @@ class CategoryObserver
     public function created(Category $category): void
     {
         $this->invalidateStoreAfterCommit($category->store_id);
-        $this->kafka->publish('category.created', $this->body($category));
+        $this->kafka->publish('category.created', CategoryEventPayload::full($category));
     }
 
     public function updated(Category $category): void
     {
         $this->invalidateStoreAfterCommit($category->store_id);
-        $this->kafka->publish('category.updated', $this->body($category));
+        $this->kafka->publish('category.updated', CategoryEventPayload::full($category));
     }
 
     public function deleted(Category $category): void
     {
         $this->invalidateStoreAfterCommit($category->store_id);
-        $this->kafka->publish('category.deleted', [
-            'id' => $category->id,
-            'store_id' => $category->store_id,
-        ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function body(Category $category): array
-    {
-        return [
-            'id' => $category->id,
-            'store_id' => $category->store_id,
-            'parent_id' => $category->parent_id,
-            'name' => $category->name,
-            'slug' => $category->slug,
-        ];
+        $this->kafka->publish('category.deleted', CategoryEventPayload::deleted($category));
     }
 }

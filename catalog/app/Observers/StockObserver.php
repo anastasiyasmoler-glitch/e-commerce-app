@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Contracts\KafkaPublisherInterface;
-use App\Models\Product;
 use App\Models\Stock;
 use App\Services\CatalogReadService;
+use App\Support\StockEventPayload;
 use Illuminate\Support\Facades\DB;
 
 class StockObserver
@@ -23,22 +23,9 @@ class StockObserver
             return;
         }
 
-        $stock->loadMissing('product');
-        $product = $stock->product;
-        $version = $product instanceof Product && $product->updated_at !== null
-            ? $product->updated_at->getTimestamp()
-            : time();
-
-        DB::afterCommit(function () use ($stock, $version): void {
+        DB::afterCommit(function () use ($stock): void {
             $this->cache->invalidateProduct($stock->store_id, $stock->product_id);
-
-            $this->kafka->publish('stock.changed', [
-                'product_id' => $stock->product_id,
-                'store_id' => $stock->store_id,
-                'quantity' => $stock->quantity,
-                'reserved' => $stock->reserved,
-                'catalog_version' => $version,
-            ]);
+            $this->kafka->publish('stock.changed', StockEventPayload::changed($stock));
         });
     }
 }

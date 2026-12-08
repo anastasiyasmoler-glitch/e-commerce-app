@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\CatalogAdminGatewayLoginController;
 use App\Http\Middleware\TrustGatewayAdmin;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;

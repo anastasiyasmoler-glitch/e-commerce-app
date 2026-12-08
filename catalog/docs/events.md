@@ -6,6 +6,8 @@ Consumer group: `catalog-service-group`. Outbox relay: `php artisan kafka:publis
 
 Catalog and inventory facts use the shared envelope (`event_id`, `occurred_at`, `schema_version` via `ecommerce-kafka-consume`). Outbox rows are written **after commit** of the HTTP/admin transaction. Payloads include `store_id`, product/category identifiers, and `catalog_version` on product/stock events for stale-event guards downstream.
 
+Payload shapes are built in `app/Support/*EventPayload.php` (`ProductEventPayload`, `CategoryEventPayload`, `StockEventPayload`); Eloquent observers call those builders instead of inlining arrays.
+
 | Topic | Description |
 | --- | --- |
 | `product.created` | New product |
