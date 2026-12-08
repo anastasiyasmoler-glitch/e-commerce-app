@@ -47,4 +47,18 @@ class OrderTransitionPolicyTest extends TestCase
             OrderStatus::Paid->value,
         ));
     }
+
+    public function test_transition_table_lists_stock_reserved_to_payment_pending(): void
+    {
+        $table = OrderTransitionPolicy::transitionTable();
+
+        $this->assertContains(
+            OrderStatus::PaymentPending->value,
+            $table[OrderStatus::StockReserved->value],
+        );
+        $this->assertSame(
+            $table[OrderStatus::StockReserved->value],
+            OrderTransitionPolicy::allowedTargets(OrderStatus::StockReserved->value),
+        );
+    }
 }

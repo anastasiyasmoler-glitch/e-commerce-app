@@ -145,14 +145,14 @@ After merging review remediation: see [docs/REVIEW_REMEDIATION_CHECKLIST.md](doc
 
 | Tool | URL |
 | --- | --- |
-| **Grafana** | `http://localhost:3000` (`admin` / `admin` — change in `observability/.env`) |
-| **Prometheus** | `http://localhost:9090` |
-| **Jaeger UI** | `http://localhost:16686` |
+| **Grafana** | `http://localhost:3000` — dashboard **Platform overview** (`admin` / `admin` unless overridden in `observability/.env`) |
+| **Prometheus** | `http://localhost:9090` — targets `prometheus`, `jaeger`, `search` (Search must be on `microservices-net`) |
+| **Jaeger UI** | `http://localhost:16686` — traces appear after backends send OTLP to `jaeger:4317` / `:4318` |
 | Auth Mailhog | `http://localhost:8025` |
 | Notification Mailhog | `http://localhost:8026` |
 | Search load tests (k6) | [search/loadtests/](search/loadtests/) |
 
-Observability compose: [observability/README.md](observability/README.md). Started automatically by `./scripts/fullstack.sh up`.
+Observability stack: [observability/README.md](observability/README.md). `./scripts/fullstack.sh up` starts it with the backends; or run `docker compose up` inside `observability/` after creating `microservices-net`.
 
 ## Tests and CI
 

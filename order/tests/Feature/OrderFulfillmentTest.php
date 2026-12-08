@@ -45,6 +45,14 @@ class OrderFulfillmentTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_analyst_cannot_complete_orders(): void
+    {
+        $order = $this->seedOrder(OrderStatus::Shipped);
+
+        $this->postJson("/orders/{$order->id}/complete", [], $this->gatewayHeaders(2, 'analyst@example.com', 'analyst'))
+            ->assertForbidden();
+    }
+
     public function test_customer_cannot_ship_orders(): void
     {
         $order = $this->seedOrder(OrderStatus::Confirmed);
