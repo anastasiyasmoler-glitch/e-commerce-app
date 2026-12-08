@@ -57,7 +57,7 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] ✅ **TOOL-13** — pre-push + integration tests require `ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1`; DB name guard
 - [ ] ⬜ **TOOL-16,21–25** — strict_types (mass), docker hygiene, seed JPEGs
 - [x] 🟡 **TOOL-18** — composer vendor cache action, workflow `permissions`, push limited to main/develop; Dependabot (`.github/dependabot.yml`)
-- [ ] 🟡 **TOOL-20** — metrics/tracer dedupe (6 copies)
+- [x] 🟡 **TOOL-20** — `packages/ecommerce-observability` (metrics middleware + tracer helpers); order + notification wired
 - [x] ✅ **RECO-24** — analytics scaffold removed (`00a5625`); default `users` migration dropped (sessions use file driver)
 
 ### P4 — docs / tests only
