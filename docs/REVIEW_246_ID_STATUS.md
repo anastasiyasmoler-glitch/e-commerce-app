@@ -6,9 +6,9 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 
 ## Summary
 
-- **fixed:** 127
+- **fixed:** 138
 - **partial:** 92
-- **open:** 27
+- **open:** 16
 - **total:** 246
 
 **Legend:** `fixed` = remediated on branch · `partial` = improved but not fully closed · `open` = not addressed.
@@ -181,20 +181,20 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 |---|---|---|
 | RECO-1 | fixed | recommendation ReliableKafkaMessageRunner ingest |
 | RECO-10 | partial | compose release APP_DEBUG partial health |
-| RECO-11 | open | open: Gemini sequential embed blocks FPM |
-| RECO-12 | open | open: /reindex synchronous HTTP |
-| RECO-13 | open | open: PHP-side filter after top-K |
-| RECO-14 | open | open: LLM JSON filter parsing fragile |
-| RECO-15 | open | open: ProductAttributeMatcher 500 on array values |
-| RECO-16 | open | open: swallowed LLM errors in chat |
-| RECO-17 | open | open: embed on every product.updated |
+| RECO-11 | fixed | recommendation EmbedProductJob queue; ingest dispatches after commit (`0ad1081`) |
+| RECO-12 | fixed | recommendation ReindexController HTTP 202 + ReindexFromProjectionsJob |
+| RECO-13 | fixed | recommendation RecommendationChatService vectorSearchLimit overscan before PHP filters |
+| RECO-14 | fixed | recommendation ChatFilterExtractionService decodeLlmJson JSON_THROW_ON_ERROR + fallback |
+| RECO-15 | fixed | recommendation ProductAttributeMatcher multi-value array attributes |
+| RECO-16 | fixed | recommendation chat embed/generate failures log + user-facing fallback answers |
+| RECO-17 | fixed | recommendation CatalogIndexIngestService embedding text hash skips noop embed |
 | RECO-18 | fixed | recommendation ConversationService idle cutoff 2cee8ae |
-| RECO-19 | open | open: prompt injection / no systemInstruction |
+| RECO-19 | fixed | recommendation GeminiLlmClient systemInstruction + UserPromptSanitizer boundaries |
 | RECO-2 | partial | recommendation/docker-compose.release.yml |
-| RECO-20 | open | open: Gemini embed without taskType |
-| RECO-21 | open | open: ensureCollection every search |
-| RECO-22 | fixed | recommendation + analytics phpstan.neon.dist; root/service CI runs PHPStan |
-| RECO-23 | open | open: array contracts in recommendation |
+| RECO-20 | fixed | recommendation GeminiLlmClient embed taskType RETRIEVAL_DOCUMENT/QUERY |
+| RECO-21 | fixed | recommendation QdrantProductVectorRepository collectionReady + singleton binding |
+| RECO-22 | fixed | recommendation phpstan.neon.dist level 5 + composer lint in CI |
+| RECO-23 | fixed | recommendation PHPStan array shapes on chat/ingest services (level 5 clean) |
 | RECO-24 | fixed | analytics scaffold removed users migration |
 | RECO-25 | fixed | recommendation DLQ contract tests e3dc98c |
 | RECO-26 | partial | recommendation README/docs sync |

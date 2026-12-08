@@ -16,6 +16,8 @@ class ObservabilityServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__.'/../config/tracing.php', 'tracing');
+
         $this->app->singleton(HttpRequestMetricsRecorder::class);
         $this->app->singleton(Tracer::class);
     }

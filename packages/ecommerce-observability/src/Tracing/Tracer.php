@@ -24,6 +24,11 @@ class Tracer
         return (string) config('tracing.endpoint') !== '';
     }
 
+    public function exportEnabled(): bool
+    {
+        return $this->enabled() && (bool) config('tracing.sync_export', false);
+    }
+
     public function extractTraceparent(?string $header): void
     {
         if (! is_string($header) || $header === '') {
@@ -120,7 +125,7 @@ class Tracer
     {
         $this->remoteParent = null;
 
-        if ($this->finished === [] || ! $this->enabled()) {
+        if ($this->finished === [] || ! $this->exportEnabled()) {
             $this->finished = [];
 
             return;

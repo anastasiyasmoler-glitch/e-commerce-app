@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
         );
         $this->app->bind(ConversationRepositoryInterface::class, PgsqlConversationRepository::class);
         $this->app->bind(LlmClient::class, GeminiLlmClient::class);
-        $this->app->bind(ProductVectorIndexInterface::class, QdrantProductVectorRepository::class);
+        $this->app->singleton(ProductVectorIndexInterface::class, QdrantProductVectorRepository::class);
         $this->app->singleton(DeadLetterPublisher::class, fn () => new DeadLetterPublisher(config('kafka')));
     }
 
