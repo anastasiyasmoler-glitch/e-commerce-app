@@ -49,4 +49,4 @@ sequenceDiagram
   Gateway-->>Page: JSON
 ```
 
-JWT access token is kept in memory (`src/api/http.ts`). Catalog administration opens Filament with gateway URL and optional token query parameter.
+JWT access token is kept in memory (`src/api/http.ts`). Catalog Filament opens via `openCatalogAdmin()` (`src/lib/catalogAdmin.ts`): a POST to `/api/catalog/catalog-admin/gateway-login` with `Authorization: Bearer`, then navigation to `/catalog-admin` without `?token=` in the URL.
