@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Infrastructure\Payments;
 
 use App\Contracts\PaymentGatewayInterface;
@@ -123,6 +125,8 @@ class StripePaymentGateway implements PaymentGatewayInterface
         $currency = data_get($array, 'data.object.currency');
         $amount = is_numeric($amountCents) ? (int) $amountCents : null;
         $currencyCode = is_string($currency) && $currency !== '' ? strtoupper($currency) : null;
+        $metadataOrderId = data_get($array, 'data.object.metadata.order_id');
+        $orderIdFromMetadata = is_numeric($metadataOrderId) ? (int) $metadataOrderId : null;
 
         if ($type === 'payment_intent.succeeded') {
             return new PaymentWebhookNotification(
@@ -131,6 +135,7 @@ class StripePaymentGateway implements PaymentGatewayInterface
                 outcome: PaymentWebhookOutcome::Succeeded,
                 amountCents: $amount,
                 currency: $currencyCode,
+                metadataOrderId: $orderIdFromMetadata,
             );
         }
 
@@ -144,6 +149,7 @@ class StripePaymentGateway implements PaymentGatewayInterface
                 failureReason: $message,
                 amountCents: $amount,
                 currency: $currencyCode,
+                metadataOrderId: $orderIdFromMetadata,
             );
         }
 

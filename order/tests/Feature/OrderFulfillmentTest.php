@@ -64,6 +64,33 @@ class OrderFulfillmentTest extends TestCase
         ))->assertForbidden();
     }
 
+    public function test_ship_unknown_order_returns_not_found_json(): void
+    {
+        $this->postJson('/orders/99999/ship', [], $this->gatewayHeaders(1, 'admin@example.com', 'admin'))
+            ->assertNotFound()
+            ->assertJsonPath('message', 'Order not found.');
+    }
+
+    public function test_ship_from_wrong_status_returns_unprocessable_json(): void
+    {
+        $order = $this->seedOrder(OrderStatus::PaymentPending);
+
+        $this->postJson("/orders/{$order->id}/ship", [], $this->gatewayHeaders(1, 'admin@example.com', 'admin'))
+            ->assertUnprocessable();
+    }
+
+    public function test_payment_details_for_non_pending_order_returns_unprocessable(): void
+    {
+        $order = $this->seedOrder(OrderStatus::Confirmed);
+
+        $this->getJson("/orders/{$order->id}/payment", $this->gatewayHeaders(
+            (int) $order->user_id,
+            (string) $order->user_email,
+            'customer',
+        ))->assertUnprocessable()
+            ->assertJsonPath('message', 'Order is not awaiting payment.');
+    }
+
     private function seedOrder(OrderStatus $status): Order
     {
         return Order::query()->create([

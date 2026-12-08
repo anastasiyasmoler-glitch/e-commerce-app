@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
+use App\Exceptions\Order\OrderNotFoundException;
 use App\Http\Concerns\ResolvesGatewayUser;
 use App\Http\Requests\ListOrdersRequest;
 use App\Http\Requests\StoreOrderRequest;
@@ -59,7 +62,7 @@ class OrderController extends Controller
         );
 
         if ($model === null) {
-            abort(404);
+            throw new OrderNotFoundException;
         }
 
         return response()->json(['data' => OrderResource::toArray($model)]);
@@ -75,7 +78,7 @@ class OrderController extends Controller
         );
 
         if ($model === null) {
-            abort(404);
+            throw new OrderNotFoundException;
         }
 
         if ((int) $model->user_id !== $userId && ! $this->gatewayIsAdmin($request)) {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Contracts\KafkaPublisherInterface;
@@ -190,7 +192,8 @@ class OrderPaymentService
                 return;
             }
 
-            if ($this->webhookAmountMismatch($lockedOrder, $notification)) {
+            if ($this->webhookAmountMismatch($lockedOrder, $notification)
+                || $this->webhookMetadataMismatch($lockedPayment, $notification)) {
                 $this->requestRefund((string) $lockedPayment->provider_payment_id, 'amount_mismatch');
                 $lockedPayment->status = PaymentStatus::Refunded->value;
                 $lockedPayment->error_message = 'amount_or_currency_mismatch';
@@ -271,6 +274,10 @@ class OrderPaymentService
         }
 
         if ($payment->status === PaymentStatus::Succeeded->value) {
+            return;
+        }
+
+        if ($this->webhookMetadataMismatch($payment, $notification)) {
             return;
         }
 
@@ -418,6 +425,15 @@ class OrderPaymentService
         }
 
         return false;
+    }
+
+    private function webhookMetadataMismatch(Payment $payment, PaymentWebhookNotification $notification): bool
+    {
+        if ($notification->metadataOrderId === null) {
+            return false;
+        }
+
+        return $notification->metadataOrderId !== (int) $payment->order_id;
     }
 
     /**

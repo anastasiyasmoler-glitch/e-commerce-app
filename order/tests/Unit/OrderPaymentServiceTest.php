@@ -292,6 +292,73 @@ class OrderPaymentServiceTest extends TestCase
         $this->assertSame(PaymentStatus::Succeeded->value, Payment::query()->first()->status);
     }
 
+    public function test_create_payment_intent_uses_stable_stripe_idempotency_key(): void
+    {
+        $order = Order::query()->create([
+            'user_id' => 1,
+            'user_email' => 'u@example.com',
+            'status' => OrderStatus::PaymentPending->value,
+            'total_cents' => 500,
+            'currency' => 'USD',
+        ]);
+
+        Payment::query()->create([
+            'order_id' => $order->id,
+            'provider' => 'stripe',
+            'provider_payment_id' => 'creating:1',
+            'status' => PaymentStatus::Pending->value,
+            'amount_cents' => 500,
+            'currency' => 'USD',
+        ]);
+
+        $gateway = new FakePaymentGateway;
+        $this->app->instance(PaymentGatewayInterface::class, $gateway);
+
+        $this->app->make(OrderPaymentService::class)->createPaymentIntentForOrder((int) $order->id);
+
+        $this->assertSame('order-'.$order->id.'-payment-intent', $gateway->lastStartPaymentIdempotencyKey);
+    }
+
+    public function test_payment_succeeded_with_metadata_order_mismatch_triggers_refund(): void
+    {
+        $order = $this->seedPaymentPendingOrder('pi_test_bad_metadata');
+        $gateway = new FakePaymentGateway;
+        $this->app->instance(PaymentGatewayInterface::class, $gateway);
+
+        $this->app->make(OrderPaymentService::class)->handleWebhookNotification(
+            new PaymentWebhookNotification(
+                provider: 'stripe',
+                providerPaymentId: 'pi_test_bad_metadata',
+                outcome: PaymentWebhookOutcome::Succeeded,
+                metadataOrderId: 99999,
+            ),
+        );
+
+        $this->assertSame(OrderStatus::PaymentPending->value, $order->fresh()->status);
+        $this->assertSame(PaymentStatus::Refunded->value, Payment::query()->first()->status);
+        $this->assertSame(1, $gateway->refundCallCount);
+        $this->assertDatabaseCount('outbox_messages', 0);
+    }
+
+    public function test_payment_failed_webhook_ignored_when_metadata_order_mismatch(): void
+    {
+        $order = $this->seedPaymentPendingOrder('pi_test_meta_fail');
+
+        $this->app->make(OrderPaymentService::class)->handleWebhookNotification(
+            new PaymentWebhookNotification(
+                provider: 'stripe',
+                providerPaymentId: 'pi_test_meta_fail',
+                outcome: PaymentWebhookOutcome::Failed,
+                failureReason: 'card_declined',
+                metadataOrderId: 99999,
+            ),
+        );
+
+        $this->assertSame(OrderStatus::PaymentPending->value, $order->fresh()->status);
+        $this->assertSame(PaymentStatus::Pending->value, Payment::query()->first()->status);
+        $this->assertDatabaseCount('outbox_messages', 0);
+    }
+
     public function test_payment_succeeds_after_declined_card_webhook(): void
     {
         $order = $this->seedPaymentPendingOrder('pi_test_4');
