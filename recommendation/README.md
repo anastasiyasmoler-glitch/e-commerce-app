@@ -44,6 +44,7 @@ Prometheus HTTP counters: `GET /metrics` (same path on direct nginx port). Requi
 | --- | --- |
 | [docs/openapi.yaml](docs/openapi.yaml) | Chat and conversation API |
 | [docs/events.md](docs/events.md) | Kafka topics |
+| [../docs/kafka-event-matrix.md](../docs/kafka-event-matrix.md) | Cross-service consumer matrix |
 | [docs/architecture.md](docs/architecture.md) | Architecture diagrams |
 
 ## REST API
@@ -77,6 +78,8 @@ Collection creation and Qdrant payload indexes run once per process (not on ever
 | `postgres`, `qdrant` | Projection and vectors |
 | `back`, `nginx` | API |
 | `consumer` | `kafka:consume-catalog-index` |
+
+Production-style deploy: `COMPOSE_RELEASE=1` with `docker-compose.release.yml` unpublishes Postgres/Qdrant/nginx on the host, pins `APP_DEBUG=false`, and mounts only `.env` plus runtime dirs (no PHP source bind-mount). TLS certs are generated in the nginx image entrypoint — see `docker-compose.release.yml` and [docs/development-tls-certs.md](../docs/development-tls-certs.md).
 
 ## Testing
 
