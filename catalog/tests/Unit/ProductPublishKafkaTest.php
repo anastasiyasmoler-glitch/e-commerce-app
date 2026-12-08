@@ -127,8 +127,12 @@ class ProductPublishKafkaTest extends TestCase
             'is_published' => true,
         ]);
 
+        config(['app.gateway_url' => 'https://gateway.test']);
+        $product->image = 'linen-sofa.jpg';
+
         $payload = $product->toEventPayload();
         $this->assertTrue($payload['is_published']);
         $this->assertFalse($payload['in_stock']);
+        $this->assertSame('https://gateway.test/product-images/linen-sofa.jpg', $payload['image_url']);
     }
 }

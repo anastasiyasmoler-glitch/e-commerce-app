@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ProductPublicImageUrl;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -105,6 +106,7 @@ class Product extends Model
             'price' => $this->price,
             'attributes' => $this->attributesMap(),
             'image' => $this->image,
+            'image_url' => ProductPublicImageUrl::fromStoragePath($this->image),
             'is_published' => (bool) $this->is_published,
             'in_stock' => $this->isInStock(),
         ];

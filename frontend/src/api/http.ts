@@ -1,5 +1,8 @@
 import axios, { isAxiosError } from 'axios'
-import { isNetworkError, networkErrorMessage } from '@/lib/http/networkError'
+import {
+  networkErrorMessage,
+  sanitizeUserFacingMessage,
+} from '@spa-shared/http/sanitizeUserMessage'
 
 let accessToken: string | null = null
 
@@ -28,7 +31,7 @@ http.interceptors.request.use((config) => {
 })
 
 export function apiErrorMessage(error: unknown): string {
-  if (isNetworkError(error)) {
+  if (isAxiosError(error) && error.response === undefined) {
     return networkErrorMessage()
   }
 
@@ -37,7 +40,13 @@ export function apiErrorMessage(error: unknown): string {
       | { message?: string; errors?: Record<string, string[]> }
       | undefined
     const first = body?.errors ? Object.values(body.errors).flat()[0] : undefined
-    return first ?? body?.message ?? 'Request failed.'
+    const raw = first ?? body?.message ?? 'Request failed.'
+    return sanitizeUserFacingMessage(raw)
   }
-  return error instanceof Error ? error.message : 'Request failed.'
+
+  if (error instanceof Error) {
+    return sanitizeUserFacingMessage(error.message)
+  }
+
+  return 'Request failed.'
 }

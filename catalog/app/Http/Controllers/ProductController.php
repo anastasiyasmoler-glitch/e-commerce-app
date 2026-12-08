@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ListCatalogRequest;
 use App\Http\Resources\ProductResource;
-use App\Models\Product;
 use App\Services\CatalogReadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,14 +36,14 @@ class ProductController extends Controller
         ]);
     }
 
-    public function show(Request $request, Product $product): JsonResponse
+    public function show(Request $request, int $product): JsonResponse
     {
         $storeId = $request->integer('store_id');
         if ($storeId < 1) {
             abort(422, 'store_id is required.');
         }
 
-        $found = $this->catalog->product($storeId, $product->id);
+        $found = $this->catalog->product($storeId, $product);
 
         return response()->json([
             'data' => new ProductResource($found),

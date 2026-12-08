@@ -67,7 +67,7 @@ export function ProductPage() {
     )
   }
 
-  const { product, category, selectedStore, inStock } = productPage
+  const { product, selectedStore, inStock } = productPage
 
   return (
     <Container className="pb-4">
@@ -84,16 +84,16 @@ export function ProductPage() {
               <Link to={paths.catalog}>Catalog</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
-          {category ? (
-            <>
+          {productPage.categoryTrail.map((item) => (
+            <span key={item.id} className="contents">
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to={categoryPath(category.slug)}>{category.name}</Link>
+                  <Link to={categoryPath(item.slug)}>{item.name}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
-            </>
-          ) : null}
+            </span>
+          ))}
           {product ? (
             <>
               <BreadcrumbSeparator />

@@ -225,8 +225,7 @@ components:
           type: object
           additionalProperties: { type: string }
           description: Map of attribute code to value
-        image: { type: string, nullable: true, description: Storage path }
-        image_url: { type: string, nullable: true, description: Public URL of the image }
+        image_url: { type: string, nullable: true, description: Public image URL via gateway (GATEWAY_URL/product-images/...) }
         stock:
           $ref: '#/components/schemas/Stock'
     Message:

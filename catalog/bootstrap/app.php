@@ -1,9 +1,13 @@
 <?php
 
+use Ecommerce\Observability\Http\Middleware\RecordHttpMetrics;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -29,13 +33,38 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
 
+        $middleware->append(RecordHttpMetrics::class);
         $middleware->api(prepend: [
             'throttle:catalog-api',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $isCatalogPublicApi = fn (Request $request): bool => $request->is([
+            'categories',
+            'categories/*',
+            'products',
+            'products/*',
+            'stores',
+            'stores/*',
+        ]);
+
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->expectsJson()
-                || $request->is(['categories', 'products', 'products/*']),
+            fn (Request $request) => $request->expectsJson() || $isCatalogPublicApi($request),
         );
+
+        $catalogNotFound = function (Request $request, string $message) use ($isCatalogPublicApi): ?JsonResponse {
+            if (! $isCatalogPublicApi($request)) {
+                return null;
+            }
+
+            return response()->json(['message' => $message], 404);
+        };
+
+        $exceptions->render(function (NotFoundHttpException $exception, Request $request) use ($catalogNotFound): ?JsonResponse {
+            return $catalogNotFound($request, $exception->getMessage() ?: 'Not found.');
+        });
+
+        $exceptions->render(function (ModelNotFoundException $exception, Request $request) use ($catalogNotFound): ?JsonResponse {
+            return $catalogNotFound($request, 'Not found.');
+        });
     })->create();

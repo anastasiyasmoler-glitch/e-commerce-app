@@ -44,6 +44,7 @@ export const catalogKeys = {
     ['catalog', 'product', storeId, id] as const,
   categoryBySlug: (storeId: number | undefined, slug: string | undefined) =>
     ['catalog', 'category-by-slug', storeId, slug ?? ''] as const,
+  categoryMap: (storeId: number | undefined) => ['catalog', 'category-map', storeId] as const,
 }
 
 export async function fetchStores(): Promise<CatalogStore[]> {

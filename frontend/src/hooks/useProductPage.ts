@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom'
 import { useSelectedStore } from '@/catalog/useSelectedStore'
 import { useCart } from '@/lib/cart/useCart'
 import { productImagePublicUrl } from '@/lib/catalog/productImageUrl'
-import { useCategories } from '@/hooks/useCategories'
+import { useCategoryMap } from '@/hooks/useCategories'
+import { categoryAncestors } from '@/lib/catalog/categoryTree'
 import { useProduct } from '@/hooks/useProduct'
 import { isNotFoundError } from '@/lib/http/networkError'
 
@@ -17,11 +18,15 @@ export function useProductPage() {
   const storeId = selectedStore?.id
 
   const productQuery = useProduct(storeId, validId)
-  const categoriesQuery = useCategories(storeId)
+  const categoryMapQuery = useCategoryMap(storeId)
   const cart = useCart()
 
   const product = productQuery.data
-  const category = (categoriesQuery.data ?? []).find((item) => item.id === product?.category_id)
+  const category =
+    product?.category_id !== undefined
+      ? categoryMapQuery.data?.get(product.category_id) ?? null
+      : null
+  const categoryTrail = categoryAncestors(category, categoryMapQuery.data ?? new Map())
   const inStock = (product?.stock.available ?? 0) > 0
 
   let status: ProductPageStatus = 'ready'
@@ -60,6 +65,7 @@ export function useProductPage() {
     selectedStore,
     product,
     category,
+    categoryTrail,
     inStock,
     addToCart,
   }

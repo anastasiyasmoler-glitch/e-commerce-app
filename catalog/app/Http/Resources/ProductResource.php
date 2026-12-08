@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\Product;
 use App\Models\Stock;
+use App\Support\ProductPublicImageUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,8 +34,7 @@ class ProductResource extends JsonResource
             'sku' => $product->sku,
             'price' => $product->price,
             'attributes' => $product->attributesMap(),
-            'image' => $product->image,
-            'image_url' => $this->publicImageUrl($product->image),
+            'image_url' => ProductPublicImageUrl::fromStoragePath($product->image),
             'stock' => [
                 'available' => $this->availableStock($stock),
             ],
@@ -48,20 +48,5 @@ class ProductResource extends JsonResource
         }
 
         return max(0, $stock->quantity - $stock->reserved);
-    }
-
-    private function publicImageUrl(?string $path): ?string
-    {
-        if ($path === null || $path === '') {
-            return null;
-        }
-
-        $base = rtrim((string) config('app.gateway_url'), '/');
-        $normalized = ltrim($path, '/');
-        if (str_starts_with($normalized, 'product-images/')) {
-            return $base.'/'.$normalized;
-        }
-
-        return $base.'/product-images/'.$normalized;
     }
 }

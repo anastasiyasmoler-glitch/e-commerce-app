@@ -295,6 +295,8 @@ class CatalogReadTest extends TestCase
         $store = Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
 
         $this->getJson('/products/abc?store_id='.$store->id)
-            ->assertNotFound();
+            ->assertNotFound()
+            ->assertJsonStructure(['message'])
+            ->assertJsonMissingPath('exception');
     }
 }
