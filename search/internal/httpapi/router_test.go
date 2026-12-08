@@ -37,6 +37,7 @@ func TestMetrics(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/plain")
 	require.Contains(t, rec.Body.String(), "go_goroutines")
+	require.Contains(t, rec.Body.String(), "search_http_requests_total")
 }
 
 func TestSearchRequiresService(t *testing.T) {

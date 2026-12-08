@@ -43,6 +43,26 @@ func TestEnsureProductsIndexCreatesWhenMissing(t *testing.T) {
 	require.True(t, created)
 }
 
+func TestEnsureProductsIndexPatchesMappingWhenExists(t *testing.T) {
+	var mappingPatched bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodHead && r.URL.Path == "/products":
+			w.WriteHeader(http.StatusOK)
+		case r.Method == http.MethodPut && r.URL.Path == "/products/_mapping":
+			mappingPatched = true
+			w.WriteHeader(http.StatusOK)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	client := NewClient(srv.URL)
+	require.NoError(t, client.EnsureProductsIndex(context.Background()))
+	require.True(t, mappingPatched)
+}
+
 func TestUpsertProduct(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, http.MethodPut, r.Method)

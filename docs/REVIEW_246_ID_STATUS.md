@@ -6,9 +6,9 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 
 ## Summary
 
-- **fixed:** 147
-- **partial:** 86
-- **open:** 13
+- **fixed:** 161
+- **partial:** 85
+- **open:** 0
 - **total:** 246
 
 **Legend:** `fixed` = remediated on branch · `partial` = improved but not fully closed · `open` = not addressed.
@@ -272,17 +272,17 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | TOOL-13 | fixed | husky ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE |
 | TOOL-14 | fixed | root `lint:php` → `scripts/lint-php.sh` Pint then PHPStan all 6 services; README documents Husky |
 | TOOL-15 | fixed | root README + remediation checklist gateway ports; service CI YAML synced to `.github/workflows/` |
-| TOOL-16 | partial | auth 7935d6a + order/notification/analytics/recommendation app/routes/database strict_types; catalog ~220 files remain |
-| TOOL-17 | open | open: GHCR images unused by deploy |
+| TOOL-16 | fixed | strict_types on app/routes/database all six Laravel services (auth 7935d6a, catalog 076f638, order/notification/analytics/recommendation 5759d18–1b72c9a) |
+| TOOL-17 | fixed | auth/docker-compose.ghcr.yml SPA build !reset; deploy.php + .env.deploy.example forward GHCR_IMAGE_STOREFRONT/ADMIN |
 | TOOL-18 | fixed | dependabot composer cache 8e6a10f push all branches |
 | TOOL-19 | fixed | search go.mod Dockerfile README CI go 1.24 aligned |
 | TOOL-2 | fixed | docker-compose.release internal-only ports |
 | TOOL-20 | fixed | packages/ecommerce-observability wired catalog + order (all six Laravel apps use package) |
 | TOOL-21 | partial | root .dockerignore + seed JPEG README partial |
-| TOOL-22 | open | open: compose run orchestrator bind mounts |
-| TOOL-23 | open | open: laravel scaffold duplication |
-| TOOL-24 | open | open: Filament version unbounded |
-| TOOL-25 | open | open: 21MB seed JPEGs in git |
+| TOOL-22 | fixed | docker-compose.yml documents orchestrator bind-mount / host-socket footguns; prefer fullstack.sh |
+| TOOL-23 | fixed | docs/laravel-scaffold-dedup.md + docs/stubs/web-docs.routes.php.stub |
+| TOOL-24 | fixed | catalog/composer.json filament/filament pinned 5.12.5 (matches composer.lock) |
+| TOOL-25 | fixed | .gitattributes LFS for product-photos/*.jpg; catalog/README.md clone + LFS note |
 | TOOL-3 | fixed | 9ec5354 release fail-closed secrets |
 | TOOL-4 | partial | deploy release_path before symlink partial |
 | TOOL-5 | partial | compose release JWT/STRIPE checks partial |

@@ -50,7 +50,7 @@ If Search is not running, the **search** scrape target stays down until `search-
 
 **Prometheus:** Status → Targets — three jobs: `prometheus`, `jaeger`, `search` (search needs Search service).
 
-**Jaeger:** empty trace list until services send OTLP to `jaeger:4317` / `:4318` (follow-up).
+**Jaeger:** traces appear after Laravel / Search services send OTLP to `jaeger:4317` / `:4318` (`OTEL_EXPORTER_OTLP_ENDPOINT` in service compose). Until exporters are enabled, the UI may look empty.
 
 **Search metrics directly:** from host (if Search nginx port mapped) or inside the network: `curl -s http://search-back:8080/metrics | head` from any container on `microservices-net`.
 

@@ -88,7 +88,7 @@ Local PHPUnit sets `GATEWAY_TRUST_SECRET=test-gateway-trust-secret` in `phpunit.
 
 - Creates `microservices-net`, starts notification (Kafka), then other services.
 - **Dev:** `COMPOSE_RELEASE=0` (default) — `APP_ENV` / `APP_DEBUG` from your `.env`.
-- Gateway: only public entry on **443** (self-signed certs per service nginx).
+- **Full-stack overlay:** only **Auth gateway :80 / :443**, Auth/Notification Mailhog, and observability UI ports on the host; per-service nginx (`:8443`–`:8448`) stays internal (see root [README.md](../README.md)). **Release overlay** (`COMPOSE_RELEASE=1`) resets extra published ports; gateway remains the public API edge.
 
 Optional checks:
 

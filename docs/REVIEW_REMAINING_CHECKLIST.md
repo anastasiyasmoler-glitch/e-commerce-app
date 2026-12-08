@@ -61,7 +61,7 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] 🟡 **MESS-22** — `notification/docs/kafka-broker.md` (`c9d507d`)
 - [x] ✅ **MESS-23** — `packages/ecommerce-kafka-publish` wired in catalog + order Kafka/outbox publishers; notification DLQ keeps `notification_log_id` key (no duplicated catalog/order rules)
 - [x] ✅ **TOOL-13** — pre-push + integration tests require `ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1`; DB name guard
-- [ ] 🟡 **TOOL-16** — mass `strict_types` across 6 Laravel apps (policy in `docs/php-strict-types-policy.md`)
+- [x] ✅ **TOOL-16** — `strict_types` on `app/`, `routes/`, `database/` all six Laravel apps
 - [x] 🟡 **TOOL-21–25** — root `.dockerignore`, seed JPEG README, incremental `strict_types` on order exceptions + `ProductImageMap`
 - [x] 🟡 **TOOL-18** — Dependabot, composer cache, workflow `permissions`; push on all branches (`8e6a10f`)
 - [x] 🟡 **TOOL-20** — `packages/ecommerce-observability` (metrics middleware + tracer helpers); order + notification wired
@@ -73,7 +73,7 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] ✅ **SAGA-27, ORDE-27** — `ExpireStaleOrdersTest` + `OrderEventPayloadTest` (`9ed800f`)
 - [x] ✅ **RECO-25** — consumer/DLQ unit + contract tests (`ConsumeCatalogIndexCommandTest`, `ConsumeCatalogIndexFailureContractTest`)
 - [x] ✅ **SEAR-20** — `rate_limit_test.go`, `stale_guard_test.go`; `go test ./...` (unit packages)
-- [ ] 🟡 **SEAR-19** — small layering only: `opensearch.BootstrapIndices` from `cmd/*` (full client rewrite still out of scope)
+- [x] 🟡 **SEAR-19** — small layering only: `opensearch.BootstrapIndices` from `cmd/*` (full client rewrite still out of scope)
 
 ## Out of scope for “one sprint”
 

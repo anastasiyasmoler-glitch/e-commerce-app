@@ -18,6 +18,7 @@ Thumbs.db
 *.log
 .phpunit.result.cache
 .phpunit.cache
+.go-path/
 
 catalog/docker/nginx/certs/*.pem
 catalog/docker/nginx/certs/*.key
