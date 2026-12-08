@@ -6,7 +6,7 @@ Full-text search and faceted product discovery.
 
 Go HTTP service indexing catalog Kafka events into OpenSearch. Serves public search queries with optional Redis caching and publishes search analytics events.
 
-**Indexing:** drafts and `is_published: false` updates remove (or skip) product documents; the public API filters unpublished rows. **Consumer:** new groups start at `FirstOffset` (env-configurable); handler failures retry with backoff and commit only after success (see `internal/kafka/consumer.go`). **`search.performed`** is published asynchronously after the HTTP response (`RequireOne` acks). **Ops:** `/metrics` may require `METRICS_BEARER_TOKEN`; API rate limits are configurable (`SEARCH_RATE_LIMIT_*`).
+**Indexing:** drafts and `is_published: false` updates remove (or skip) product documents; the public API filters unpublished rows. **Consumer:** new groups start at `FirstOffset` (env-configurable); handler failures retry with backoff and commit only after success (see `internal/kafka/consumer.go`). **`search.performed`** is published asynchronously after the HTTP response (`RequireOne` acks). **Ops:** `/metrics` may require `METRICS_BEARER_TOKEN`; public `GET /search` rate limits are configurable via `SEARCH_RATE_LIMIT_PER_MINUTE` (default **120**, same default as Catalog `CATALOG_RATE_LIMIT_PER_MINUTE`).
 
 ## Stack
 
@@ -42,6 +42,18 @@ docker compose up -d --build
 | [docs/openapi.yaml](docs/openapi.yaml) | Search API |
 | [docs/events.md](docs/events.md) | Kafka topics |
 | [docs/architecture.md](docs/architecture.md) | Architecture diagrams |
+
+## Code layout (layering)
+
+| Layer | Packages | Responsibility |
+| --- | --- | --- |
+| Entrypoints | `cmd/server`, `cmd/consumer` | Wire config, OpenSearch bootstrap (`opensearch.BootstrapIndices`), start HTTP or Kafka consumer + optional `METRICS_ADDR` |
+| HTTP | `internal/httpapi` | Routes, `/healthz`, `/readyz`, `/metrics`, `/search`, rate limits, Prometheus middleware (`router_test.go` covers readyz/metrics) |
+| Indexing | `internal/indexing`, `internal/kafka` | Catalog event → document mapping, consumer retry/commit |
+| Search engine | `internal/opensearch` | Index mapping, queries, readiness probe |
+| Domain read model | `internal/search` | Search service implementation used by HTTP layer |
+
+**SEAR-19 note:** OpenSearch client bootstrap lives in `internal/opensearch` and is invoked from `cmd/*` only. A full decoupling of `internal/search` from Kafka types is still out of scope; event-driven indexing remains in `cmd/consumer` + `internal/indexing`.
 
 ## Search API
 
