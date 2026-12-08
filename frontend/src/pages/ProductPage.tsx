@@ -14,6 +14,7 @@ import { PageLoading } from '@/components/ui/loading-screen'
 import toast from 'react-hot-toast'
 import { useCart } from '@/lib/cart/useCart'
 import { useProductPage } from '@/hooks/useProductPage'
+import { formatUsd } from '@/lib/money/formatUsd'
 import { categoryPath, paths } from '@/paths'
 
 export function ProductPage() {
@@ -126,13 +127,7 @@ export function ProductPage() {
             </h1>
             <div className="flex flex-wrap items-baseline gap-4 border-b border-line pb-6">
               {product.price > 0 ? (
-                <span className="text-[22px] font-semibold text-ink">
-                  $
-                  {(product.price / 100).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </span>
+                <span className="text-[22px] font-semibold text-ink">{formatUsd(product.price)}</span>
               ) : null}
               <span
                 className={`inline-flex items-center gap-1.5 text-[13px] ${
@@ -173,11 +168,7 @@ export function ProductPage() {
                 ))}
                 <tr className="border-t border-line text-[15px]">
                   <td className="w-[42%] py-3 text-muted">Available</td>
-                  <td className="py-3">{product.stock.quantity}</td>
-                </tr>
-                <tr className="border-t border-line text-[15px]">
-                  <td className="w-[42%] py-3 text-muted">Reserved</td>
-                  <td className="py-3">{product.stock.reserved}</td>
+                  <td className="py-3">{product.stock.available}</td>
                 </tr>
               </tbody>
             </table>

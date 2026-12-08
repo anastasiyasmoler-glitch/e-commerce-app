@@ -15,8 +15,7 @@ export type CatalogCategory = {
 }
 
 export type CatalogStock = {
-  quantity: number
-  reserved: number
+  available: number
 }
 
 export type CatalogProduct = {
@@ -43,6 +42,8 @@ export const catalogKeys = {
     ['catalog', 'products', storeId, params ?? {}] as const,
   product: (storeId: number | undefined, id: number | undefined) =>
     ['catalog', 'product', storeId, id] as const,
+  categoryBySlug: (storeId: number | undefined, slug: string | undefined) =>
+    ['catalog', 'category-by-slug', storeId, slug ?? ''] as const,
 }
 
 export async function fetchStores(): Promise<CatalogStore[]> {

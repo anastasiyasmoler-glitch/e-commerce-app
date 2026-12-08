@@ -72,7 +72,7 @@ class CatalogReadTest extends TestCase
         $this->getJson('/products?store_id='.$store->id)
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.stock.quantity', 4)
+            ->assertJsonPath('data.0.stock.available', 3)
             ->assertJsonPath('data.0.price', 45900)
             ->assertJsonPath('data.0.attributes.color', 'beige');
 
@@ -134,13 +134,13 @@ class CatalogReadTest extends TestCase
 
         $this->getJson('/products/'.$product->id.'?store_id='.$store->id)
             ->assertOk()
-            ->assertJsonPath('data.stock.quantity', 4);
+            ->assertJsonPath('data.stock.available', 4);
 
         $stock->update(['quantity' => 9]);
 
         $this->getJson('/products/'.$product->id.'?store_id='.$store->id)
             ->assertOk()
-            ->assertJsonPath('data.stock.quantity', 9);
+            ->assertJsonPath('data.stock.available', 9);
     }
 
     public function test_categories_can_be_filtered_by_parent_id(): void

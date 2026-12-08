@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ListCatalogRequest;
 use App\Models\Product;
+use App\Models\Stock;
 use App\Services\CatalogReadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
@@ -64,20 +64,34 @@ class ProductController extends Controller
             'price' => $product->price,
             'attributes' => $product->attributesMap(),
             'image' => $product->image,
-            'image_url' => $this->imageUrl($product->image),
+            'image_url' => $this->publicImageUrl($product->image),
             'stock' => [
-                'quantity' => $stock !== null ? $stock->quantity : 0,
-                'reserved' => $stock !== null ? $stock->reserved : 0,
+                'available' => $this->availableStock($stock),
             ],
         ];
     }
 
-    private function imageUrl(?string $path): ?string
+    private function availableStock(?Stock $stock): int
+    {
+        if ($stock === null) {
+            return 0;
+        }
+
+        return max(0, $stock->quantity - $stock->reserved);
+    }
+
+    private function publicImageUrl(?string $path): ?string
     {
         if ($path === null || $path === '') {
             return null;
         }
 
-        return Storage::disk((string) config('filesystems.default'))->url($path);
+        $base = rtrim((string) config('app.gateway_url'), '/');
+        $normalized = ltrim($path, '/');
+        if (str_starts_with($normalized, 'product-images/')) {
+            return $base.'/'.$normalized;
+        }
+
+        return $base.'/product-images/'.$normalized;
     }
 }

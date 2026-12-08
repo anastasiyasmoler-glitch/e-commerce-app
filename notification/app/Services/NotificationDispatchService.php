@@ -97,7 +97,9 @@ class NotificationDispatchService
                     return $this->logs->markDlq($log);
                 }
 
-                usleep($this->backoffMicroseconds($attempt));
+                if (app()->runningUnitTests()) {
+                    usleep($this->backoffMicroseconds($attempt));
+                }
             }
         }
 

@@ -22,7 +22,7 @@ export function useProductPage() {
 
   const product = productQuery.data
   const category = (categoriesQuery.data ?? []).find((item) => item.id === product?.category_id)
-  const inStock = (product?.stock.quantity ?? 0) > 0
+  const inStock = (product?.stock.available ?? 0) > 0
 
   let status: ProductPageStatus = 'ready'
   if (storesPending || productQuery.isLoading) {
