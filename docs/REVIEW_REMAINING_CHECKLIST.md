@@ -50,7 +50,7 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] **FRON-19** — admin analytics keys/currency/KPI labels
 - [x] 🟡 **FRON-12** — storefront CI: oxlint, build, vitest (`.github/workflows/frontend.yml`)
 - [x] ✅ **FRON-18,21,24** — lazy route chunks (storefront checkout/chat/orders; admin analytics/notifications/recommendations); search cards reuse `ProductCard` via `searchItemToCatalogProduct`; `SearchFiltersProvider` + `useSearchFilters` (no aside prop drill); admin `analyticsApi` HTTP vs `lib/analytics/mapAnalyticsSummary` + `period`
-- [x] 🟡 **FRON-13** — `auth/docker-compose.spa.yml` (storefront + admin-spa, `COMPOSE_SPA=1` in `fullstack.sh`); Deployer passes `GHCR_IMAGE_STOREFRONT` / `GHCR_IMAGE_ADMIN` when set
+- [x] ✅ **FRON-13** — `frontend`/`admin` Dockerfiles, `auth/docker-compose.spa.yml` (`COMPOSE_SPA=1` in `fullstack.sh`); Deployer forwards `GHCR_IMAGE_STOREFRONT` / `GHCR_IMAGE_ADMIN`
 
 ### P3 — infra / tooling
 

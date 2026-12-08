@@ -8,8 +8,10 @@ x-recommendation-prod-env: &recommendation-prod-env
 services:
   postgres:
     ports: !reset []
+    restart: unless-stopped
   qdrant:
     ports: !reset []
+    restart: unless-stopped
   back:
     volumes: !reset
       - ./.env:/var/www/html/.env:ro

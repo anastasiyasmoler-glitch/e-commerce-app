@@ -8,6 +8,7 @@ x-analytics-prod-env: &analytics-prod-env
 services:
   clickhouse:
     ports: !reset []
+    restart: unless-stopped
     environment:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in analytics/.env}
   back:
