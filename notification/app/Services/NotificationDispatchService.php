@@ -92,9 +92,10 @@ class NotificationDispatchService
                 $log = $this->logs->markFailed($log, $exception->getMessage());
 
                 if ($attempt === $maxAttempts) {
-                    $this->publishDlq($event, $recipient, $payload, $log);
+                    $log = $this->logs->markDlq($log);
+                    $this->tryPublishDlq($event, $recipient, $payload, $log);
 
-                    return $this->logs->markDlq($log);
+                    return $log;
                 }
 
                 if (app()->runningUnitTests()) {
@@ -136,26 +137,18 @@ class NotificationDispatchService
             return;
         }
 
-        if ($skipDlqPublish) {
-            $this->logs->markDlq($log);
+        $log = $this->logs->markDlq($log);
 
+        if ($skipDlqPublish) {
             return;
         }
 
-        try {
-            $this->publishDlq(
-                (string) $log->event,
-                (string) $log->recipient,
-                (array) $log->payload,
-                $log,
-            );
-            $this->logs->markDlq($log);
-        } catch (Throwable $exception) {
-            $this->logs->markFailed(
-                $log,
-                'Delivery exhausted; DLQ publish failed: '.$exception->getMessage(),
-            );
-        }
+        $this->tryPublishDlq(
+            (string) $log->event,
+            (string) $log->recipient,
+            (array) $log->payload,
+            $log,
+        );
     }
 
     public function replayNotificationLog(string $notificationLogId): NotificationLog
@@ -205,14 +198,21 @@ class NotificationDispatchService
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function publishDlq(string $event, string $recipient, array $payload, NotificationLog $log): void
+    private function tryPublishDlq(string $event, string $recipient, array $payload, NotificationLog $log): void
     {
-        $this->kafka->publish((string) config('kafka.dlq.topic'), [
-            'event' => $event,
-            'recipient' => $recipient,
-            'payload' => $payload,
-            'notification_log_id' => (string) $log->getKey(),
-        ]);
+        try {
+            $this->kafka->publish((string) config('kafka.dlq.topic'), [
+                'event' => $event,
+                'recipient' => $recipient,
+                'payload' => $payload,
+                'notification_log_id' => (string) $log->getKey(),
+            ]);
+        } catch (Throwable $exception) {
+            $this->logs->noteDlqPublishFailure(
+                $log,
+                'Delivery exhausted; DLQ publish failed: '.$exception->getMessage(),
+            );
+        }
     }
 
     /**

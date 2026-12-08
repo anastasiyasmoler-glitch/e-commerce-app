@@ -63,7 +63,13 @@ class CatalogIndexIngestService
             return;
         }
 
-        $flags = $this->projections->syncPublicationFlag($productId, $storeId, $isPublished);
+        $incomingVersion = (int) ($payload['catalog_version'] ?? 0);
+        $flags = $this->projections->syncPublicationFlag(
+            $productId,
+            $storeId,
+            $isPublished,
+            $incomingVersion > 0 ? $incomingVersion : null,
+        );
         if ($flags === null) {
             return;
         }

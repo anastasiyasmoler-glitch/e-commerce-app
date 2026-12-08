@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Data\NotificationHistoryFilters;
 use App\Models\NotificationLog;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 interface NotificationLogRepositoryInterface
@@ -27,11 +28,18 @@ interface NotificationLogRepositoryInterface
      */
     public function listFiltered(NotificationHistoryFilters $filters): Collection;
 
+    /**
+     * @return LengthAwarePaginator<int, NotificationLog>
+     */
+    public function paginateFiltered(NotificationHistoryFilters $filters): LengthAwarePaginator;
+
     public function markSent(NotificationLog $log): NotificationLog;
 
     public function markFailed(NotificationLog $log, string $errorMessage): NotificationLog;
 
     public function markDlq(NotificationLog $log): NotificationLog;
+
+    public function noteDlqPublishFailure(NotificationLog $log, string $errorMessage): NotificationLog;
 
     public function resetForReplay(NotificationLog $log): NotificationLog;
 }

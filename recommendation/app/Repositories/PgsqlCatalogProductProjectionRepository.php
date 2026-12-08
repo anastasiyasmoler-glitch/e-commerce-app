@@ -142,7 +142,7 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
         ];
     }
 
-    public function syncPublicationFlag(int $productId, int $storeId, bool $isPublished): ?array
+    public function syncPublicationFlag(int $productId, int $storeId, bool $isPublished, ?int $incomingVersion = null): ?array
     {
         if (DB::connection()->getDriverName() !== 'pgsql' || $productId < 1 || $storeId < 1) {
             return null;
@@ -162,7 +162,17 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
             $payload = [];
         }
 
+        if ($incomingVersion !== null && $incomingVersion > 0) {
+            $storedVersion = (int) ($payload['catalog_version'] ?? 0);
+            if ($storedVersion > $incomingVersion) {
+                return null;
+            }
+        }
+
         $payload['is_published'] = $isPublished;
+        if ($incomingVersion !== null && $incomingVersion > 0) {
+            $payload['catalog_version'] = $incomingVersion;
+        }
         $inStock = (bool) $row->in_stock;
         $now = now();
 

@@ -5,6 +5,8 @@ namespace App\Repositories;
 use App\Data\NotificationHistoryFilters;
 use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use MongoDB\Driver\Exception\BulkWriteException;
@@ -64,8 +66,27 @@ class MongoNotificationLogRepository implements NotificationLogRepositoryInterfa
 
     public function listFiltered(NotificationHistoryFilters $filters): Collection
     {
-        $query = NotificationLog::query()->orderByDesc('created_at');
+        return $this->applyHistoryFilters(NotificationLog::query(), $filters)
+            ->orderByDesc('created_at')
+            ->get();
+    }
 
+    public function paginateFiltered(NotificationHistoryFilters $filters): LengthAwarePaginator
+    {
+        $page = max(1, $filters->page);
+        $perPage = min(100, max(1, $filters->perPage));
+
+        return $this->applyHistoryFilters(NotificationLog::query(), $filters)
+            ->orderByDesc('created_at')
+            ->paginate(perPage: $perPage, page: $page);
+    }
+
+    /**
+     * @param  Builder<NotificationLog>  $query
+     * @return Builder<NotificationLog>
+     */
+    private function applyHistoryFilters(Builder $query, NotificationHistoryFilters $filters): Builder
+    {
         if ($filters->status !== null) {
             $query->where('status', $filters->status);
         }
@@ -87,7 +108,7 @@ class MongoNotificationLogRepository implements NotificationLogRepositoryInterfa
             $query->where('created_at', '<=', Carbon::parse($filters->to)->endOfDay());
         }
 
-        return $query->get();
+        return $query;
     }
 
     public function markSent(NotificationLog $log): NotificationLog
@@ -115,6 +136,14 @@ class MongoNotificationLogRepository implements NotificationLogRepositoryInterfa
     {
         $log->status = NotificationLog::STATUS_FAILED;
         $log->is_dlq = true;
+        $log->save();
+
+        return $log;
+    }
+
+    public function noteDlqPublishFailure(NotificationLog $log, string $errorMessage): NotificationLog
+    {
+        $log->error_message = $errorMessage;
         $log->save();
 
         return $log;

@@ -11,6 +11,27 @@ class PgsqlCatalogProductProjectionRepositoryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_sync_publication_skips_stale_catalog_version(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL projection tests require pgsql.');
+        }
+
+        $this->createProjectionRow(6, 1, 300, true);
+
+        $repository = new PgsqlCatalogProductProjectionRepository;
+        $result = $repository->syncPublicationFlag(6, 1, false, 100);
+
+        $this->assertNull($result);
+
+        $row = DB::table('catalog_product_projections')
+            ->where('product_id', 6)
+            ->where('store_id', 1)
+            ->first();
+
+        $this->assertTrue((bool) $row->is_published);
+    }
+
     public function test_upsert_skips_stale_catalog_version(): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {

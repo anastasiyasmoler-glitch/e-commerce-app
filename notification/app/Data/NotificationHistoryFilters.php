@@ -10,6 +10,8 @@ readonly class NotificationHistoryFilters
         public ?string $recipient = null,
         public ?string $from = null,
         public ?string $to = null,
+        public int $page = 1,
+        public int $perPage = 25,
     ) {}
 
     public function isEmpty(): bool

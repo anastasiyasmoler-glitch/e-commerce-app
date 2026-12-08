@@ -35,6 +35,7 @@ class CancelOrderService
 
     public function __construct(
         private readonly OrderRepositoryInterface $orders,
+        private readonly OrderTransitionService $transitions,
         private readonly KafkaPublisherInterface $kafka,
     ) {}
 
@@ -61,7 +62,7 @@ class CancelOrderService
         $cancelReason = $reason ?? 'customer_cancelled';
 
         DB::transaction(function () use ($order, $previousStatus, $cancelReason): void {
-            $moved = $this->orders->transitionStatusFromAny(
+            $moved = $this->transitions->transitionToFromAny(
                 (int) $order->id,
                 self::CANCELLABLE_STATUSES,
                 OrderStatus::Cancelled->value,
@@ -93,7 +94,7 @@ class CancelOrderService
         $orderId = (int) $order->id;
 
         DB::transaction(function () use ($order, $orderId, $cancelReason): void {
-            $moved = $this->orders->transitionStatusFromAny(
+            $moved = $this->transitions->transitionToFromAny(
                 $orderId,
                 self::STAFF_PAID_CANCEL_STATUSES,
                 OrderStatus::Cancelled->value,

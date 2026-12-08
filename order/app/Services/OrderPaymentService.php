@@ -26,6 +26,7 @@ class OrderPaymentService
 {
     public function __construct(
         private readonly OrderRepositoryInterface $orders,
+        private readonly OrderTransitionService $transitions,
         private readonly PaymentGatewayInterface $paymentGateway,
         private readonly KafkaPublisherInterface $kafka,
     ) {}
@@ -42,7 +43,7 @@ class OrderPaymentService
         $placeholderPaymentId = 'creating:'.$orderId;
 
         $moved = DB::transaction(function () use ($orderId, $order, $provider, $placeholderPaymentId): bool {
-            $moved = $this->orders->transitionStatus(
+            $moved = $this->transitions->transitionTo(
                 $orderId,
                 OrderStatus::StockReserved->value,
                 OrderStatus::PaymentPending->value,
@@ -110,16 +111,19 @@ class OrderPaymentService
             throw $exception;
         }
 
-        Payment::query()
-            ->where('order_id', $order->id)
-            ->where('provider', $checkout->provider)
-            ->update([
+        Payment::query()->updateOrCreate(
+            [
+                'order_id' => $order->id,
+                'provider' => $checkout->provider,
+            ],
+            [
                 'provider_payment_id' => $checkout->providerPaymentId,
                 'amount_cents' => $checkout->amountCents,
                 'currency' => $checkout->currency,
                 'status' => PaymentStatus::Pending->value,
                 'error_message' => null,
-            ]);
+            ],
+        );
     }
 
     /**
@@ -215,7 +219,7 @@ class OrderPaymentService
                 return;
             }
 
-            $movedToPaid = $this->orders->transitionStatusFromAny(
+            $movedToPaid = $this->transitions->transitionToFromAny(
                 $orderId,
                 [
                     OrderStatus::PaymentPending->value,
@@ -235,7 +239,7 @@ class OrderPaymentService
                 }
             }
 
-            $movedToConfirmed = $this->orders->transitionStatus(
+            $movedToConfirmed = $this->transitions->transitionTo(
                 $orderId,
                 OrderStatus::Paid->value,
                 OrderStatus::Confirmed->value,
@@ -270,11 +274,24 @@ class OrderPaymentService
             return;
         }
 
-        if ($order->status !== OrderStatus::PaymentPending->value) {
+        $message = $notification->failureReason ?? 'payment_failed';
+
+        $this->markPaymentFailed($order, $payment, $message);
+    }
+
+    /**
+     * Record a failed card attempt while the order remains payable. No-ops when the order
+     * is already terminal (paid, fulfilled, or cancelled) — X-SAGA-1.
+     */
+    private function markPaymentFailed(Order $order, Payment $payment, string $message): void
+    {
+        if ($this->isTerminalOrderStatus((string) $order->status)) {
             return;
         }
 
-        $message = $notification->failureReason ?? 'payment_failed';
+        if ($order->status !== OrderStatus::PaymentPending->value) {
+            return;
+        }
 
         DB::transaction(function () use ($order, $payment, $message): void {
             $lockedOrder = Order::query()
@@ -282,7 +299,11 @@ class OrderPaymentService
                 ->lockForUpdate()
                 ->first();
 
-            if ($lockedOrder === null || $lockedOrder->status !== OrderStatus::PaymentPending->value) {
+            if ($lockedOrder === null || $this->isTerminalOrderStatus((string) $lockedOrder->status)) {
+                return;
+            }
+
+            if ($lockedOrder->status !== OrderStatus::PaymentPending->value) {
                 return;
             }
 
@@ -306,6 +327,17 @@ class OrderPaymentService
                 ]),
             );
         });
+    }
+
+    private function isTerminalOrderStatus(string $status): bool
+    {
+        return in_array($status, [
+            OrderStatus::Paid->value,
+            OrderStatus::Confirmed->value,
+            OrderStatus::Shipped->value,
+            OrderStatus::Completed->value,
+            OrderStatus::Cancelled->value,
+        ], true);
     }
 
     private function findPayment(PaymentWebhookNotification $notification): ?Payment

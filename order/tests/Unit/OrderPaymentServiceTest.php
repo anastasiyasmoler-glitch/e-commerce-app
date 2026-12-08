@@ -144,6 +144,23 @@ class OrderPaymentServiceTest extends TestCase
         $this->assertDatabaseCount('outbox_messages', 0);
     }
 
+    public function test_payment_details_creates_intent_when_payment_row_missing(): void
+    {
+        $order = Order::query()->create([
+            'user_id' => 1,
+            'user_email' => 'u@example.com',
+            'status' => OrderStatus::PaymentPending->value,
+            'total_cents' => 700,
+            'currency' => 'USD',
+        ]);
+
+        $service = $this->app->make(OrderPaymentService::class);
+        $details = $service->paymentDetailsForOrder($order);
+
+        $this->assertNotEmpty($details['client_secret']);
+        $this->assertStringStartsWith('pi_fake_', Payment::query()->first()->provider_payment_id);
+    }
+
     public function test_payment_details_retries_creating_payment_intent(): void
     {
         $order = Order::query()->create([
@@ -210,6 +227,42 @@ class OrderPaymentServiceTest extends TestCase
         $this->assertSame(OrderStatus::PaymentPending->value, $order->fresh()->status);
         $this->assertSame(PaymentStatus::Refunded->value, Payment::query()->first()->status);
         $this->assertSame(1, $gateway->refundCallCount);
+        $this->assertDatabaseCount('outbox_messages', 0);
+    }
+
+    public function test_payment_failed_webhook_noops_when_order_cancelled(): void
+    {
+        $order = $this->seedPaymentPendingOrder('pi_test_cancel_failed');
+        $order->update(['status' => OrderStatus::Cancelled->value]);
+
+        $this->app->make(OrderPaymentService::class)->handleWebhookNotification(
+            new PaymentWebhookNotification(
+                provider: 'stripe',
+                providerPaymentId: 'pi_test_cancel_failed',
+                outcome: PaymentWebhookOutcome::Failed,
+                failureReason: 'card_declined',
+            ),
+        );
+
+        $this->assertSame(OrderStatus::Cancelled->value, $order->fresh()->status);
+        $this->assertDatabaseCount('outbox_messages', 0);
+    }
+
+    public function test_payment_failed_webhook_noops_when_order_already_paid(): void
+    {
+        $order = $this->seedPaymentPendingOrder('pi_test_paid_failed');
+        $order->update(['status' => OrderStatus::Paid->value]);
+
+        $this->app->make(OrderPaymentService::class)->handleWebhookNotification(
+            new PaymentWebhookNotification(
+                provider: 'stripe',
+                providerPaymentId: 'pi_test_paid_failed',
+                outcome: PaymentWebhookOutcome::Failed,
+                failureReason: 'card_declined',
+            ),
+        );
+
+        $this->assertSame(OrderStatus::Paid->value, $order->fresh()->status);
         $this->assertDatabaseCount('outbox_messages', 0);
     }
 

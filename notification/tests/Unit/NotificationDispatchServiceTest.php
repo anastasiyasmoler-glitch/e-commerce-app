@@ -238,13 +238,14 @@ class NotificationDispatchServiceTest extends TestCase
         $service->deliver('507f1f77bcf86cd799439011');
     }
 
-    public function test_after_delivery_failed_stays_failed_when_dlq_publish_fails(): void
+    public function test_after_delivery_failed_keeps_dlq_when_kafka_publish_fails(): void
     {
         $log = $this->deliverableLog();
         $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
         $logs->shouldReceive('findById')->once()->with('507f1f77bcf86cd799439011')->andReturn($log);
-        $logs->shouldNotReceive('markDlq');
-        $logs->shouldReceive('markFailed')->once()->with(
+        $logs->shouldReceive('markDlq')->once()->with($log)->andReturn($log);
+        $logs->shouldNotReceive('markFailed');
+        $logs->shouldReceive('noteDlqPublishFailure')->once()->with(
             $log,
             Mockery::on(fn (string $message): bool => str_contains($message, 'DLQ publish failed')),
         )->andReturn($log);
@@ -264,6 +265,7 @@ class NotificationDispatchServiceTest extends TestCase
         $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
         $logs->shouldReceive('findById')->once()->with('507f1f77bcf86cd799439011')->andReturn($log);
         $logs->shouldReceive('markDlq')->once()->with($log)->andReturn($log);
+        $logs->shouldNotReceive('noteDlqPublishFailure');
 
         $kafka = Mockery::mock(KafkaPublisherInterface::class);
         $kafka->shouldReceive('publish')->once()->with(

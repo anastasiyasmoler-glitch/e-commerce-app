@@ -1,6 +1,7 @@
 services:
   mongo:
     image: mongo:7
+    restart: unless-stopped
     volumes:
       - mongo_data:/data/db
     ports:
@@ -20,6 +21,7 @@ services:
 
   kafka:
     image: apache/kafka:3.9.1
+    restart: unless-stopped
     hostname: kafka
     entrypoint: ["/bin/sh", "/opt/kafka-sasl-config/entrypoint-wrapper.sh"]
     environment:
@@ -83,6 +85,7 @@ services:
     volumes:
       - .:/var/www/html
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      # Dev-only named vendor cache; release overlay (COMPOSE_RELEASE=1) drops this mount — rebuild image after composer updates.
       - vendor:/var/www/html/vendor
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);\""]
@@ -228,6 +231,7 @@ services:
     build:
       context: ./docker/nginx
       dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8081:80"
       - "127.0.0.1:8443:443"

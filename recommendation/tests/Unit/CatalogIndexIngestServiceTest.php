@@ -96,7 +96,7 @@ class CatalogIndexIngestServiceTest extends TestCase
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
         $projections->shouldReceive('syncPublicationFlag')
             ->once()
-            ->with(42, 1, false)
+            ->with(42, 1, false, null)
             ->andReturn(['is_published' => false, 'in_stock' => true]);
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);

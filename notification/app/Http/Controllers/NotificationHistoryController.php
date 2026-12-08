@@ -22,11 +22,19 @@ class NotificationHistoryController extends Controller
 
     public function index(ListNotificationsRequest $request): JsonResponse
     {
-        $data = $this->history->list($request->filters())
-            ->map(fn (NotificationLog $log) => $this->present($log))
-            ->values();
+        $page = $this->history->list($request->filters());
 
-        return response()->json(['data' => $data]);
+        return response()->json([
+            'data' => collect($page->items())
+                ->map(fn (NotificationLog $log) => $this->present($log))
+                ->values(),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function show(Request $request, string $id): JsonResponse

@@ -1,7 +1,11 @@
 name: Recommendation
 
+permissions:
+  contents: read
+
 on:
   push:
+    branches: [main, develop]
     paths:
       - 'recommendation/**'
       - 'packages/ecommerce-kafka-consume/**'
@@ -33,11 +37,20 @@ jobs:
           php-version: '8.5'
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: recommendation
 
       - name: Lint (Pint + PHPStan)
         run: composer lint
+
+      - name: Compose release published ports
+        working-directory: ..
+        env:
+          GATEWAY_TRUST_SECRET: ci-gateway-trust-secret
+          KAFKA_SASL_PASSWORD: ci-kafka-sasl-password
+          GEMINI_API_KEY: ci-gemini-key
+        run: bash ./scripts/check-compose-published-ports.sh
 
       - name: Composer audit
         run: composer audit --locked --no-ansi --abandoned=ignore
@@ -58,8 +71,9 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, bcmath, tokenizer
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: recommendation
 
       - name: Prepare Laravel env
         run: |
@@ -131,8 +145,9 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, pgsql, bcmath, tokenizer
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: recommendation
 
       - name: Prepare Laravel env
         run: |

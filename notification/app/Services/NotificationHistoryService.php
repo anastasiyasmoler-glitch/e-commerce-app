@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Data\NotificationHistoryFilters;
 use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class NotificationHistoryService
 {
@@ -14,11 +14,11 @@ class NotificationHistoryService
     ) {}
 
     /**
-     * @return Collection<int, NotificationLog>
+     * @return LengthAwarePaginator<int, NotificationLog>
      */
-    public function list(NotificationHistoryFilters $filters): Collection
+    public function list(NotificationHistoryFilters $filters): LengthAwarePaginator
     {
-        return $this->logs->listFiltered($filters);
+        return $this->logs->paginateFiltered($filters);
     }
 
     public function find(string $id): ?NotificationLog

@@ -56,6 +56,8 @@ Through the Auth gateway: `https://localhost/api/notifications/*`. The gateway m
 
 ## Docker services
 
+Dev compose bind-mounts the repo and uses a **named `vendor` volume** so `composer install` is not repeated on every container start. That volume can go stale after dependency changes; run `docker compose run --rm back composer install` or remove the volume. With **`COMPOSE_RELEASE=1`** (`docker-compose.release.yml`), the vendor volume is **not** mounted — use a rebuilt image or install dependencies in the image build.
+
 | Service | Purpose |
 | --- | --- |
 | `kafka` | Message broker |

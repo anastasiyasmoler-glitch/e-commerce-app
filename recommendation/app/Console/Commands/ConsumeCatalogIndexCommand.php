@@ -54,13 +54,16 @@ class ConsumeCatalogIndexCommand extends Command
             return $this->shouldCommitAfterDecodeFailure($dlq);
         }
 
-        $this->runKafkaHandlerWithRetries(
+        $handled = $this->runKafkaHandlerWithRetries(
             $message,
             fn () => $ingest->handle($message->getTopic(), $payload),
             $dlq,
         );
-        $this->info('Handled '.$message->getTopic());
 
-        return true;
+        if ($handled) {
+            $this->info('Handled '.$message->getTopic());
+        }
+
+        return $handled;
     }
 }

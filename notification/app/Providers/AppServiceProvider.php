@@ -71,6 +71,14 @@ class AppServiceProvider extends ServiceProvider
                     ],
                 ],
             );
+            $collection->createIndex(
+                ['created_at' => -1],
+                ['name' => 'notification_logs_created_at_desc'],
+            );
+            $collection->createIndex(
+                ['status' => 1, 'created_at' => -1],
+                ['name' => 'notification_logs_status_created_at'],
+            );
         } catch (\Throwable) {
             // Mongo may be unavailable during artisan package discovery in CI without a broker.
         }

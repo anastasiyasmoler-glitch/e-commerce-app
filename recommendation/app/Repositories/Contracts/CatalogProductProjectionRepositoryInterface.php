@@ -26,7 +26,7 @@ interface CatalogProductProjectionRepositoryInterface
     /**
      * @return array{is_published: bool, in_stock: bool}|null
      */
-    public function syncPublicationFlag(int $productId, int $storeId, bool $isPublished): ?array;
+    public function syncPublicationFlag(int $productId, int $storeId, bool $isPublished, ?int $incomingVersion = null): ?array;
 
     /**
      * @param  list<int>  $productIds
