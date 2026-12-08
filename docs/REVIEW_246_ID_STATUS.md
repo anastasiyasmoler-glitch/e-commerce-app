@@ -20,22 +20,22 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 |---|---|---|
 | MESS-1 | fixed | packages/ecommerce-kafka-consume ManualCommit + ReliableKafkaMessageRunner + DLQ |
 | MESS-10 | fixed | catalog Filament ProductForm omits reserved field overwrite |
-| MESS-11 | partial | catalog maps transient DB errors separately (partial: still conflates some failures) |
+| MESS-11 | fixed | catalog `failure_kind` on stock.reservation_failed; infra rethrows without cancel |
 | MESS-12 | partial | order saga steps partially resumable; outbox keys added (not full state machine) |
 | MESS-13 | fixed | order+catalog OutboxRelay max attempts + dead status columns |
 | MESS-14 | fixed | auth UserRegistered → outbox not sync HTTP publish |
 | MESS-15 | partial | catalog store cascade observers (partial: attribute paths remain) |
 | MESS-16 | partial | event envelope catalog_version field (partial: per-topic ordering) |
 | MESS-17 | fixed | search async search.performed publisher |
-| MESS-18 | partial | packages/ecommerce-kafka-consume AppliesKafkaProducerTimeouts (partial: per-msg producer) |
-| MESS-19 | partial | recommendation consumer session tuning (partial: long Gemini batches) |
+| MESS-18 | fixed | packages/ecommerce-kafka-consume SharedKafkaProducer + DLQ/outbox publisher reuse |
+| MESS-19 | fixed | recommendation `max_poll_interval_ms` default 900s + config test |
 | MESS-2 | fixed | order CancelOrderService releases stock on created cancel; ExpireStaleOrdersService |
 | MESS-20 | fixed | analytics KafkaEventEnvelope::stamp on ingest + events_raw event_id/occurred_at columns |
 | MESS-21 | fixed | analytics ingest email/name hash + 05_gdpr_redact_legacy_pii.sql + clickhouse-migrations.md |
 | MESS-22 | partial | notification/docs/kafka-broker.md documents volume/persistence |
 | MESS-23 | fixed | packages/ecommerce-kafka-publish wired catalog/order |
 | MESS-24 | partial | KafkaEventPartitionKey.php (partial: not all events) |
-| MESS-25 | partial | AppliesKafkaConsumerIdentity removes static instance id (partial) |
+| MESS-25 | fixed | consumer group.instance.id disabled; config keys removed |
 | MESS-26 | fixed | packages/ecommerce-kafka-consume ManualCommit discard batch + AppliesKafkaConsumerFetchSize |
 | MESS-27 | fixed | search/docs/events.md FirstOffset |
 | MESS-28 | fixed | notification subscribes order.payment_failed/shipped/completed |
@@ -56,8 +56,8 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | ID | Status | Evidence |
 |---|---|---|
 | SAGA-1 | fixed | order CreateOrderService locks currency to store snapshot |
-| SAGA-10 | partial | outbox max_attempts (partial: large cancel payload still risk) |
-| SAGA-11 | partial | catalog reservation error mapping (partial) |
+| SAGA-10 | fixed | outbox relay backoff logged with retry_after/backoff_seconds |
+| SAGA-11 | fixed | order skips cancel on stock.reservation_failed infrastructure kind |
 | SAGA-12 | partial | order Stripe idempotency_key on PaymentIntent (partial) |
 | SAGA-13 | partial | order OrderPaymentService webhook ordering guards (partial) |
 | SAGA-14 | fixed | order webhook secret fail-closed with SECU-11 |
@@ -72,8 +72,8 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | SAGA-22 | partial | order/app/Services/OrderTransitionService.php |
 | SAGA-23 | partial | order CreateOrderRequest max quantity (partial) |
 | SAGA-24 | partial | order duplicate Idempotency-Key → HTTP 200 |
-| SAGA-25 | partial | notification still two templates paid+confirmed (partial) |
-| SAGA-26 | partial | catalog StockObserver cache invalidation timing (partial) |
+| SAGA-25 | fixed | notification enqueue rejects order.paid; OrderConfirmedMail only |
+| SAGA-26 | fixed | catalog StockObserver cache invalidation afterCommit test |
 | SAGA-27 | fixed | order ExpireStaleOrdersTest + StripeWebhookTest |
 | SAGA-28 | partial | order/docs/state-transitions.md + saga docs |
 | SAGA-3 | fixed | order CancelOrderService refund + PaymentIntent cancel |
@@ -141,7 +141,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | CATA-6 | partial | catalog cascade observers partial |
 | CATA-7 | partial | catalog Filament save transaction partial |
 | CATA-8 | partial | catalog event payload in_stock partial |
-| CATA-9 | partial | StockObserver cache invalidation partial |
+| CATA-9 | fixed | StockObserver cache invalidation afterCommit |
 
 ### Order+Notification (27)
 
