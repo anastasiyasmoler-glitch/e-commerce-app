@@ -1,7 +1,11 @@
 name: Search
 
+permissions:
+  contents: read
+
 on:
   push:
+    branches: [main, develop]
     paths:
       - 'search/**'
       - '.github/workflows/search.yml'

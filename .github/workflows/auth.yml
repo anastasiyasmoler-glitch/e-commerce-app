@@ -1,7 +1,11 @@
 name: Auth
 
+permissions:
+  contents: read
+
 on:
   push:
+    branches: [main, develop]
     paths:
       - 'auth/**'
       - 'packages/ecommerce-gateway-trust/**'
@@ -9,6 +13,10 @@ on:
       - 'scripts/check-compose-published-ports.sh'
       - 'scripts/check-compose-release-env.sh'
       - '**/docker-compose*.yml'
+      - 'deploy.php'
+      - 'scripts/fullstack.sh'
+      - '.github/dependabot.yml'
+      - '.github/actions/**'
       - '.github/workflows/auth.yml'
   pull_request:
     paths:
@@ -18,6 +26,10 @@ on:
       - 'scripts/check-compose-published-ports.sh'
       - 'scripts/check-compose-release-env.sh'
       - '**/docker-compose*.yml'
+      - 'deploy.php'
+      - 'scripts/fullstack.sh'
+      - '.github/dependabot.yml'
+      - '.github/actions/**'
       - '.github/workflows/auth.yml'
 
 concurrency:
@@ -53,8 +65,9 @@ jobs:
           php-version: '8.5'
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: auth
 
       - name: Lint (Pint + PHPStan)
         run: composer lint
@@ -77,8 +90,9 @@ jobs:
           php-version: '8.5'
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: auth
 
       - name: PHPStan
         run: php vendor/bin/phpstan analyse --memory-limit=512M
@@ -99,8 +113,9 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, bcmath, tokenizer
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: auth
 
       - name: Prepare Laravel env
         run: |
