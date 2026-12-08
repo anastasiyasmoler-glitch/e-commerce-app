@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use App\Contracts\Repositories\SocialUserRepositoryInterface;
@@ -39,10 +41,8 @@ class EloquentSocialUserRepository implements SocialUserRepositoryInterface
             'password' => null,
             'provider' => $provider,
             'provider_id' => $providerId,
+            'email_verified_at' => now(),
         ]);
-
-        $user->email_verified_at = now();
-        $user->save();
 
         return $user;
     }

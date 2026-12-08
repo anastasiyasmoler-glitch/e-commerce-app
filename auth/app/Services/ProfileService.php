@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Contracts\Auth\RefreshTokenStore;
@@ -84,7 +86,7 @@ class ProfileService
 
         Cache::forget($key);
 
-        $user->email_verified_at = now();
+        $user->forceFill(['email_verified_at' => now()]);
         $this->users->save($user);
     }
 
