@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import type { SearchFiltersContextValue } from '@/components/catalog/searchFiltersContext'
 import { useSelectedStore } from '@/catalog/useSelectedStore'
 import { useStoreCategoryNames } from '@/hooks/useCategories'
 import { useSearch } from '@/hooks/useSearch'
@@ -48,6 +49,34 @@ export function useSearchPage() {
   const total = result?.pagination.total ?? 0
   const queryLabel = typedQuery || 'All products'
 
+  const filters = useMemo((): SearchFiltersContextValue => {
+    const categories = (result?.facets.category_id ?? []).map((facet) => ({
+      ...facet,
+      label: facet.label || categoryNames.data?.[facet.value] || facet.value,
+    }))
+
+    return {
+      categories,
+      priceFacets: result?.facets.price ?? [],
+      availableFacets: result?.facets.available ?? [],
+      attributeFacets: result?.facets.attributes ?? {},
+      activeCategoryIds: request?.category_id ?? [],
+      activeAttributes: request?.attributes ?? {},
+      activeSort: request?.sort ?? 'relevance',
+      activeAvailable: request?.available,
+      activePriceMin: request?.price_min,
+      activePriceMax: request?.price_max,
+      toggleCategory: facetControls.toggleCategory,
+      clearCategories: facetControls.clearCategories,
+      setSort: facetControls.setSort,
+      setAvailableFilter: facetControls.setAvailableFilter,
+      applyPriceFacet: facetControls.applyPriceFacet,
+      clearPriceFilter: facetControls.clearPriceFilter,
+      toggleAttribute: facetControls.toggleAttribute,
+      clearAttributes: facetControls.clearAttributes,
+    }
+  }, [result, categoryNames.data, request, facetControls])
+
   return {
     status,
     isFetchingResults,
@@ -57,19 +86,7 @@ export function useSearchPage() {
     items,
     total,
     queryLabel,
-    categories: (result?.facets.category_id ?? []).map((facet) => ({
-      ...facet,
-      label: facet.label || categoryNames.data?.[facet.value] || facet.value,
-    })),
-    priceFacets: result?.facets.price ?? [],
-    availableFacets: result?.facets.available ?? [],
-    attributeFacets: result?.facets.attributes ?? {},
-    activeCategoryIds: request?.category_id ?? [],
-    activeAttributes: request?.attributes ?? {},
-    activeSort: request?.sort ?? 'relevance',
-    activeAvailable: request?.available,
-    activePriceMin: request?.price_min,
-    activePriceMax: request?.price_max,
-    ...facetControls,
+    filters,
+    goToPage: facetControls.goToPage,
   }
 }

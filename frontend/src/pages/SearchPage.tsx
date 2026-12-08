@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { SearchProductCard } from '@/components/catalog/SearchProductCard'
 import { SearchFiltersAside } from '@/components/catalog/SearchFiltersAside'
+import { SearchFiltersProvider } from '@/components/catalog/SearchFiltersProvider'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { ContentLoader } from '@/components/ui/loading-screen'
@@ -57,29 +58,9 @@ export function SearchPage() {
       {showLoader ? (
         <ContentLoader label="Searching…" />
       ) : (
+      <SearchFiltersProvider value={search.filters}>
       <div className="mt-10 grid grid-cols-1 items-start gap-8 md:grid-cols-[240px_minmax(0,1fr)] md:gap-10">
-        <SearchFiltersAside
-          showFacetFilters={showFacetFilters}
-          showCategoryFacets
-          activeSort={search.activeSort}
-          setSort={search.setSort}
-          activeAvailable={search.activeAvailable}
-          setAvailableFilter={search.setAvailableFilter}
-          availableFacets={search.availableFacets}
-          priceFacets={search.priceFacets}
-          activePriceMin={search.activePriceMin}
-          activePriceMax={search.activePriceMax}
-          applyPriceFacet={search.applyPriceFacet}
-          clearPriceFilter={search.clearPriceFilter}
-          categories={search.categories}
-          activeCategoryIds={search.activeCategoryIds}
-          toggleCategory={search.toggleCategory}
-          clearCategories={search.clearCategories}
-          attributeFacets={search.attributeFacets}
-          activeAttributes={search.activeAttributes}
-          toggleAttribute={search.toggleAttribute}
-          clearAttributes={search.clearAttributes}
-        />
+        <SearchFiltersAside showFacetFilters={showFacetFilters} showCategoryFacets />
 
         <section className="min-w-0">
           {search.items.length === 0 ? (
@@ -119,6 +100,7 @@ export function SearchPage() {
           ) : null}
         </section>
       </div>
+      </SearchFiltersProvider>
       )}
     </Container>
   )

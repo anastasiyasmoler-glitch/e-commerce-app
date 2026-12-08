@@ -1,4 +1,4 @@
-import type { SearchFacetValue } from '@/api/searchApi'
+import { useSearchFilters } from '@/components/catalog/searchFiltersContext'
 import { Button } from '@/components/ui/button'
 import {
   formatFacetAttributeName,
@@ -21,50 +21,34 @@ export type SearchFiltersAsideProps = {
   /** When false, only `beforeFacets` is shown (catalog browse / store). */
   showFacetFilters?: boolean
   beforeFacets?: ReactNode
-  activeSort: NonNullable<'relevance' | 'price_asc' | 'price_desc'>
-  setSort: (sort: 'relevance' | 'price_asc' | 'price_desc') => void
-  activeAvailable: boolean | undefined
-  setAvailableFilter: (value: boolean | undefined) => void
-  availableFacets: SearchFacetValue[]
-  priceFacets: SearchFacetValue[]
-  activePriceMin: number | undefined
-  activePriceMax: number | undefined
-  applyPriceFacet: (facetKey: string) => void
-  clearPriceFilter: () => void
-  showCategoryFacets: boolean
-  categories: SearchFacetValue[]
-  activeCategoryIds: string[]
-  toggleCategory: (categoryId: string) => void
-  clearCategories: () => void
-  attributeFacets: Record<string, SearchFacetValue[]>
-  activeAttributes: Record<string, string>
-  toggleAttribute: (code: string, value: string) => void
-  clearAttributes: () => void
+  showCategoryFacets?: boolean
 }
 
 export function SearchFiltersAside({
   showFacetFilters = true,
   beforeFacets,
-  activeSort,
-  setSort,
-  activeAvailable,
-  setAvailableFilter,
-  availableFacets,
-  priceFacets,
-  activePriceMin,
-  activePriceMax,
-  applyPriceFacet,
-  clearPriceFilter,
-  showCategoryFacets,
-  categories,
-  activeCategoryIds,
-  toggleCategory,
-  clearCategories,
-  attributeFacets,
-  activeAttributes,
-  toggleAttribute,
-  clearAttributes,
+  showCategoryFacets = false,
 }: SearchFiltersAsideProps) {
+  const {
+    activeSort,
+    setSort,
+    activeAvailable,
+    setAvailableFilter,
+    availableFacets,
+    priceFacets,
+    activePriceMin,
+    activePriceMax,
+    applyPriceFacet,
+    clearPriceFilter,
+    categories,
+    activeCategoryIds,
+    toggleCategory,
+    clearCategories,
+    attributeFacets,
+    activeAttributes,
+    toggleAttribute,
+    clearAttributes,
+  } = useSearchFilters()
   if (!showFacetFilters && !beforeFacets) {
     return null
   }

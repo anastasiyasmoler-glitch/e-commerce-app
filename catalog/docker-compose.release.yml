@@ -1,6 +1,6 @@
 x-catalog-prod-env: &catalog-prod-env
   APP_ENV: ${APP_ENV:-production}
-  APP_DEBUG: ${APP_DEBUG:-false}
+  APP_DEBUG: "false"
   GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:?Set GATEWAY_TRUST_SECRET in catalog/.env}
   KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in catalog/.env}
   AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID (MinIO) in catalog/.env}

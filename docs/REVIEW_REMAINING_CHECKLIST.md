@@ -43,7 +43,7 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] **FRON-10** — admin orders pagination, status filter, order detail view
 - [x] **FRON-19** — admin analytics keys/currency/KPI labels
 - [x] 🟡 **FRON-12** — storefront CI: oxlint, build, vitest (`.github/workflows/frontend.yml`)
-- [x] 🟡 **FRON-18,21,24** — lazy route chunks (storefront checkout/chat/orders; admin analytics/notifications/recommendations); search cards reuse `ProductCard` via `searchItemToCatalogProduct` (SearchFiltersAside / analyticsApi dedupe still open)
+- [x] ✅ **FRON-18,21,24** — lazy route chunks (storefront checkout/chat/orders; admin analytics/notifications/recommendations); search cards reuse `ProductCard` via `searchItemToCatalogProduct`; `SearchFiltersProvider` + `useSearchFilters` (no aside prop drill); admin `analyticsApi` HTTP vs `lib/analytics/mapAnalyticsSummary` + `period`
 - [x] 🟡 **FRON-13** — `auth/docker-compose.spa.yml` (storefront + admin-spa, `COMPOSE_SPA=1` in `fullstack.sh`); Deployer passes `GHCR_IMAGE_STOREFRONT` / `GHCR_IMAGE_ADMIN` when set
 
 ### P3 — infra / tooling
@@ -53,19 +53,20 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] 🟡 **TOOL-8** — notification vendor volume documented (README + compose comment; release overlay drops mount)
 - [x] 🟡 **TOOL-9** — `restart: unless-stopped` on kafka/nginx/sql( postgres)/clickhouse; Kafka readiness wait in `fullstack.sh`
 - [x] 🟡 **MESS-22** — `notification/docs/kafka-broker.md` (`c9d507d`)
-- [x] 🟡 **MESS-23** — `packages/ecommerce-kafka-publish` wired in catalog (`76beb3b`, `f0793fd`)
+- [x] ✅ **MESS-23** — `packages/ecommerce-kafka-publish` wired in catalog + order Kafka/outbox publishers; notification DLQ keeps `notification_log_id` key (no duplicated catalog/order rules)
 - [x] ✅ **TOOL-13** — pre-push + integration tests require `ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1`; DB name guard
 - [ ] ⬜ **TOOL-16,21–25** — strict_types (mass), docker hygiene, seed JPEGs
 - [x] 🟡 **TOOL-18** — composer vendor cache action, workflow `permissions`, push limited to main/develop; Dependabot (`.github/dependabot.yml`)
 - [ ] 🟡 **TOOL-20** — metrics/tracer dedupe (6 copies)
-- [x] ⬜ **RECO-24** — analytics scaffold removed (`00a5625`); default `users` migration still ships (no app users)
+- [x] ✅ **RECO-24** — analytics scaffold removed (`00a5625`); default `users` migration dropped (sessions use file driver)
 
 ### P4 — docs / tests only
 
 - [x] 🟡 **MESS-30, SAGA-28, ORDE-26, FRON-23** — docs sync (`c9d507d`: events, order OpenAPI, frontend README)
-- [x] 🟡 **SAGA-27, ORDE-27** — `ExpireStaleOrdersTest` + `OrderEventPayloadTest` (`9ed800f`); RECO-25 still open
-- [ ] ⬜ **RECO-25** — more recommendation consumer/failure tests
-- [ ] ⬜ **SEAR-20, SEAR-19** — tests + layering refactor (large)
+- [x] ✅ **SAGA-27, ORDE-27** — `ExpireStaleOrdersTest` + `OrderEventPayloadTest` (`9ed800f`)
+- [x] ✅ **RECO-25** — consumer/DLQ unit + contract tests (`ConsumeCatalogIndexCommandTest`, `ConsumeCatalogIndexFailureContractTest`)
+- [x] ✅ **SEAR-20** — `rate_limit_test.go`, `stale_guard_test.go`; `go test ./...` (unit packages)
+- [ ] 🟡 **SEAR-19** — small layering only: `opensearch.BootstrapIndices` from `cmd/*` (full client rewrite still out of scope)
 
 ## Out of scope for “one sprint”
 

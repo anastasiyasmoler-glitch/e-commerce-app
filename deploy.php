@@ -56,6 +56,60 @@ task('app:deploy:guard', function (): void {
     }
 });
 
+desc('Reject shared .env with APP_DEBUG or empty release secrets (COMPOSE_RELEASE=1)');
+task('app:deploy:validate-env', function (): void {
+    if ((getenv('COMPOSE_RELEASE') ?: '1') !== '1') {
+        return;
+    }
+
+    $requiredKeys = [
+        'auth/.env' => ['JWT_SECRET', 'GATEWAY_TRUST_SECRET', 'KAFKA_SASL_PASSWORD', 'MAIL_HOST', 'TRUSTED_PROXIES'],
+        'notification/.env' => ['GATEWAY_TRUST_SECRET', 'KAFKA_SASL_PASSWORD', 'TRUSTED_PROXIES'],
+        'catalog/.env' => ['GATEWAY_TRUST_SECRET', 'KAFKA_SASL_PASSWORD', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'TRUSTED_PROXIES'],
+        'order/.env' => ['GATEWAY_TRUST_SECRET', 'KAFKA_SASL_PASSWORD', 'STRIPE_PUBLISHABLE', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'TRUSTED_PROXIES'],
+        'analytics/.env' => ['GATEWAY_TRUST_SECRET', 'KAFKA_SASL_PASSWORD', 'CLICKHOUSE_PASSWORD', 'TRUSTED_PROXIES'],
+        'recommendation/.env' => ['GATEWAY_TRUST_SECRET', 'KAFKA_SASL_PASSWORD', 'GEMINI_API_KEY', 'TRUSTED_PROXIES'],
+        'search/.env' => ['KAFKA_SASL_PASSWORD'],
+    ];
+
+    foreach ($requiredKeys as $relative => $keys) {
+        $shared = '{{deploy_path}}/shared/'.$relative;
+        $keyChecks = '';
+        foreach ($keys as $key) {
+            $keyChecks .= <<<BASH
+
+line=\$(grep -E "^{$key}=" "\$file" | tail -1 || true)
+if [ -z "\$line" ]; then
+  echo "Missing {$key} in \$file" >&2
+  exit 1
+fi
+val=\$(printf '%s' "\$line" | sed 's/^[^=]*=//')
+val=\$(printf '%s' "\$val" | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//')
+if [ -z "\$val" ]; then
+  echo "Empty {$key} in \$file" >&2
+  exit 1
+fi
+if [ "{$key}" = TRUSTED_PROXIES ] && [ "\$val" = '*' ]; then
+  echo "TRUSTED_PROXIES must not be * in \$file" >&2
+  exit 1
+fi
+BASH;
+        }
+
+        run(<<<BASH
+set -eu
+file="{$shared}"
+if [ ! -f "\$file" ]; then
+  exit 0
+fi
+if grep -qiE '^APP_DEBUG=(true|1)([[:space:]]|\$)' "\$file"; then
+  echo "APP_DEBUG must be false in \$file for COMPOSE_RELEASE=1" >&2
+  exit 1
+fi{$keyChecks}
+BASH);
+    }
+});
+
 desc('Copy shared .env into the pending release (Docker bind mounts cannot use Deployer symlinks)');
 task('app:materialize:env', function (): void {
     foreach (get('shared_files') as $relative) {
@@ -134,6 +188,7 @@ desc('Deploy monorepo with Docker Compose');
 task('deploy', [
     'deploy:prepare',
     'app:deploy:guard',
+    'app:deploy:validate-env',
     'app:materialize:env',
     'app:docker:network',
     'app:docker:up',
