@@ -10,6 +10,7 @@ use App\Http\Requests\ListOrdersRequest;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
+use App\Policies\OrderPolicy;
 use App\Services\CancelOrderService;
 use App\Services\CreateOrderService;
 use App\Services\OrderFulfillmentService;
@@ -81,7 +82,7 @@ class OrderController extends Controller
             throw new OrderNotFoundException;
         }
 
-        if ((int) $model->user_id !== $userId && ! $this->gatewayIsAdmin($request)) {
+        if (! OrderPolicy::canAccessPaymentCheckout($this->gatewayRoles($request), $userId, (int) $model->user_id)) {
             abort(403, 'Payment checkout is only available to the order owner.');
         }
 
@@ -111,9 +112,10 @@ class OrderController extends Controller
             'reason' => ['sometimes', 'string', 'max:255'],
         ]);
 
-        $isAdmin = $this->gatewayIsAdmin($request);
+        $roles = $this->gatewayRoles($request);
+        $isAdmin = OrderPolicy::staffCanCancelAsStaff($roles);
 
-        if (! $isAdmin && ! $this->gatewayIsCustomer($request)) {
+        if (! $isAdmin && ! OrderPolicy::customerMayCancel($roles)) {
             abort(403, 'Only customers or admins can cancel orders.');
         }
 
@@ -129,7 +131,7 @@ class OrderController extends Controller
 
     public function ship(Request $request, int $order): JsonResponse
     {
-        if (! $this->gatewayIsAdmin($request)) {
+        if (! OrderPolicy::staffCanFulfill($this->gatewayRoles($request))) {
             abort(403, 'Only admins can ship orders.');
         }
 
@@ -140,7 +142,7 @@ class OrderController extends Controller
 
     public function complete(Request $request, int $order): JsonResponse
     {
-        if (! $this->gatewayIsAdmin($request)) {
+        if (! OrderPolicy::staffCanFulfill($this->gatewayRoles($request))) {
             abort(403, 'Only admins can complete orders.');
         }
 

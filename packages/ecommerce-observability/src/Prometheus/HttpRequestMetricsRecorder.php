@@ -10,6 +10,8 @@ final class HttpRequestMetricsRecorder
 {
     public const CACHE_KEY = 'prometheus:http_requests_total';
 
+    private static int $cacheBackendFailures = 0;
+
     public function record(string $method, int $statusCode): void
     {
         try {
@@ -23,6 +25,12 @@ final class HttpRequestMetricsRecorder
             Cache::put(self::CACHE_KEY, $counts, now()->addDays(7));
         } catch (\Throwable) {
             // Metrics must not break successful responses (e.g. Redis unavailable).
+            self::$cacheBackendFailures++;
         }
+    }
+
+    public function cacheBackendFailures(): int
+    {
+        return self::$cacheBackendFailures;
     }
 }

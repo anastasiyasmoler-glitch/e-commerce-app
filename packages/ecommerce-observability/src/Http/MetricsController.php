@@ -11,10 +11,14 @@ use Illuminate\Support\Facades\Cache;
 
 class MetricsController
 {
-    public function __invoke(): Response
+    public function __invoke(HttpRequestMetricsRecorder $recorder): Response
     {
         $service = PrometheusLabel::sanitize((string) config('app.name', 'app'));
-        $counts = Cache::get(HttpRequestMetricsRecorder::CACHE_KEY, []);
+        try {
+            $counts = Cache::get(HttpRequestMetricsRecorder::CACHE_KEY, []);
+        } catch (\Throwable) {
+            $counts = [];
+        }
         if (! is_array($counts)) {
             $counts = [];
         }
@@ -26,6 +30,9 @@ class MetricsController
             '# HELP app_memory_bytes PHP memory in use.',
             '# TYPE app_memory_bytes gauge',
             'app_memory_bytes{service="'.$service.'"} '.memory_get_usage(true),
+            '# HELP metrics_cache_backend_failures_total Cache store errors while recording HTTP metrics (per PHP worker).',
+            '# TYPE metrics_cache_backend_failures_total counter',
+            'metrics_cache_backend_failures_total{service="'.$service.'"} '.$recorder->cacheBackendFailures(),
             '# HELP http_requests_total HTTP requests handled by this process group.',
             '# TYPE http_requests_total counter',
         ];
