@@ -19,6 +19,15 @@ class StoreOrderRequest extends FormRequest
         return in_array('customer', $roleList, true);
     }
 
+    protected function prepareForValidation(): void
+    {
+        $header = $this->header('Idempotency-Key');
+
+        if (is_string($header)) {
+            $this->merge(['idempotency_key' => trim($header)]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -28,6 +37,7 @@ class StoreOrderRequest extends FormRequest
         $maxQty = max(1, (int) config('order.limits.max_quantity_per_line'));
 
         return [
+            'idempotency_key' => ['required', 'string', 'max:255'],
             'currency' => ['prohibited'],
             'items' => ['required', 'array', 'min:1', "max:{$maxLines}"],
             'items.*.product_id' => ['required', 'integer', 'min:1'],
@@ -39,13 +49,7 @@ class StoreOrderRequest extends FormRequest
 
     public function idempotencyKey(): string
     {
-        $key = $this->header('Idempotency-Key');
-
-        if (! is_string($key) || trim($key) === '') {
-            abort(422, 'Idempotency-Key header is required.');
-        }
-
-        return trim($key);
+        return (string) $this->validated('idempotency_key');
     }
 
     public function userId(): int

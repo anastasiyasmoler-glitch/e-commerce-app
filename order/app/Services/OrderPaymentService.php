@@ -8,6 +8,8 @@ use App\Dto\PaymentWebhookNotification;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentWebhookOutcome;
+use App\Exceptions\Order\OrderNotAwaitingPaymentException;
+use App\Exceptions\Order\PaymentRecordNotFoundException;
 use App\Jobs\CreatePaymentIntentJob;
 use App\Jobs\RefundPaymentIntentJob;
 use App\Models\Order;
@@ -126,13 +128,13 @@ class OrderPaymentService
     public function paymentDetailsForOrder(Order $order): array
     {
         if ($order->status !== OrderStatus::PaymentPending->value) {
-            abort(422, 'Order is not awaiting payment.');
+            throw new OrderNotAwaitingPaymentException;
         }
 
         $payment = $this->ensurePaymentIntentForOrder($order);
 
         if ($payment === null) {
-            abort(404, 'Payment not found.');
+            throw new PaymentRecordNotFoundException;
         }
 
         $clientSecret = $this->paymentGateway->clientSecretForPayment((string) $payment->provider_payment_id);

@@ -1,10 +1,16 @@
 <?php
 
+use App\Exceptions\Order\InvalidOrderTransitionException;
+use App\Exceptions\Order\OrderNotAwaitingPaymentException;
+use App\Exceptions\Order\OrderNotCancellableException;
+use App\Exceptions\Order\OrderNotFoundException;
+use App\Exceptions\Order\PaymentRecordNotFoundException;
 use App\Http\Middleware\RecordHttpMetrics;
 use App\Http\Middleware\TrustGatewayUser;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -40,4 +46,20 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->expectsJson()
                 || $request->is(['orders', 'orders/*', 'webhooks/*']),
         );
+
+        $exceptions->render(function (OrderNotFoundException $exception): JsonResponse {
+            return response()->json(['message' => $exception->getMessage()], 404);
+        });
+        $exceptions->render(function (PaymentRecordNotFoundException $exception): JsonResponse {
+            return response()->json(['message' => $exception->getMessage()], 404);
+        });
+        $exceptions->render(function (OrderNotCancellableException $exception): JsonResponse {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        });
+        $exceptions->render(function (InvalidOrderTransitionException $exception): JsonResponse {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        });
+        $exceptions->render(function (OrderNotAwaitingPaymentException $exception): JsonResponse {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        });
     })->create();

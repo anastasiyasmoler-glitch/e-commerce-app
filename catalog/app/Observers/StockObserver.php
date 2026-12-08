@@ -15,8 +15,12 @@ class StockObserver
         private readonly CatalogReadService $cache,
     ) {}
 
-    public function saved(Stock $stock): void
+    public function updated(Stock $stock): void
     {
+        if (! $stock->wasChanged(['quantity', 'reserved'])) {
+            return;
+        }
+
         $stock->loadMissing('product');
         $product = $stock->product;
         $version = $product instanceof Product && $product->updated_at !== null

@@ -68,7 +68,18 @@ class ProductObserver
             }
         }
 
-        $this->kafka->publish('product.updated', $this->body($product));
+        if ($product->wasChanged([
+            'store_id',
+            'category_id',
+            'name',
+            'slug',
+            'description',
+            'sku',
+            'price',
+            'image',
+        ])) {
+            $this->kafka->publish('product.updated', $this->body($product));
+        }
     }
 
     public function deleted(Product $product): void

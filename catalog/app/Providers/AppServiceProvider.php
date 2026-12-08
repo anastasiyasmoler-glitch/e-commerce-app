@@ -7,10 +7,12 @@ use App\Http\Responses\GatewayLogoutResponse;
 use App\Kafka\ArrayKafkaPublisher;
 use App\Kafka\LonglangKafkaPublisher;
 use App\Kafka\OutboxKafkaPublisher;
+use App\Models\Attribute;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttributeValue;
 use App\Models\Stock;
+use App\Observers\AttributeObserver;
 use App\Observers\CategoryObserver;
 use App\Observers\ProductAttributeValueObserver;
 use App\Observers\ProductObserver;
@@ -79,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
+        Attribute::observe(AttributeObserver::class);
         Product::observe(ProductObserver::class);
         ProductAttributeValue::observe(ProductAttributeValueObserver::class);
         Category::observe(CategoryObserver::class);

@@ -19,6 +19,10 @@ class AttributeForm
                     ->required()
                     ->maxLength(64)
                     ->regex('/^[a-z0-9_]+$/')
+                    ->unique(
+                        ignoreRecord: true,
+                        modifyRuleUsing: fn ($rule, $get) => $rule->where('store_id', (int) $get('store_id')),
+                    )
                     ->helperText('Lowercase letters, numbers, and underscores only.'),
                 TextInput::make('name')
                     ->required()

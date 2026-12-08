@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Contracts\KafkaPublisherInterface;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Exceptions\Order\OrderNotCancellableException;
+use App\Exceptions\Order\OrderNotFoundException;
 use App\Jobs\CancelPaymentIntentJob;
 use App\Jobs\RefundPaymentIntentJob;
 use App\Models\Order;
@@ -12,7 +14,6 @@ use App\Models\Payment;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Support\OrderEventPayload;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /**
  * Customer-initiated cancel before payment succeeds (saga compensation when stock was reserved).
@@ -41,12 +42,8 @@ class CancelOrderService
     {
         $order = $this->orders->findById($orderId);
 
-        if ($order === null) {
-            abort(404);
-        }
-
-        if (! $canViewAll && $order->user_id !== $viewerUserId) {
-            abort(404);
+        if ($order === null || (! $canViewAll && $order->user_id !== $viewerUserId)) {
+            throw new OrderNotFoundException;
         }
 
         if (
@@ -57,7 +54,7 @@ class CancelOrderService
         }
 
         if (! in_array($order->status, self::CANCELLABLE_STATUSES, true)) {
-            throw new UnprocessableEntityHttpException('This order cannot be cancelled.');
+            throw new OrderNotCancellableException;
         }
 
         $previousStatus = $order->status;
@@ -71,7 +68,7 @@ class CancelOrderService
             );
 
             if (! $moved) {
-                throw new UnprocessableEntityHttpException('This order cannot be cancelled.');
+                throw new OrderNotCancellableException;
             }
 
             $this->kafka->publish(
@@ -103,7 +100,7 @@ class CancelOrderService
             );
 
             if (! $moved) {
-                throw new UnprocessableEntityHttpException('This order cannot be cancelled.');
+                throw new OrderNotCancellableException;
             }
 
             $this->kafka->publish(

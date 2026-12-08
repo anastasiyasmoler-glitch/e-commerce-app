@@ -7,6 +7,8 @@ info:
     Refresh JWT in HttpOnly cookie `refresh_token` (`token_use=refresh`, `Path=/`, `SameSite=None`).
     Refresh JWTs are also tracked in Redis for rotation and logout.
     Routes have no `/api` prefix. Closed routes send `Authorization: Bearer`.
+    Passwords must be at least 12 characters with mixed case, a number, and a symbol (`Password::defaults()`).
+    `POST /register`, `/login`, `/refresh` are rate-limited per IP; profile email verification endpoints per user id.
 servers:
   - url: https://localhost
     description: Local Docker (self-signed TLS)
@@ -40,6 +42,8 @@ paths:
                 $ref: '#/components/schemas/TokenResponse'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /login:
     post:
@@ -66,6 +70,8 @@ paths:
           $ref: '#/components/responses/MessageError'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /refresh:
     post:
@@ -85,6 +91,8 @@ paths:
                 $ref: '#/components/schemas/TokenResponse'
         '401':
           $ref: '#/components/responses/MessageError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /logout:
     post:
@@ -222,6 +230,8 @@ paths:
                 $ref: '#/components/schemas/Message'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /profile/verify-email:
     post:
@@ -249,6 +259,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /admin/users:
     get:
@@ -350,7 +362,10 @@ components:
         name: { type: string, maxLength: 255 }
         email: { type: string, format: email }
         phone: { type: string, maxLength: 32 }
-        password: { type: string, format: password }
+        password:
+          type: string
+          format: password
+          description: Min 12 characters, mixed case, number, and symbol
         password_confirmation: { type: string, format: password }
     LoginRequest:
       type: object
@@ -370,7 +385,10 @@ components:
       required: [current_password, password, password_confirmation]
       properties:
         current_password: { type: string, format: password }
-        password: { type: string, format: password }
+        password:
+          type: string
+          format: password
+          description: Min 12 characters, mixed case, number, and symbol
         password_confirmation: { type: string, format: password }
     Message:
       type: object
@@ -409,3 +427,9 @@ components:
                 additionalProperties:
                   type: array
                   items: { type: string }
+    RateLimited:
+      description: Too many requests (Laravel throttle)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'

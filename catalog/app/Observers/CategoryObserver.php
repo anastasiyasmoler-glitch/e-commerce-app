@@ -69,6 +69,17 @@ class CategoryObserver
         DB::afterCommit(fn () => $this->cache->invalidateStore($storeId));
     }
 
+    public function deleting(Category $category): void
+    {
+        Category::query()
+            ->where('parent_id', $category->id)
+            ->orderBy('id')
+            ->each(function (Category $child): void {
+                $child->parent_id = null;
+                $child->save();
+            });
+    }
+
     public function created(Category $category): void
     {
         $this->invalidateStoreAfterCommit($category->store_id);

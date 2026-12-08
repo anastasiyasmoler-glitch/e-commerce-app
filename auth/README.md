@@ -59,11 +59,15 @@ Send access tokens as `Authorization: Bearer <token>` on protected routes.
 
 ### Public endpoints
 
-`POST /register`, `POST /login`, `POST /refresh` — rate limited per client IP.
+`POST /register`, `POST /login`, `POST /refresh` — rate limited per client IP (`config/auth.php` → `rate_limits`).
+
+Passwords must be at least 12 characters with mixed case, a number, and a symbol (`Password::defaults()` in `AppServiceProvider`).
 
 ### Protected endpoints
 
 Require valid access JWT (`auth:api`, `auth.access` middleware): `/logout`, `/me`, `/profile/*`, `/admin/*`.
+
+`POST /profile/email-verification` sends a one-time token by email (`EmailVerificationMail`). `POST /profile/verify-email` accepts that token. Both routes are throttled per authenticated user (`auth-email-verification`, `auth-verify-email`).
 
 ## Authorization
 

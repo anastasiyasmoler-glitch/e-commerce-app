@@ -7,7 +7,7 @@ flowchart TB
   FE[Frontend checkout] --> GW[Auth gateway]
   GW --> ORD[Order API]
   ORD --> PG[(PostgreSQL)]
-  ORD --> RD[(Redis)]
+  ORD --> RD[(Redis cache)]
   ORD --> ST[Stripe]
   OUT[outbox relay] --> KF[(Kafka)]
   ORD --> OUT
@@ -20,19 +20,28 @@ flowchart TB
 
 Happy path, failures, and compensations. `POST /orders` idempotency is stored in PostgreSQL (`order_idempotency_keys`), not Redis. Redis is used for Laravel cache only. Allowed status edges are defined in `App\Support\OrderTransitionPolicy` and enforced in `EloquentOrderRepository`.
 
+Stale unpaid orders are cancelled by `saga:expire-stale-orders` (scheduler every five minutes; thresholds in `config/order.php` → `saga.stale_minutes`).
+
 ```mermaid
 stateDiagram-v2
-  [*] --> pending_payment: POST /orders + order.created
-  pending_payment --> awaiting_stock: stock.reserved
-  pending_payment --> cancelled: stock.reservation_failed / expire / cancel
-  awaiting_stock --> paid: Stripe webhook succeeded
-  awaiting_stock --> payment_failed: Stripe webhook failed
-  awaiting_stock --> cancelled: expire / cancel before pay
-  paid --> shipped: staff ship
+  [*] --> created: POST /orders + order.created
+  created --> stock_reserved: stock.reserved
+  created --> cancelled: stock.reservation_failed / saga_timeout / cancel
+  stock_reserved --> payment_pending: PaymentIntent created
+  stock_reserved --> cancelled: saga_timeout / cancel
+  payment_pending --> paid: Stripe webhook succeeded
+  payment_pending --> payment_failed: Stripe webhook failed
+  payment_pending --> cancelled: saga_timeout / cancel
+  paid --> confirmed: publish order.paid + order.confirmed
   paid --> cancelled: staff cancel (refund job)
-  payment_failed --> cancelled: customer cancel
+  confirmed --> shipped: staff ship
+  confirmed --> cancelled: staff cancel (refund job)
+  payment_failed --> payment_pending: customer retries checkout
+  payment_failed --> paid: late payment_intent.succeeded
+  payment_failed --> cancelled: customer cancel / cleanup
   shipped --> completed: staff complete
   cancelled --> [*]
+  completed --> [*]
 ```
 
 ```mermaid
@@ -50,23 +59,25 @@ sequenceDiagram
   Kafka->>Order: consume
   alt reservation failed
     Order->>Kafka: order.cancelled
+    Order->>Kafka: stock.release_requested (when applicable)
   else reserved
     Order->>Stripe: PaymentIntent
     Stripe->>Order: webhook
     alt payment succeeded
       Order->>Kafka: order.paid, order.confirmed
-      Catalog->>Kafka: stock.commit_requested
+      Order->>Kafka: stock.commit_requested
+      Catalog->>Kafka: stock committed (internal)
     else payment failed
       Order->>Kafka: order.payment_failed
-      Client->>Order: cancel
+      Client->>Order: cancel or retry payment
       Order->>Kafka: stock.release_requested, order.cancelled
     end
   end
-  Note over Order: scheduler saga:expire-stale-orders (unpaid timeout)
-  Note over Order: unpaid/cancel -> stock.release_requested when reserved
+  Note over Order: scheduler saga:expire-stale-orders (saga_timeout cancel + release)
+  Note over Order: cancel while reserved commits stock.release_requested
 ```
 
-Stock **commit** (`stock.commit_requested`) runs after successful payment. **Release** (`stock.release_requested`) compensates reserved stock on cancel, expiry, or failed payment cleanup.
+Stock **commit** (`stock.commit_requested`) runs after successful payment. **Release** (`stock.release_requested`) compensates reserved or committed stock on cancel, expiry, or failed payment cleanup.
 
 ### Cancel / reservation race (SAGA-9)
 
@@ -93,7 +104,7 @@ flowchart LR
 flowchart TB
   nginx[Nginx :8445] --> back[Laravel]
   back --> sql[(PostgreSQL)]
-  back --> redis[(Redis)]
+  back --> redis[(Redis cache)]
   consumer[consumer] --> kafka[(Kafka)]
   outbox[outbox-relay] --> kafka
   scheduler[scheduler] --> back

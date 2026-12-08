@@ -3,9 +3,18 @@
 namespace App\Support;
 
 use App\Enums\OrderStatus;
+use App\Repositories\EloquentOrderRepository;
+use App\Services\CancelOrderService;
 
 /**
- * Documented order lifecycle (SAGA-22). Repository transitions must satisfy these edges.
+ * Canonical order status transition table (ORDE-15 / SAGA-22).
+ *
+ * Enforced in {@see EloquentOrderRepository}. Staff-only edges:
+ * confirmed → shipped → completed. Staff cancel from paid/confirmed is handled in
+ * {@see CancelOrderService} (not customer-initiated edges).
+ *
+ * Note: failed Stripe webhooks do not move the order to `payment_failed`; the order stays
+ * `payment_pending` for retry while `order.payment_failed` is published (see payment saga).
  */
 final class OrderTransitionPolicy
 {
@@ -42,6 +51,22 @@ final class OrderTransitionPolicy
         OrderStatus::Cancelled->value => [],
         OrderStatus::Completed->value => [],
     ];
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public static function transitionTable(): array
+    {
+        return self::ALLOWED;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function allowedTargets(string $fromStatus): array
+    {
+        return self::ALLOWED[$fromStatus] ?? [];
+    }
 
     public static function canTransition(string $fromStatus, string $toStatus): bool
     {

@@ -44,8 +44,9 @@ class ProductForm
                 TextInput::make('sku')
                     ->label('SKU'),
                 TextInput::make('price')
-                    ->numeric()
+                    ->integer()
                     ->minValue(0)
+                    ->maxValue(2_147_483_647)
                     ->default(0)
                     ->required()
                     ->helperText('Price in the smallest currency unit (cents).'),
@@ -63,6 +64,7 @@ class ProductForm
                                 modifyQueryUsing: fn ($query, $get) => $query->where('store_id', (int) $get('../../store_id')),
                             )
                             ->required()
+                            ->distinct()
                             ->searchable()
                             ->preload(),
                         TextInput::make('value')
@@ -74,6 +76,7 @@ class ProductForm
                 FileUpload::make('image')
                     ->image()
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(5120)
                     ->disk('s3')
                     ->directory('products')
                     ->visibility('public'),
@@ -84,7 +87,7 @@ class ProductForm
                     ->relationship('stock')
                     ->schema([
                         TextInput::make('quantity')
-                            ->numeric()
+                            ->integer()
                             ->minValue(0)
                             ->default(0)
                             ->required(),

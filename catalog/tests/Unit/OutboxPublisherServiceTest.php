@@ -9,11 +9,30 @@ use App\Models\OutboxMessage;
 use App\Repositories\EloquentOutboxMessageRepository;
 use App\Services\OutboxPublisherService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\TestCase;
 
 class OutboxPublisherServiceTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_outbox_enqueue_is_skipped_when_transaction_rolls_back(): void
+    {
+        $publisher = new OutboxKafkaPublisher(new EloquentOutboxMessageRepository);
+
+        try {
+            DB::transaction(function () use ($publisher): void {
+                $publisher->publish('product.created', ['id' => 99]);
+                throw new RuntimeException('rollback');
+            });
+        } catch (RuntimeException) {
+        }
+
+        $this->assertDatabaseMissing('outbox_messages', [
+            'topic' => 'product.created',
+        ]);
+    }
 
     public function test_outbox_publisher_writes_rows_instead_of_kafka(): void
     {

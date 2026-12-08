@@ -4,8 +4,10 @@ namespace Tests\Unit;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Kafka\ArrayKafkaPublisher;
+use App\Models\Attribute;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductAttributeValue;
 use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -49,8 +51,7 @@ class ProductPublishKafkaTest extends TestCase
         $product->update(['is_published' => true]);
 
         $topics = array_column($this->kafka->messages, 'topic');
-        $this->assertContains('product.published', $topics);
-        $this->assertContains('product.updated', $topics);
+        $this->assertSame(['product.published'], $topics);
 
         $this->kafka->messages = [];
 
@@ -64,8 +65,48 @@ class ProductPublishKafkaTest extends TestCase
         $product->update(['is_published' => false]);
 
         $topics = array_column($this->kafka->messages, 'topic');
-        $this->assertContains('product.unpublished', $topics);
-        $this->assertContains('product.updated', $topics);
+        $this->assertSame(['product.unpublished'], $topics);
+    }
+
+    public function test_save_without_dirty_fields_emits_no_spurious_events(): void
+    {
+        $store = Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
+        $category = Category::query()->create([
+            'store_id' => $store->id,
+            'name' => 'Sofas',
+            'slug' => 'sofas',
+        ]);
+        $color = Attribute::query()->create([
+            'store_id' => $store->id,
+            'code' => 'color',
+            'name' => 'Color',
+        ]);
+
+        $product = Product::query()->create([
+            'store_id' => $store->id,
+            'category_id' => $category->id,
+            'name' => 'Sofa',
+            'slug' => 'sofa',
+            'price' => 1000,
+            'is_published' => false,
+        ]);
+
+        ProductAttributeValue::query()->create([
+            'product_id' => $product->id,
+            'attribute_id' => $color->id,
+            'value' => 'grey',
+        ]);
+
+        $product->refresh();
+        $this->kafka->messages = [];
+
+        $product->save();
+        $product->stock?->save();
+        foreach ($product->attributeValues as $attributeValue) {
+            $attributeValue->save();
+        }
+
+        $this->assertSame([], array_column($this->kafka->messages, 'topic'));
     }
 
     public function test_event_payload_includes_publish_and_stock_flags(): void

@@ -14,8 +14,17 @@ class ProductAttributeValueObserver
         private readonly CatalogReadService $cache,
     ) {}
 
-    public function saved(ProductAttributeValue $value): void
+    public function created(ProductAttributeValue $value): void
     {
+        $this->publishProductUpdated($value);
+    }
+
+    public function updated(ProductAttributeValue $value): void
+    {
+        if (! $value->wasChanged(['value', 'attribute_id'])) {
+            return;
+        }
+
         $this->publishProductUpdated($value);
     }
 
