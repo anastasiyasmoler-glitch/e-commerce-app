@@ -98,9 +98,13 @@ class RedisJwtAuthTest extends TestCase
         $this->assertGreaterThan(0, Redis::exists('auth:refresh:'.$user->id.':'.$newHash));
         $this->assertSame((string) $user->id, Redis::get('auth:refresh:lookup:'.$newHash));
 
-        $this->withUnencryptedCookie((string) config('auth.refresh_cookie.name'), $oldRefresh)
-            ->postJson('/refresh')
-            ->assertUnauthorized();
+        $replayed = $this->withUnencryptedCookie((string) config('auth.refresh_cookie.name'), $oldRefresh)
+            ->postJson('/refresh');
+
+        $replayed->assertOk()
+            ->assertJsonPath('access_token', $rotated->json('access_token'));
+
+        $this->assertGreaterThan(0, Redis::exists('auth:refresh:replay:'.$oldHash));
     }
 
     public function test_logout_drops_refresh_keys_and_blacklists_access_in_redis(): void

@@ -51,19 +51,38 @@ class AuthService
      */
     public function refresh(string $refreshToken): array
     {
+        $replay = $this->refreshTokens->replayRotatedTokens($refreshToken);
+
+        if ($replay !== null) {
+            return $replay;
+        }
+
         $userId = $this->tokens->userIdFromRefreshToken($refreshToken);
 
-        if ($this->refreshTokens->claim($refreshToken) !== $userId) {
-            throw new InvalidRefreshTokenException;
+        if ($this->refreshTokens->claim($refreshToken) === $userId) {
+            $user = $this->users->findById($userId);
+
+            if ($user === null) {
+                throw new InvalidRefreshTokenException;
+            }
+
+            $pair = $this->tokens->issue($user);
+            $grace = (int) config('auth.refresh_rotation_grace_seconds', 30);
+            $this->refreshTokens->rememberRotatedTokens($refreshToken, $pair, $grace);
+
+            return $pair;
         }
 
-        $user = $this->users->findById($userId);
+        for ($attempt = 0; $attempt < 12; $attempt++) {
+            usleep(50_000);
+            $replay = $this->refreshTokens->replayRotatedTokens($refreshToken);
 
-        if ($user === null) {
-            throw new InvalidRefreshTokenException;
+            if ($replay !== null) {
+                return $replay;
+            }
         }
 
-        return $this->tokens->issue($user);
+        throw new InvalidRefreshTokenException;
     }
 
     public function logout(mixed $refreshToken): void

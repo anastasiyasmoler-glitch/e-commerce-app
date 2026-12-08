@@ -73,6 +73,46 @@ class RedisRefreshTokenStore implements RefreshTokenStore
         Redis::del($this->tokenKey($userId, $hash), $this->lookupKey($hash));
     }
 
+    public function rememberRotatedTokens(string $consumedPlainToken, array $tokens, int $ttlSeconds): void
+    {
+        $ttl = max(1, $ttlSeconds);
+        $encoded = json_encode($tokens, JSON_THROW_ON_ERROR);
+        Redis::setex($this->replayKey($this->hash($consumedPlainToken)), $ttl, $encoded);
+    }
+
+    public function replayRotatedTokens(string $plainToken): ?array
+    {
+        $raw = Redis::get($this->replayKey($this->hash($plainToken)));
+
+        if (! is_string($raw) || $raw === '') {
+            return null;
+        }
+
+        try {
+            $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+
+        if (
+            ! is_array($decoded)
+            || ! isset($decoded['access_token'], $decoded['refresh_token'], $decoded['token_type'], $decoded['expires_in'])
+            || ! is_string($decoded['access_token'])
+            || ! is_string($decoded['refresh_token'])
+            || ! is_string($decoded['token_type'])
+            || ! is_int($decoded['expires_in'])
+        ) {
+            return null;
+        }
+
+        return [
+            'access_token' => $decoded['access_token'],
+            'refresh_token' => $decoded['refresh_token'],
+            'token_type' => $decoded['token_type'],
+            'expires_in' => $decoded['expires_in'],
+        ];
+    }
+
     public function forgetAll(int $userId): void
     {
         $pattern = $this->tokenPrefix().$userId.':*';
@@ -135,5 +175,10 @@ class RedisRefreshTokenStore implements RefreshTokenStore
     private function lookupKey(string $hash): string
     {
         return $this->lookupPrefix().$hash;
+    }
+
+    private function replayKey(string $hash): string
+    {
+        return 'auth:refresh:replay:'.$hash;
     }
 }

@@ -125,6 +125,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Refresh rotation grace (multi-tab)
+    |--------------------------------------------------------------------------
+    |
+    | After a refresh token is consumed, parallel requests may still present the
+    | same cookie for a short window. Replay the issued token pair instead of
+    | treating the duplicate as reuse theft.
+    |
+    */
+
+    'refresh_rotation_grace_seconds' => (int) env('AUTH_REFRESH_ROTATION_GRACE_SECONDS', 30),
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

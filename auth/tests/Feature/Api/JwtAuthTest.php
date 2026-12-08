@@ -87,6 +87,26 @@ class JwtAuthTest extends TestCase
 
         $this->assertNotSame($oldRefresh, $this->refreshCookieValue($refresh));
 
+        $replayed = $this->withUnencryptedCookie((string) config('auth.refresh_cookie.name'), $oldRefresh)
+            ->postJson('/refresh');
+
+        $replayed->assertOk()
+            ->assertJsonPath('access_token', $refresh->json('access_token'));
+    }
+
+    public function test_refresh_rotation_replay_expires_after_grace_window(): void
+    {
+        config(['auth.refresh_rotation_grace_seconds' => 1]);
+
+        $login = $this->registerUser();
+        $oldRefresh = $this->refreshCookieValue($login);
+
+        $this->withUnencryptedCookie((string) config('auth.refresh_cookie.name'), $oldRefresh)
+            ->postJson('/refresh')
+            ->assertOk();
+
+        sleep(2);
+
         $this->withUnencryptedCookie((string) config('auth.refresh_cookie.name'), $oldRefresh)
             ->postJson('/refresh')
             ->assertUnauthorized();

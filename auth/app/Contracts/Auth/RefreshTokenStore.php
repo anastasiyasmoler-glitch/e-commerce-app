@@ -19,4 +19,14 @@ interface RefreshTokenStore
      * Invalidates every refresh token issued to the given user.
      */
     public function forgetAll(int $userId): void;
+
+    /**
+     * @param  array{access_token: string, refresh_token: string, token_type: string, expires_in: int}  $tokens
+     */
+    public function rememberRotatedTokens(string $consumedPlainToken, array $tokens, int $ttlSeconds): void;
+
+    /**
+     * @return array{access_token: string, refresh_token: string, token_type: string, expires_in: int}|null
+     */
+    public function replayRotatedTokens(string $plainToken): ?array;
 }
