@@ -48,15 +48,16 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 
 ### P3 — infra / tooling
 
-- [ ] 🟡 **TOOL-3–5** — release env fail-open secrets, prod seed/debug (partial elsewhere)
+- [x] 🟡 **TOOL-3–5** — fail-closed release overlays + `check-compose-release-env.sh` + `deploy.php` validate-env (`9ec5354`)
 - [x] 🟡 **TOOL-4,7** — deploy: release_path before symlink, COMPOSE_RELEASE guard, smoke after switch
 - [x] 🟡 **TOOL-8** — notification vendor volume documented (README + compose comment; release overlay drops mount)
 - [x] 🟡 **TOOL-9** — `restart: unless-stopped` on kafka/nginx/sql( postgres)/clickhouse; Kafka readiness wait in `fullstack.sh`
 - [x] 🟡 **MESS-22** — `notification/docs/kafka-broker.md` (`c9d507d`)
 - [x] ✅ **MESS-23** — `packages/ecommerce-kafka-publish` wired in catalog + order Kafka/outbox publishers; notification DLQ keeps `notification_log_id` key (no duplicated catalog/order rules)
 - [x] ✅ **TOOL-13** — pre-push + integration tests require `ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1`; DB name guard
-- [ ] ⬜ **TOOL-16,21–25** — strict_types (mass), docker hygiene, seed JPEGs
-- [x] 🟡 **TOOL-18** — composer vendor cache action, workflow `permissions`, push limited to main/develop; Dependabot (`.github/dependabot.yml`)
+- [ ] 🟡 **TOOL-16** — mass `strict_types` across 6 Laravel apps (policy in `docs/php-strict-types-policy.md`)
+- [x] 🟡 **TOOL-21–25** — root `.dockerignore`, seed JPEG README, incremental `strict_types` on order exceptions + `ProductImageMap`
+- [x] 🟡 **TOOL-18** — Dependabot, composer cache, workflow `permissions`; push on all branches (`8e6a10f`)
 - [x] 🟡 **TOOL-20** — `packages/ecommerce-observability` (metrics middleware + tracer helpers); order + notification wired
 - [x] ✅ **RECO-24** — analytics scaffold removed (`00a5625`); default `users` migration dropped (sessions use file driver)
 
