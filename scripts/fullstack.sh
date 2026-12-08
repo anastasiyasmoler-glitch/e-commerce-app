@@ -27,8 +27,14 @@ compose() {
   if [ "${COMPOSE_RELEASE:-0}" = "1" ] && [ -f "$ROOT/$dir/docker-compose.release.yml" ]; then
     release_file="-f docker-compose.release.yml"
   fi
+  spa_file=""
+  spa_profile=""
+  if [ "${COMPOSE_SPA:-0}" = "1" ] && [ -f "$ROOT/$dir/docker-compose.spa.yml" ]; then
+    spa_file="-f docker-compose.spa.yml"
+    spa_profile="--profile spa"
+  fi
   # shellcheck disable=SC2086
-  (cd "$dir" && COMPOSE_PROJECT_NAME="$project" docker compose $STACK_FILES $ghcr_file $release_file "$@")
+  (cd "$dir" && COMPOSE_PROJECT_NAME="$project" docker compose $STACK_FILES $ghcr_file $release_file $spa_file $spa_profile "$@")
 }
 
 status_stack() {
@@ -131,7 +137,11 @@ up_stack() {
   echo "Full stack is up. API: https://localhost (gateway only on host :443)."
   echo "Observability: Grafana http://localhost:3000  Prometheus http://localhost:9090  Jaeger http://localhost:16686"
   echo "Dev mail: Auth Mailhog http://localhost:8025, Notification http://localhost:8026"
-  echo "SPAs: cd frontend && npm run dev  |  cd admin && npm run dev"
+  if [ "${COMPOSE_SPA:-0}" = "1" ]; then
+    echo "SPAs (docker): http://127.0.0.1:5173 storefront  |  http://127.0.0.1:5174 admin"
+  else
+    echo "SPAs: cd frontend && npm run dev  |  cd admin && npm run dev  (or COMPOSE_SPA=1 for nginx images)"
+  fi
 }
 
 down_stack() {

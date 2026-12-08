@@ -114,6 +114,8 @@ task('app:docker:up', function (): void {
         'GHCR_IMAGE_SEARCH',
         'GHCR_IMAGE_ANALYTICS',
         'GHCR_IMAGE_RECOMMENDATION',
+        'GHCR_IMAGE_STOREFRONT',
+        'GHCR_IMAGE_ADMIN',
     ] as $var) {
         $value = getenv($var);
         if (is_string($value) && $value !== '') {
