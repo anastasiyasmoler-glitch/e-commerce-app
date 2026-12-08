@@ -50,6 +50,22 @@ deploy_shared_root() {
   return 1
 }
 
+wait_for_kafka() {
+  attempts=0
+  max_attempts=30
+  while [ "$attempts" -lt "$max_attempts" ]; do
+    if compose notification exec -T kafka /opt/kafka/bin/kafka-broker-api-versions.sh \
+        --bootstrap-server localhost:9092 \
+        --command-config /tmp/kafka_client.properties >/dev/null 2>&1; then
+      return 0
+    fi
+    attempts=$((attempts + 1))
+    sleep 2
+  done
+  echo "ERROR: Kafka did not become ready within $((max_attempts * 2)) seconds" >&2
+  exit 1
+}
+
 materialize_deploy_env() {
   shared_root=$(deploy_shared_root) || return 0
   for dir in auth notification catalog order search analytics recommendation; do
@@ -90,11 +106,11 @@ up_stack() {
   ensure_network
   materialize_deploy_env
   echo "Starting Kafka (notification)..."
-  compose notification up -d kafka || {
-    echo "WARNING: Kafka failed to start (port in use?); continuing if already running" >&2
-  }
+  if ! compose notification up -d kafka; then
+    echo "WARNING: Kafka compose up failed (port in use?); checking existing broker..." >&2
+  fi
   echo "Waiting for Kafka..."
-  sleep 5
+  wait_for_kafka
 
   start_service auth 1
   start_service catalog 1

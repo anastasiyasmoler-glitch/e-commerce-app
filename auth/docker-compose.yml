@@ -1,6 +1,7 @@
 services:
   sql:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: marketplace
       POSTGRES_PASSWORD: marketplace
@@ -125,6 +126,7 @@ services:
     build:
       context: ./docker/nginx
       dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"

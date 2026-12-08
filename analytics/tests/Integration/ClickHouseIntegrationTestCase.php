@@ -38,9 +38,22 @@ abstract class ClickHouseIntegrationTestCase extends TestCase
 
     protected function truncateClickHouseRollups(): void
     {
+        if (getenv('ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE') !== '1') {
+            $this->markTestSkipped(
+                'Refusing TRUNCATE: set ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1 only against a disposable ClickHouse instance.'
+            );
+        }
+
+        $database = (string) config('clickhouse.database');
+        if ($database !== 'analytics' && ! str_ends_with($database, '_test')) {
+            $this->markTestSkipped(
+                "Refusing TRUNCATE on ClickHouse database '{$database}'; use analytics or a *_test database."
+            );
+        }
+
         $client = $this->app->make(ClickHouseClientFactory::class)->make();
         foreach (['events_raw', 'registrations_daily', 'orders_daily', 'search_daily', 'search_query_daily'] as $table) {
-            $client->write("TRUNCATE TABLE IF EXISTS analytics.{$table}");
+            $client->write("TRUNCATE TABLE IF EXISTS {$database}.{$table}");
         }
     }
 }

@@ -46,11 +46,21 @@ host('production')
     ->setRemoteUser(getenv('DEPLOY_USER') ?: 'ubuntu')
     ->setDeployPath(getenv('DEPLOY_PATH') ?: '~/e-commerce-app');
 
-desc('Copy shared .env into current release (Docker bind mounts cannot use Deployer symlinks)');
+desc('Refuse deploy without release overlay (bind-mount dev compose keeps stale code)');
+task('app:deploy:guard', function (): void {
+    $release = getenv('COMPOSE_RELEASE') ?: '1';
+    if ($release !== '1') {
+        throw new \RuntimeException(
+            'Set COMPOSE_RELEASE=1 for VM deploy (docker-compose.release.yml + force-recreate in fullstack.sh).'
+        );
+    }
+});
+
+desc('Copy shared .env into the pending release (Docker bind mounts cannot use Deployer symlinks)');
 task('app:materialize:env', function (): void {
     foreach (get('shared_files') as $relative) {
         $shared = '{{deploy_path}}/shared/'.$relative;
-        $current = '{{deploy_path}}/current/'.$relative;
+        $release = '{{release_path}}/'.$relative;
 
         run(<<<BASH
 set -e
@@ -58,9 +68,9 @@ if [ ! -f "{$shared}" ]; then
   echo "Skip {$relative}: missing {$shared}" >&2
   exit 0
 fi
-if [ -L "{$current}" ] || [ ! -f "{$current}" ]; then
-  rm -f "{$current}"
-  cp "{$shared}" "{$current}"
+if [ -L "{$release}" ] || [ ! -f "{$release}" ]; then
+  rm -f "{$release}"
+  cp "{$shared}" "{$release}"
 fi
 BASH);
     }
@@ -88,9 +98,9 @@ task('app:smoke', function (): void {
     ]);
 });
 
-desc('Build and start full stack from current release');
+desc('Build and start full stack from the pending release (before current symlink switches)');
 task('app:docker:up', function (): void {
-    cd('{{deploy_path}}/current');
+    cd('{{release_path}}');
     run('chmod +x scripts/fullstack.sh');
     $noBuild = getenv('FULLSTACK_NO_BUILD') ?: '0';
     $useGhcr = getenv('COMPOSE_USE_GHCR') ?: '0';
@@ -121,10 +131,11 @@ desc('Deploy monorepo with Docker Compose');
 // deploy:prepare already runs lock, release, update_code, shared, writable — do not repeat.
 task('deploy', [
     'deploy:prepare',
-    'deploy:symlink',
+    'app:deploy:guard',
     'app:materialize:env',
     'app:docker:network',
     'app:docker:up',
+    'deploy:symlink',
     'app:smoke',
     'deploy:unlock',
     'deploy:cleanup',

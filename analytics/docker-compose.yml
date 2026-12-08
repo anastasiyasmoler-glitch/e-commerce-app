@@ -1,6 +1,7 @@
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:24.8
+    restart: unless-stopped
     environment:
       CLICKHOUSE_DB: analytics
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
@@ -88,6 +89,7 @@ services:
     build:
       context: ./docker/nginx
       dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8447:443"
       - "127.0.0.1:8087:80"
