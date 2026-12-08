@@ -213,14 +213,14 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | SEAR-1 | fixed | search/internal/kafka/consumer.go retry/DLQ pattern |
 | SEAR-10 | partial | search readyz generic errors + metrics (partial consumer metrics) |
 | SEAR-11 | fixed | search post_filter facets 4c9bca5 |
-| SEAR-12 | open | open: go 1.23 toolchain / govulncheck gap |
-| SEAR-13 | open | open: golangci-lint not in CI (partial local) |
+| SEAR-12 | fixed | search go 1.24 + govulncheck in CI lint job |
+| SEAR-13 | fixed | .github/workflows/search.yml golangci-lint v2.1.6 |
 | SEAR-14 | fixed | search categories mget degrade |
-| SEAR-15 | open | open: map[string]any parsing in indexer |
+| SEAR-15 | fixed | search/internal/indexing/parse.go json.RawMessage IDs |
 | SEAR-16 | partial | search ensureProductsMapping patch |
 | SEAR-17 | fixed | search empty page + price sort id tiebreaker |
 | SEAR-18 | fixed | search Dockerfile TARGETARCH .dockerignore restart |
-| SEAR-19 | partial | search opensearch.BootstrapIndices extract partial |
+| SEAR-19 | fixed | search/internal/opensearch/bootstrap.go cmd server consumer |
 | SEAR-2 | fixed | search/docker-compose.release.yml internal OpenSearch |
 | SEAR-20 | fixed | search rate_limit_test stale_guard_test |
 | SEAR-21 | fixed | search/docs/events.md filters + offsets |
@@ -275,7 +275,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | TOOL-16 | partial | docs/php-strict-types-policy.md incremental only |
 | TOOL-17 | open | open: GHCR images unused by deploy |
 | TOOL-18 | fixed | dependabot composer cache 8e6a10f push all branches |
-| TOOL-19 | open | open: Go version drift search vs CI |
+| TOOL-19 | fixed | search go.mod Dockerfile README CI go 1.24 aligned |
 | TOOL-2 | fixed | docker-compose.release internal-only ports |
 | TOOL-20 | partial | packages/ecommerce-observability all Laravel services 11c660f |
 | TOOL-21 | partial | root .dockerignore + seed JPEG README partial |
