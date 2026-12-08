@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * @property array<string, mixed> $payload
+ * @property Carbon|null $locked_until
+ * @property Carbon|null $dead_at
+ * @property Carbon|null $published_at
  */
 #[Fillable([
     'topic',

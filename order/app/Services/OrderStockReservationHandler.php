@@ -7,6 +7,7 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Support\OrderEventPayload;
+use App\Support\StockReservationFailure;
 use Illuminate\Support\Facades\DB;
 
 class OrderStockReservationHandler
@@ -117,6 +118,10 @@ class OrderStockReservationHandler
         $order = $this->orders->findById($orderId);
 
         if ($order === null) {
+            return;
+        }
+
+        if (! StockReservationFailure::shouldCancelOrder($payload)) {
             return;
         }
 

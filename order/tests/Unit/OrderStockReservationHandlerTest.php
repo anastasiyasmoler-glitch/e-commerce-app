@@ -57,13 +57,28 @@ class OrderStockReservationHandlerTest extends TestCase
         $this->assertSame('stock.release_requested', OutboxMessage::query()->value('topic'));
     }
 
+    public function test_reservation_failed_skips_cancel_for_infrastructure_failures(): void
+    {
+        $order = $this->seedCreatedOrder();
+
+        $this->app->make(OrderStockReservationHandler::class)->handle('stock.reservation_failed', [
+            'order_id' => $order->id,
+            'reason' => 'infrastructure_error',
+            'failure_kind' => 'infrastructure',
+        ]);
+
+        $this->assertSame(OrderStatus::Created->value, $order->fresh()->status);
+        $this->assertDatabaseCount('outbox_messages', 0);
+    }
+
     public function test_reservation_failed_cancels_order_and_writes_order_cancelled_outbox(): void
     {
         $order = $this->seedCreatedOrder();
 
         $this->app->make(OrderStockReservationHandler::class)->handle('stock.reservation_failed', [
             'order_id' => $order->id,
-            'reason' => 'insufficient_stock',
+            'reason' => 'not_enough_available',
+            'failure_kind' => 'inventory',
         ]);
 
         $this->assertSame(OrderStatus::Cancelled->value, $order->fresh()->status);

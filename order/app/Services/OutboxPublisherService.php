@@ -53,6 +53,10 @@ class OutboxPublisherService
                         'topic' => $message->topic,
                         'attempts' => $message->attempts,
                         'error' => $exception->getMessage(),
+                        'retry_after' => $message->locked_until?->toIso8601String(),
+                        'backoff_seconds' => $message->locked_until !== null
+                            ? max(0, now()->diffInSeconds($message->locked_until, false))
+                            : null,
                     ]);
                 }
             }
