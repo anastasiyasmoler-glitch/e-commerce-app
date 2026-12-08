@@ -9,12 +9,14 @@ on:
       - 'recommendation/**'
       - 'packages/ecommerce-kafka-consume/**'
       - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/recommendation.yml'
   pull_request:
     paths:
       - 'recommendation/**'
       - 'packages/ecommerce-kafka-consume/**'
       - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/recommendation.yml'
 
 concurrency:
