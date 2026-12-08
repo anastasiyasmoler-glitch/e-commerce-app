@@ -31,8 +31,20 @@ final class KafkaEventPartitionKey
             }
         }
 
+        if (str_starts_with($topic, 'order.')) {
+            $orderId = $body['order_id'] ?? null;
+
+            if ($orderId !== null && $orderId !== '') {
+                return (string) $orderId;
+            }
+        }
+
         if (isset($body['order_id']) && $body['order_id'] !== '') {
             return (string) $body['order_id'];
+        }
+
+        if (isset($body['user_id']) && $body['user_id'] !== '') {
+            return (string) $body['user_id'];
         }
 
         return null;

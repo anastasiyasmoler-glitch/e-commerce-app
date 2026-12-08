@@ -66,6 +66,7 @@ class ProductPublishKafkaTest extends TestCase
 
         $topics = array_column($this->kafka->messages, 'topic');
         $this->assertSame(['product.unpublished'], $topics);
+        $this->assertArrayHasKey('catalog_version', $this->kafka->messages[0]['body']);
     }
 
     public function test_save_without_dirty_fields_emits_no_spurious_events(): void

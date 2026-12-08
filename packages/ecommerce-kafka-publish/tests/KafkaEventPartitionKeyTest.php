@@ -36,4 +36,18 @@ class KafkaEventPartitionKeyTest extends TestCase
 
         $this->assertSame('1001', $key);
     }
+
+    public function test_order_events_use_order_id(): void
+    {
+        $key = KafkaEventPartitionKey::for('order.created', ['order_id' => 55, 'email' => 'a@example.com']);
+
+        $this->assertSame('55', $key);
+    }
+
+    public function test_auth_events_use_user_id(): void
+    {
+        $key = KafkaEventPartitionKey::for('auth.notifications', ['user_id' => 9, 'email' => 'u@example.com']);
+
+        $this->assertSame('9', $key);
+    }
 }

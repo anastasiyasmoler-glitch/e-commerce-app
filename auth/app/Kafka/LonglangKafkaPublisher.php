@@ -6,6 +6,7 @@ namespace App\Kafka;
 
 use App\Contracts\Kafka\KafkaPublisherInterface;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaSasl;
+use Ecommerce\KafkaPublish\KafkaEventPartitionKey;
 use JsonException;
 use longlang\phpkafka\Producer\Producer;
 use longlang\phpkafka\Producer\ProducerConfig;
@@ -30,10 +31,13 @@ class LonglangKafkaPublisher implements KafkaPublisherInterface
         $producer = new Producer($config);
 
         try {
+            $key = KafkaEventPartitionKey::for($topic, $body)
+                ?? (string) ($body['email'] ?? $topic);
+
             $producer->send(
                 $topic,
                 json_encode($body, JSON_THROW_ON_ERROR),
-                (string) ($body['user_id'] ?? $body['email'] ?? $topic),
+                $key,
             );
         } finally {
             $producer->close();
