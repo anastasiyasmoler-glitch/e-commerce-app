@@ -11,6 +11,7 @@ use App\Exceptions\Stock\ReservationConflictException;
 use App\Models\Product;
 use App\Models\StockReservation;
 use App\Repositories\Contracts\StockRepositoryInterface;
+use App\Support\StockReservationFailure;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -52,10 +53,7 @@ class StockReservationService
         $items = $payload['items'] ?? [];
 
         if (! is_array($items) || $items === [] || $orderId === null || ! is_numeric($orderId)) {
-            $this->kafka->publish('stock.reservation_failed', [
-                'order_id' => $orderId,
-                'reason' => 'invalid_payload',
-            ]);
+            $this->publishReservationFailed($orderId, 'invalid_payload', 'validation');
 
             return;
         }
@@ -130,15 +128,22 @@ class StockReservationService
                 }
             });
         } catch (InsufficientStockException|InvalidReservationItemException|ReservationConflictException $exception) {
-            $this->kafka->publish('stock.reservation_failed', [
-                'order_id' => $orderId,
-                'reason' => $exception->failureReason(),
-            ]);
+            $failure = StockReservationFailure::fromThrowable($exception);
+            $this->publishReservationFailed($orderId, $failure['reason'], $failure['failure_kind']);
         } catch (Throwable $exception) {
             report($exception);
 
             throw $exception;
         }
+    }
+
+    private function publishReservationFailed(int $orderId, string $reason, string $failureKind): void
+    {
+        $this->kafka->publish('stock.reservation_failed', [
+            'order_id' => $orderId,
+            'reason' => $reason,
+            'failure_kind' => $failureKind,
+        ]);
     }
 
     /**

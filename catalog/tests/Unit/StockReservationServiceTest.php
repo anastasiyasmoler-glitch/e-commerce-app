@@ -63,7 +63,10 @@ class StockReservationServiceTest extends TestCase
         ]);
 
         $this->assertSame(0, $stock->fresh()->reserved);
-        $this->assertSame('stock.reservation_failed', $kafka->messages[array_key_last($kafka->messages)]['topic']);
+        $failed = $kafka->messages[array_key_last($kafka->messages)];
+        $this->assertSame('stock.reservation_failed', $failed['topic']);
+        $this->assertSame('not_enough_available', $failed['body']['reason']);
+        $this->assertSame('inventory', $failed['body']['failure_kind']);
     }
 
     public function test_reserve_publishes_failed_for_invalid_payload(): void
