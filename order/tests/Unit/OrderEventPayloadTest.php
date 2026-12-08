@@ -34,4 +34,21 @@ class OrderEventPayloadTest extends TestCase
         $this->assertArrayHasKey('occurred_at', $payload);
         $this->assertArrayHasKey('schema_version', $payload);
     }
+
+    #[Test]
+    public function stock_inventory_message_lists_line_items(): void
+    {
+        $order = new Order(['user_email' => 'buyer@example.com']);
+        $order->forceFill(['id' => 3]);
+        $order->setRelation('items', collect([
+            (object) ['product_id' => 7, 'store_id' => 2, 'quantity' => 3],
+        ]));
+
+        $message = OrderEventPayload::stockInventoryMessage($order);
+
+        $this->assertSame(3, $message['order_id']);
+        $this->assertSame([
+            ['product_id' => 7, 'store_id' => 2, 'quantity' => 3],
+        ], $message['items']);
+    }
 }

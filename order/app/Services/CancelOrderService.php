@@ -79,7 +79,7 @@ class CancelOrderService
                 OrderEventPayload::notificationFields($order, ['reason' => $cancelReason]),
             );
 
-            $this->kafka->publish('stock.release_requested', $this->releasePayload($order));
+            $this->kafka->publish('stock.release_requested', OrderEventPayload::stockInventoryMessage($order));
 
             if ($previousStatus === OrderStatus::PaymentPending->value) {
                 $this->dispatchPaymentIntentCancel((int) $order->id);
@@ -114,7 +114,7 @@ class CancelOrderService
             $order->loadMissing('items');
 
             if ($order->items->isNotEmpty()) {
-                $this->kafka->publish('stock.release_requested', $this->releasePayload($order));
+                $this->kafka->publish('stock.release_requested', OrderEventPayload::stockInventoryMessage($order));
             }
 
             $payment = Payment::query()
@@ -166,22 +166,5 @@ class CancelOrderService
         }
 
         CancelPaymentIntentJob::dispatch($providerPaymentId)->afterCommit();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function releasePayload(Order $order): array
-    {
-        $order->loadMissing('items');
-
-        return [
-            'order_id' => $order->id,
-            'items' => $order->items->map(fn ($item): array => [
-                'product_id' => $item->product_id,
-                'store_id' => $item->store_id,
-                'quantity' => $item->quantity,
-            ])->values()->all(),
-        ];
     }
 }

@@ -17,6 +17,7 @@ class OrderFulfillmentService
 {
     public function __construct(
         private readonly OrderRepositoryInterface $orders,
+        private readonly OrderTransitionService $transitions,
         private readonly KafkaPublisherInterface $kafka,
     ) {}
 
@@ -53,7 +54,7 @@ class OrderFulfillmentService
                 throw new OrderNotFoundException;
             }
 
-            $moved = $this->orders->transitionStatus($orderId, $fromStatus, $toStatus);
+            $moved = $this->transitions->transitionTo($orderId, $fromStatus, $toStatus);
 
             if (! $moved) {
                 throw InvalidOrderTransitionException::between($fromStatus, $toStatus);
@@ -61,10 +62,7 @@ class OrderFulfillmentService
 
             $fresh = $order->fresh() ?? $order;
 
-            $this->kafka->publish($topic, OrderEventPayload::notificationFields($fresh, [
-                'total_cents' => (int) $fresh->total_cents,
-                'currency' => (string) $fresh->currency,
-            ]));
+            $this->kafka->publish($topic, OrderEventPayload::fulfillmentFields($fresh));
 
             return $fresh;
         });

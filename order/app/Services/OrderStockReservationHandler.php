@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Enums\OrderStatus;
-use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Support\OrderEventPayload;
 use App\Support\StockReservationFailure;
@@ -16,6 +15,7 @@ class OrderStockReservationHandler
 {
     public function __construct(
         private readonly OrderRepositoryInterface $orders,
+        private readonly OrderTransitionService $transitions,
         private readonly KafkaPublisherInterface $kafka,
         private readonly OrderPaymentService $payments,
     ) {}
@@ -54,7 +54,7 @@ class OrderStockReservationHandler
         }
 
         if ($order->status === OrderStatus::Cancelled->value) {
-            $this->kafka->publish('stock.release_requested', $this->releasePayload($order));
+            $this->kafka->publish('stock.release_requested', OrderEventPayload::stockInventoryMessage($order));
 
             return;
         }
@@ -71,7 +71,7 @@ class OrderStockReservationHandler
             return;
         }
 
-        $moved = $this->orders->transitionStatus(
+        $moved = $this->transitions->transitionTo(
             $orderId,
             OrderStatus::Created->value,
             OrderStatus::StockReserved->value,
@@ -90,7 +90,7 @@ class OrderStockReservationHandler
         }
 
         if ($fresh->status === OrderStatus::Cancelled->value) {
-            $this->kafka->publish('stock.release_requested', $this->releasePayload($fresh));
+            $this->kafka->publish('stock.release_requested', OrderEventPayload::stockInventoryMessage($fresh));
 
             return;
         }
@@ -128,7 +128,7 @@ class OrderStockReservationHandler
         }
 
         DB::transaction(function () use ($order, $orderId, $payload): void {
-            $moved = $this->orders->transitionStatus(
+            $moved = $this->transitions->transitionTo(
                 $orderId,
                 OrderStatus::Created->value,
                 OrderStatus::Cancelled->value,
@@ -161,22 +161,5 @@ class OrderStockReservationHandler
         $id = (int) $orderId;
 
         return $id > 0 ? $id : null;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function releasePayload(Order $order): array
-    {
-        $order->loadMissing('items');
-
-        return [
-            'order_id' => $order->id,
-            'items' => $order->items->map(fn ($item): array => [
-                'product_id' => $item->product_id,
-                'store_id' => $item->store_id,
-                'quantity' => $item->quantity,
-            ])->values()->all(),
-        ];
     }
 }

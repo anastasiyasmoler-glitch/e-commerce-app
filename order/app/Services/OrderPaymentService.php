@@ -253,7 +253,7 @@ class OrderPaymentService
 
                 if ($confirmedOrder !== null) {
                     $this->kafka->publish('order.confirmed', OrderEventPayload::notificationFields($confirmedOrder));
-                    $this->kafka->publish('stock.commit_requested', $this->releasePayload($confirmedOrder));
+                    $this->kafka->publish('stock.commit_requested', OrderEventPayload::stockInventoryMessage($confirmedOrder));
                 }
             }
         });
@@ -434,22 +434,5 @@ class OrderPaymentService
         }
 
         return $notification->metadataOrderId !== (int) $payment->order_id;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function releasePayload(Order $order): array
-    {
-        $order->loadMissing('items');
-
-        return [
-            'order_id' => $order->id,
-            'items' => $order->items->map(fn ($item): array => [
-                'product_id' => $item->product_id,
-                'store_id' => $item->store_id,
-                'quantity' => $item->quantity,
-            ])->values()->all(),
-        ];
     }
 }
