@@ -4,7 +4,11 @@ set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 MODE="${1:-test}"
 
-if [ -x "${HOME}/.local/go/bin/go" ]; then
+CACHED_TOOLCHAIN_GO="${ROOT}/.go-path/pkg/mod/golang.org/toolchain@v0.0.1-go1.24.0.linux-amd64/bin/go"
+if [ -x "${CACHED_TOOLCHAIN_GO}" ]; then
+  export GOMODCACHE="${ROOT}/.go-path/pkg/mod"
+  export PATH="$(dirname "${CACHED_TOOLCHAIN_GO}"):${PATH}"
+elif [ -x "${HOME}/.local/go/bin/go" ]; then
   export PATH="${HOME}/.local/go/bin:${PATH}"
 fi
 

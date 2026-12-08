@@ -81,7 +81,7 @@ Then start Search / Recommendation if you use search or the assistant, and the f
 | Service | When data appears | Notes |
 | --- | --- | --- |
 | **Auth** | Every `back` container start | `php artisan db:seed` in [auth/docker/entrypoint.sh](auth/docker/entrypoint.sh). Default admin: **`admin@example.com`** / **`password`** ([auth/README.md](auth/README.md)). |
-| **Catalog** | First start on an **empty** database | `catalog:seed-demo-if-empty` in [catalog/docker/entrypoint.sh](catalog/docker/entrypoint.sh) runs demo stores/products once. |
+| **Catalog** | First start on an **empty** database | `catalog:seed-demo-if-empty` in [catalog/docker/entrypoint.sh](catalog/docker/entrypoint.sh) runs demo stores/products once. Large demo JPEGs use **Git LFS** — `git lfs pull` after clone ([catalog/README.md](catalog/README.md)). |
 | **Catalog (manual reset)** | When you want ids from 1 again | `docker compose exec back php artisan catalog:reset-demo-catalog` — wipes and reruns [CatalogSeeder](catalog/database/seeders/CatalogSeeder.php). Add `--republish` to emit Kafka events in the same step. |
 | **Order / Search / Recommendation** | No product catalog seeder | They learn products from Kafka (`product.created` / `product.updated`). Start their **consumers** (and Catalog **outbox** relay) so events are applied. |
 
@@ -156,9 +156,13 @@ Observability stack: [observability/README.md](observability/README.md). `./scri
 
 ## Tests and CI
 
+**Local hooks (repo root):** after `npm install`, Husky runs **pre-commit** (`lint:js`, `lint:php`, `lint:go`) and **pre-push** (`lint:all`, `test:all`). PHP lint uses `scripts/lint-php.sh`: **Laravel Pint** then **`composer phpstan`** on all six Laravel services (auth, catalog, notification, order, analytics, recommendation), continuing through every service even when an earlier one fails. Optional Analytics ClickHouse integration on pre-push requires `ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1` and a running ClickHouse (`TOOL-13`).
+
 Gateway nginx guard (static): `./scripts/check-gateway-auth-headers.sh` — ensures `auth_request_set` and `X-Auth-User-*` on protected API locations.
 
-Each service runs its own pipeline under `.github/workflows/<service>.yml` (and often a copy under `<service>/.github/workflows/`). From a service directory:
+GitHub Actions runs workflows from **`.github/workflows/<service>.yml` only**. Copies under `<service>/.github/workflows/` are kept in sync for documentation; they are not separate CI entry points.
+
+Each service pipeline lints with `composer lint` (Pint + PHPStan where configured) and runs PHPUnit (or Go tests for Search). From a service directory:
 
 ```bash
 # Laravel example

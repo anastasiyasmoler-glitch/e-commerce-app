@@ -1,0 +1,2 @@
+# Demo catalog product photos (~21 MB total). Use Git LFS after clone: git lfs install && git lfs pull
+catalog/database/seeders/Data/product-photos/*.jpg filter=lfs diff=lfs merge=lfs -text

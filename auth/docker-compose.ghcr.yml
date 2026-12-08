@@ -1,4 +1,12 @@
-# Pre-built GHCR image (CI: ghcr.io/<org>/<repo>/auth).
+# Pre-built GHCR images (CI: ghcr.io/<org>/<repo>/auth, optional storefront/admin-spa).
+# COMPOSE_SPA=1: set GHCR_IMAGE_STOREFRONT / GHCR_IMAGE_ADMIN in .env.deploy — deploy.php forwards them to fullstack.sh.
+# image: values stay on docker-compose.spa.yml; this overlay drops local build so pull uses GHCR tags.
 services:
   back:
     image: ${GHCR_IMAGE_AUTH:?set GHCR_IMAGE_AUTH to ghcr.io/OWNER/REPO/auth:tag}
+  storefront:
+    profiles: ["spa"]
+    build: !reset []
+  admin-spa:
+    profiles: ["spa"]
+    build: !reset []

@@ -5,8 +5,16 @@
 #   ./scripts/fullstack.sh up
 #   ./scripts/fullstack.sh down
 #
-# Alternative entry (needs Docker CLI in the orchestrator image). Run from repo root so
-# the bind mount exposes this directory at /work:
+# Alternative entry (needs Docker CLI in the orchestrator image). Prefer ./scripts/fullstack.sh on the host:
+# it uses the same repo tree without nesting Docker-in-Docker path quirks.
+#
+# Orchestrator footguns (read before using):
+# - Bind mount `.:/work` — paths inside the container are /work; stacks still talk to the host Docker
+#   daemon via /var/run/docker.sock, so compose project names and volumes are on the host.
+# - Do not use the orchestrator profile on a VM deploy with COMPOSE_RELEASE=1 — use deploy.php or
+#   ./scripts/fullstack.sh on the host so release overlays and GHCR pulls match production.
+# - network_mode: host — orchestrator shares the host network namespace (fine for local CLI only).
+#
 #   docker compose --profile orchestrator run --rm orchestrator
 #   docker compose --profile orchestrator run --rm orchestrator status
 #
