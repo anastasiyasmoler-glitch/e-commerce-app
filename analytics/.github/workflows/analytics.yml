@@ -1,15 +1,22 @@
 name: Analytics
 
+permissions:
+  contents: read
+
 on:
   push:
     paths:
       - 'analytics/**'
       - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/analytics.yml'
   pull_request:
     paths:
       - 'analytics/**'
       - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/analytics.yml'
 
 concurrency:
@@ -31,14 +38,15 @@ jobs:
           php-version: '8.5'
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: analytics
 
-      - name: Laravel Pint
-        run: php vendor/bin/pint --test
+      - name: Lint (Pint + PHPStan)
+        run: composer lint
 
-      - name: PHPStan
-        run: php vendor/bin/phpstan analyse --memory-limit=512M
+      - name: Composer audit
+        run: composer audit --locked --no-ansi --abandoned=ignore
 
   test:
     name: Unit and integration tests
@@ -60,6 +68,23 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 15
+      kafka:
+        image: apache/kafka:3.9.1
+        env:
+          CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+          KAFKA_NODE_ID: "1"
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+        ports:
+          - 9092:9092
     env:
       ANALYTICS_CLICKHOUSE_TESTS: '1'
       CLICKHOUSE_HOST: 127.0.0.1
@@ -67,6 +92,7 @@ jobs:
       CLICKHOUSE_DATABASE: analytics
       CLICKHOUSE_USERNAME: default
       CLICKHOUSE_PASSWORD: ''
+      KAFKA_BROKERS: localhost:9092
     steps:
       - uses: actions/checkout@v4
 
@@ -76,14 +102,27 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, bcmath, tokenizer
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: analytics
 
       - name: Prepare Laravel env
         run: |
           cp .env.example .env
           php artisan key:generate --force --no-interaction
           touch database/database.sqlite
+
+      - name: Wait for Kafka and create topics
+        run: |
+          for i in $(seq 1 30); do
+            if docker run --rm --network host apache/kafka:3.9.1 /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          for topic in user.registered order.created order.paid order.shipped order.completed order.cancelled search.performed; do
+            docker run --rm --network host apache/kafka:3.9.1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic "$topic"
+          done
 
       - name: PHPUnit
         run: php artisan test
