@@ -33,17 +33,17 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 
 - [x] 🟡 **CATA-16** — `ProductResource` + list `meta` (`f0793fd`); public `available` in `3f28230`
 - [x] 🟡 **CATA-12** — FK guards + unit tests (`f0793fd`, `6eaaab6`)
-- [ ] ⬜ **ORDE-19–20** — scaffold cleanup order/notification (not full restructure)
+- [x] 🟡 **ORDE-19–20** — minimal scaffold cleanup (drop Order User model/factory, `/` → `/docs`, WebRoutesTest; notification `/` → `/docs`)
 - [x] ✅ **SEAR-4–9** — verified: catalog upsert vs `stock.changed`, `catalog_version` stale guard, consumer `FirstOffset`, async `search.performed`, rate limit + `q`/attr caps, HTTP server timeouts + graceful shutdown (`search/internal/opensearch/products.go`, `search/cmd/server/main.go`, `search/internal/search/service.go`, `search/internal/httpapi/rate_limit.go`, `search/internal/kafka/consumer.go`)
 - [x] ✅ **X-SEAR-1** — empty `attributes:[]` → empty map; `handler_test.go` `TestHandlerUpsertsProductWithEmptyAttributesArray`
 
 ### P2 — frontend / admin
 
-- [ ] 📋 **FRON-1,4–9,15** — verify vs `237c0d9` / `48a71ff`
+- [x] ✅ **FRON-1,4–9,15** — verified HEAD: refresh timer + 401 interceptor (`authApi.ts`), `from_stripe` cart clear, checkout idempotency + server `total_cents`, per-user cart + `queryClient.clear()` on logout, persisted selected store, Google callback SPA (`useGoogleCallbackPage`), network retry + `isNotFoundError` vs network (`queryClient.ts`, `useProductPage`)
 - [x] **FRON-10** — admin orders pagination, status filter, order detail view
 - [x] **FRON-19** — admin analytics keys/currency/KPI labels
 - [x] 🟡 **FRON-12** — storefront CI: oxlint, build, vitest (`.github/workflows/frontend.yml`)
-- [ ] ⬜ **FRON-18,21,24** — code-split, dedupe components
+- [x] 🟡 **FRON-18,21,24** — lazy route chunks (storefront checkout/chat/orders; admin analytics/notifications/recommendations); search cards reuse `ProductCard` via `searchItemToCatalogProduct` (SearchFiltersAside / analyticsApi dedupe still open)
 - [x] 🟡 **FRON-13** — `auth/docker-compose.spa.yml` (storefront + admin-spa, `COMPOSE_SPA=1` in `fullstack.sh`); Deployer passes `GHCR_IMAGE_STOREFRONT` / `GHCR_IMAGE_ADMIN` when set
 
 ### P3 — infra / tooling
@@ -52,7 +52,7 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] 🟡 **TOOL-4,7** — deploy: release_path before symlink, COMPOSE_RELEASE guard, smoke after switch
 - [x] 🟡 **TOOL-8** — notification vendor volume documented (README + compose comment; release overlay drops mount)
 - [x] 🟡 **TOOL-9** — `restart: unless-stopped` on kafka/nginx/sql( postgres)/clickhouse; Kafka readiness wait in `fullstack.sh`
-- [ ] 🟡 **MESS-22** — Kafka volume doc
+- [x] 🟡 **MESS-22** — `notification/docs/kafka-broker.md` (`c9d507d`)
 - [x] 🟡 **MESS-23** — `packages/ecommerce-kafka-publish` wired in catalog (`76beb3b`, `f0793fd`)
 - [x] ✅ **TOOL-13** — pre-push + integration tests require `ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1`; DB name guard
 - [ ] ⬜ **TOOL-16,21–25** — strict_types (mass), docker hygiene, seed JPEGs
@@ -62,8 +62,9 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 
 ### P4 — docs / tests only
 
-- [ ] 🟡 **MESS-30, SAGA-28, ORDE-26, FRON-23** — partly done (`6eaaab6`, `216cc2b`); sync OpenAPI/README
-- [ ] ⬜ **SAGA-27, ORDE-27, RECO-25** — more consumer/contract/failure tests
+- [x] 🟡 **MESS-30, SAGA-28, ORDE-26, FRON-23** — docs sync (`c9d507d`: events, order OpenAPI, frontend README)
+- [x] 🟡 **SAGA-27, ORDE-27** — `ExpireStaleOrdersTest` + `OrderEventPayloadTest` (`9ed800f`); RECO-25 still open
+- [ ] ⬜ **RECO-25** — more recommendation consumer/failure tests
 - [ ] ⬜ **SEAR-20, SEAR-19** — tests + layering refactor (large)
 
 ## Out of scope for “one sprint”
