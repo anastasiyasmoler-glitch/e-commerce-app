@@ -7,7 +7,6 @@ use App\Jobs\SendNotificationEmailJob;
 use App\Mail\OrderCancelledMail;
 use App\Mail\OrderCompletedMail;
 use App\Mail\OrderConfirmedMail;
-use App\Mail\OrderPaidMail;
 use App\Mail\OrderPaymentFailedMail;
 use App\Mail\OrderShippedMail;
 use App\Mail\UserRegisteredMail;
@@ -35,13 +34,8 @@ class NotificationDispatchService
     {
         $this->assertKnownEvent($event);
 
-        if ($event === 'order.confirmed' && isset($payload['order_id'])) {
-            $paidDedupe = NotificationDedupeKey::forEvent('order.paid', $recipient, $payload);
-            $paidExisting = $this->logs->findInFlightOrSentByDedupeKey($paidDedupe);
-
-            if ($paidExisting !== null) {
-                return $paidExisting;
-            }
+        if ($event === 'order.paid') {
+            throw new InvalidArgumentException('order.paid is acknowledged by the consumer; use order.confirmed for receipt email.');
         }
 
         $dedupeKey = NotificationDedupeKey::forEvent($event, $recipient, $payload);
@@ -196,7 +190,7 @@ class NotificationDispatchService
     {
         return match ($event) {
             'user.registered' => new UserRegisteredMail($payload),
-            'order.paid' => new OrderPaidMail($payload),
+            'order.paid' => new OrderConfirmedMail($payload),
             'order.confirmed' => new OrderConfirmedMail($payload),
             'order.cancelled' => new OrderCancelledMail($payload),
             'order.payment_failed' => new OrderPaymentFailedMail($payload),

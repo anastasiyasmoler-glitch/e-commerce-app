@@ -4,12 +4,11 @@ namespace Tests\Unit;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Jobs\SendNotificationEmailJob;
-use App\Mail\OrderPaidMail;
+use App\Mail\OrderConfirmedMail;
 use App\Mail\UserRegisteredMail;
 use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
 use App\Services\NotificationDispatchService;
-use App\Support\NotificationDedupeKey;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Support\Facades\Bus;
 use Mockery;
@@ -24,7 +23,7 @@ class NotificationDispatchServiceTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_deliver_sends_order_paid_mailable(): void
+    public function test_deliver_uses_confirmed_template_for_legacy_order_paid_logs(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -45,7 +44,7 @@ class NotificationDispatchServiceTest extends TestCase
         $logs->shouldReceive('markSent')->once()->with($log)->andReturn($log);
 
         $mailer = Mockery::mock(Mailer::class);
-        $mailer->shouldReceive('send')->once()->with(Mockery::type(OrderPaidMail::class));
+        $mailer->shouldReceive('send')->once()->with(Mockery::type(OrderConfirmedMail::class));
 
         $service = new NotificationDispatchService(
             $logs,
@@ -55,55 +54,19 @@ class NotificationDispatchServiceTest extends TestCase
         $service->deliver('507f1f77bcf86cd799439011');
     }
 
-    public function test_enqueue_skips_confirmed_email_when_paid_log_exists(): void
+    public function test_enqueue_rejects_order_paid_events(): void
     {
         Bus::fake();
 
-        $paidLog = $this->pendingLog();
-        $paidLog->forceFill(['event' => 'order.paid', 'status' => NotificationLog::STATUS_SENT]);
-
-        $payload = ['order_id' => 9, 'email' => 'buyer@example.com'];
-        $paidDedupe = NotificationDedupeKey::forEvent('order.paid', 'buyer@example.com', $payload);
-
-        $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
-        $logs->shouldReceive('findInFlightOrSentByDedupeKey')
-            ->once()
-            ->with($paidDedupe)
-            ->andReturn($paidLog);
-        $logs->shouldNotReceive('createPending');
-
         $service = new NotificationDispatchService(
-            $logs,
-            Mockery::mock(Mailer::class),
-            Mockery::mock(KafkaPublisherInterface::class),
-        );
-        $result = $service->enqueue('order.confirmed', 'buyer@example.com', $payload);
-
-        $this->assertSame($paidLog, $result);
-        Bus::assertNothingDispatched();
-    }
-
-    public function test_enqueue_returns_existing_log_without_duplicate_job(): void
-    {
-        Bus::fake();
-
-        $existing = $this->pendingLog();
-        $existing->forceFill(['status' => NotificationLog::STATUS_SENT]);
-
-        $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
-        $logs->shouldReceive('findInFlightOrSentByDedupeKey')->once()->andReturn($existing);
-        $logs->shouldNotReceive('createPending');
-
-        $service = new NotificationDispatchService(
-            $logs,
+            Mockery::mock(NotificationLogRepositoryInterface::class),
             Mockery::mock(Mailer::class),
             Mockery::mock(KafkaPublisherInterface::class),
         );
 
-        $result = $service->enqueue('order.paid', 'buyer@example.com', ['order_id' => 5, 'email' => 'buyer@example.com']);
+        $this->expectException(\InvalidArgumentException::class);
 
-        $this->assertSame($existing, $result);
-        Bus::assertNothingDispatched();
+        $service->enqueue('order.paid', 'buyer@example.com', ['order_id' => 5, 'email' => 'buyer@example.com']);
     }
 
     public function test_enqueue_creates_pending_log_and_dispatches_job(): void
