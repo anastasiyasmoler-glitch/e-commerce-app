@@ -13,7 +13,6 @@ return [
         'password' => env('KAFKA_SASL_PASSWORD', ''),
     ],
     'consumer_group' => env('KAFKA_CONSUMER_GROUP', 'analytics-service-group'),
-    'consumer_instance_id' => env('KAFKA_CONSUMER_INSTANCE_ID'),
     'consumer_handler' => [
         'max_attempts' => (int) env('KAFKA_CONSUMER_HANDLER_MAX_ATTEMPTS', 10),
         'backoff_base_ms' => (int) env('KAFKA_CONSUMER_HANDLER_BACKOFF_BASE_MS', 500),
