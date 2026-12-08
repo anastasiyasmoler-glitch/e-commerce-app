@@ -30,14 +30,9 @@ func main() {
 	osClient := opensearch.NewClient(cfg.OpenSearchURL)
 
 	bootstrapCtx, cancelBootstrap := context.WithTimeout(context.Background(), 30*time.Second)
-	if err := osClient.EnsureProductsIndex(bootstrapCtx); err != nil {
+	if err := opensearch.BootstrapIndices(bootstrapCtx, osClient); err != nil {
 		cancelBootstrap()
-		slog.Error("opensearch products index bootstrap failed", "err", err)
-		os.Exit(1)
-	}
-	if err := osClient.EnsureCategoriesIndex(bootstrapCtx); err != nil {
-		cancelBootstrap()
-		slog.Error("opensearch categories index bootstrap failed", "err", err)
+		slog.Error("opensearch index bootstrap failed", "err", err)
 		os.Exit(1)
 	}
 	cancelBootstrap()

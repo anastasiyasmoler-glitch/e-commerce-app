@@ -32,12 +32,8 @@ func main() {
 	bootstrapCtx, cancelBootstrap := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancelBootstrap()
 
-	if err := osClient.EnsureProductsIndex(bootstrapCtx); err != nil {
-		slog.Error("opensearch products index bootstrap failed", "err", err)
-		os.Exit(1)
-	}
-	if err := osClient.EnsureCategoriesIndex(bootstrapCtx); err != nil {
-		slog.Error("opensearch categories index bootstrap failed", "err", err)
+	if err := opensearch.BootstrapIndices(bootstrapCtx, osClient); err != nil {
+		slog.Error("opensearch index bootstrap failed", "err", err)
 		os.Exit(1)
 	}
 

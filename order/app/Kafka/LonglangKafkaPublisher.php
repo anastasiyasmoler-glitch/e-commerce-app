@@ -4,6 +4,7 @@ namespace App\Kafka;
 
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaProducerTimeouts;
 use Ecommerce\KafkaConsume\Concerns\AppliesKafkaSasl;
+use Ecommerce\KafkaPublish\KafkaEventPartitionKey;
 use JsonException;
 use longlang\phpkafka\Producer\Producer;
 use longlang\phpkafka\Producer\ProducerConfig;
@@ -32,7 +33,7 @@ class LonglangKafkaPublisher
     {
         $producer = $this->producer();
 
-        $messageKey = $key ?? (string) ($body['order_id'] ?? $body['product_id'] ?? $topic);
+        $messageKey = $key ?? KafkaEventPartitionKey::for($topic, $body) ?? $topic;
         $producer->send($topic, json_encode($body, JSON_THROW_ON_ERROR), $messageKey);
     }
 

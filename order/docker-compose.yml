@@ -53,6 +53,7 @@ services:
     volumes:
       - .:/var/www/html
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);\""]
       interval: 5s
@@ -96,6 +97,7 @@ services:
     volumes:
       - .:/var/www/html
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
       sql:
         condition: service_healthy
@@ -133,6 +135,7 @@ services:
     volumes:
       - .:/var/www/html
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
       sql:
         condition: service_healthy
@@ -169,6 +172,7 @@ services:
     volumes:
       - .:/var/www/html
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
       sql:
         condition: service_healthy
@@ -209,6 +213,7 @@ services:
     volumes:
       - .:/var/www/html
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
       sql:
         condition: service_healthy
