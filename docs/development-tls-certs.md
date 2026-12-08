@@ -1,6 +1,6 @@
 # Development TLS certificates (nginx)
 
-Private keys and certificates for service nginx **must not** be committed. Each Laravel/Go service keeps only `docker/nginx/certs/.gitkeep` in git; `*.pem` and `*.key` are listed in `.gitignore`.
+Private keys and certificates for service nginx **must not** be committed. Each backend service keeps only `docker/nginx/certs/.gitkeep` in git (Auth, Notification, Catalog, Order, Search, Analytics, Recommendation); `*.pem` and `*.key` are listed in `.gitignore`. If a key was committed historically, remove it with `git rm --cached` and regenerate locally — never commit `localhost.key` / `localhost.pem`.
 
 ## Generate locally
 

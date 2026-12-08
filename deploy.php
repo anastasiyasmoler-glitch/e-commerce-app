@@ -4,8 +4,9 @@ namespace Deployer;
 
 require 'recipe/common.php';
 
-// Laptop: composer install && source .env.deploy && vendor/bin/dep deploy production
+// Laptop: composer install && set -a && source .env.deploy && set +a && vendor/bin/dep deploy production
 // First time on VM: vendor/bin/dep deploy:setup production  (creates shared/ + releases/)
+// With COMPOSE_USE_GHCR=1, export GHCR_IMAGE_* in .env.deploy — app:docker:up forwards them to fullstack.sh.
 
 set('application', 'e-commerce-app');
 set('keep_releases', 3);

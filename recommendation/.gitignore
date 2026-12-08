@@ -26,6 +26,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-docker/nginx/certs/
+/docker/nginx/certs/*.pem
+/docker/nginx/certs/*.key
+!/docker/nginx/certs/.gitkeep
 
 /database/database.sqlite

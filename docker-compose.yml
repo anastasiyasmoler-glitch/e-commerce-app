@@ -5,8 +5,10 @@
 #   ./scripts/fullstack.sh up
 #   ./scripts/fullstack.sh down
 #
-# Alternative entry (needs Docker CLI in the orchestrator image):
-#   docker compose run --rm orchestrator up
+# Alternative entry (needs Docker CLI in the orchestrator image). Run from repo root so
+# the bind mount exposes this directory at /work:
+#   docker compose --profile orchestrator run --rm orchestrator
+#   docker compose --profile orchestrator run --rm orchestrator status
 #
 # Full-stack mode publishes only the Auth gateway on host 443 (see docker-compose.fullstack.yml per service).
 # Storefront / Admin: npm run dev on :5173 / :5174.
@@ -21,5 +23,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/work
     working_dir: /work
-    entrypoint: ["/bin/sh", "/work/scripts/fullstack.sh"]
+    entrypoint: ["/bin/sh", "scripts/fullstack.sh"]
+    command: ["up"]
     profiles: ["orchestrator"]

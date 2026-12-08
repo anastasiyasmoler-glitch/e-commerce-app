@@ -32,3 +32,12 @@ order/docker/nginx/certs/*.key
 analytics/docker/nginx/certs/*.pem
 analytics/docker/nginx/certs/*.key
 !analytics/docker/nginx/certs/.gitkeep
+notification/docker/nginx/certs/*.pem
+notification/docker/nginx/certs/*.key
+!notification/docker/nginx/certs/.gitkeep
+search/docker/nginx/certs/*.pem
+search/docker/nginx/certs/*.key
+!search/docker/nginx/certs/.gitkeep
+recommendation/docker/nginx/certs/*.pem
+recommendation/docker/nginx/certs/*.key
+!recommendation/docker/nginx/certs/.gitkeep
