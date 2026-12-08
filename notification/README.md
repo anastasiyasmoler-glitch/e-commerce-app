@@ -74,6 +74,17 @@ Dev compose bind-mounts the repo and uses a **named `vendor` volume** so `compos
 
 See `.env.example` (`KAFKA_*`, MongoDB, mail, `TRUSTED_PROXIES` when behind the gateway).
 
+### Queue driver (ORDE-17)
+
+SMTP delivery runs on the Laravel queue (`SendNotificationEmailJob`). Dev compose starts a dedicated `queue` service (`queue:work`).
+
+| Variable | Dev default | Notes |
+| --- | --- | --- |
+| `QUEUE_CONNECTION` | `database` | Jobs table in the service SQL database (see `config/queue.php`). |
+| `KAFKA_MAX_ATTEMPTS` | `3` | Maps to job `$tries` and exponential backoff from `KAFKA_BACKOFF_BASE_MS`. |
+
+For local tests, `QUEUE_CONNECTION=sync` in `.env` runs jobs inline. Production should use `database` or Redis with a worker container; do not route notification email through the Kafka consumer process.
+
 ## Testing
 
 ```bash

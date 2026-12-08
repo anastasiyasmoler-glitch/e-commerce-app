@@ -30,8 +30,8 @@ Email delivery: up to `KAFKA_MAX_ATTEMPTS` (default 3) via Laravel queue with ex
 | --- | --- |
 | Kafka consumer | Manual offset commit after the handler returns success (`ecommerce-kafka-consume`). Transient handler errors retry; irrecoverable poison payloads may land on `notifications.consumer.dlq` when enabled. |
 | `order.paid` | Acknowledged with **no email**; `order.confirmed` sends the receipt (SAGA-25 / ORDE-11). |
-| Mongo log + queue job | `NotificationDispatchService::enqueue` inserts the log, then dispatches `SendNotificationEmailJob` — **not one atomic transaction**. A crash between the two can leave a pending log and a later retry; dedupe keys limit duplicate mail under normal redelivery. |
-| SMTP DLQ | After queue retries exhaust, status moves to DLQ and the fact may be published to `notifications.dlq`; Kafka publish failure leaves the log in DLQ state without a guaranteed broker copy (see unit tests). |
+| Mongo log + queue job | `NotificationDispatchService::enqueue` inserts the log, then dispatches `SendNotificationEmailJob::dispatch(...)->afterCommit()`. Duplicate Kafka deliveries are suppressed by `dedupe_key` on pending/sent logs (MESS-31 / ORDE-11). |
+| SMTP DLQ | After queue retries exhaust, Mongo status is set to **DLQ first** (`markDlq`), then the fact is published to `notifications.dlq` with the shared Kafka envelope. Kafka publish failure leaves the log in DLQ state without a guaranteed broker copy (ORDE-12; see unit tests). |
 
 This is **at-least-once** processing with dedupe and idempotent handlers where possible, not exactly-once email delivery.
 
