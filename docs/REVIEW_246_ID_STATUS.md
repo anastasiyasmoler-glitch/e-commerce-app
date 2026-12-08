@@ -6,9 +6,9 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 
 ## Summary
 
-- **fixed:** 121
-- **partial:** 97
-- **open:** 28
+- **fixed:** 127
+- **partial:** 92
+- **open:** 27
 - **total:** 246
 
 **Legend:** `fixed` = remediated on branch · `partial` = improved but not fully closed · `open` = not addressed.
@@ -30,13 +30,13 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | MESS-18 | partial | packages/ecommerce-kafka-consume AppliesKafkaProducerTimeouts (partial: per-msg producer) |
 | MESS-19 | partial | recommendation consumer session tuning (partial: long Gemini batches) |
 | MESS-2 | fixed | order CancelOrderService releases stock on created cancel; ExpireStaleOrdersService |
-| MESS-20 | partial | analytics events_raw event_id column migration (partial: not all producers) |
-| MESS-21 | partial | analytics PII hash migration (partial: legacy rows) |
+| MESS-20 | fixed | analytics KafkaEventEnvelope::stamp on ingest + events_raw event_id/occurred_at columns |
+| MESS-21 | fixed | analytics ingest email/name hash + 05_gdpr_redact_legacy_pii.sql + clickhouse-migrations.md |
 | MESS-22 | partial | notification/docs/kafka-broker.md documents volume/persistence |
 | MESS-23 | fixed | packages/ecommerce-kafka-publish wired catalog/order |
 | MESS-24 | partial | KafkaEventPartitionKey.php (partial: not all events) |
 | MESS-25 | partial | AppliesKafkaConsumerIdentity removes static instance id (partial) |
-| MESS-26 | partial | analytics consumer offset commit (partial: batch counter) |
+| MESS-26 | fixed | packages/ecommerce-kafka-consume ManualCommit discard batch + AppliesKafkaConsumerFetchSize |
 | MESS-27 | fixed | search/docs/events.md FirstOffset |
 | MESS-28 | fixed | notification subscribes order.payment_failed/shipped/completed |
 | MESS-29 | partial | order OutboxKafkaPublisher envelope stamp 8c91423 |
@@ -193,17 +193,17 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | RECO-2 | partial | recommendation/docker-compose.release.yml |
 | RECO-20 | open | open: Gemini embed without taskType |
 | RECO-21 | open | open: ensureCollection every search |
-| RECO-22 | open | open: PHPStan absent recommendation (partial analytics) |
+| RECO-22 | fixed | recommendation + analytics phpstan.neon.dist; root/service CI runs PHPStan |
 | RECO-23 | open | open: array contracts in recommendation |
 | RECO-24 | fixed | analytics scaffold removed users migration |
 | RECO-25 | fixed | recommendation DLQ contract tests e3dc98c |
 | RECO-26 | partial | recommendation README/docs sync |
 | RECO-3 | partial | analytics/docker-compose.release.yml partial ClickHouse |
 | RECO-4 | fixed | analytics consumer no commit on ClickHouse error |
-| RECO-5 | partial | analytics event_id dedupe partial |
-| RECO-6 | partial | analytics occurred_at column partial producers |
+| RECO-5 | fixed | analytics eventAlreadyStored + KafkaEventEnvelope::stamp before insert |
+| RECO-6 | fixed | analytics resolveOccurredAt + envelope stamp for events_raw.occurred_at |
 | RECO-7 | partial | analytics revenue excludes cancelled partial currency |
-| RECO-8 | partial | analytics clickhouse migrate docs partial |
+| RECO-8 | partial | analytics docs/clickhouse-migrations.md + 05_gdpr (partial: no automated runner) |
 | RECO-9 | partial | analytics batch insert partial |
 
 ### Search (21)

@@ -61,7 +61,7 @@ Query parameters: `from`, `to` (date range). Schemas in OpenAPI.
 | `events_raw` | Staging table (one row per Kafka message) |
 | `*_daily` tables | Rollups via materialized views |
 
-SQL initialization: `docker/clickhouse/init/`.
+SQL initialization: `docker/clickhouse/init/`. Manual upgrades on existing volumes: [docs/clickhouse-migrations.md](docs/clickhouse-migrations.md).
 
 ## Docker services
 

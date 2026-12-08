@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Infrastructure\ClickHouseClientFactory;
 use Carbon\CarbonImmutable;
+use Ecommerce\KafkaConsume\KafkaEventEnvelope;
 use Illuminate\Support\Str;
 use JsonException;
 
@@ -18,6 +19,7 @@ class AnalyticsEventIngestService
      */
     public function handle(string $topic, array $payload): void
     {
+        $payload = KafkaEventEnvelope::stamp($payload);
         $occurredAt = $this->resolveOccurredAt($payload);
         $payload = $this->redactSensitiveFields($topic, $payload);
 

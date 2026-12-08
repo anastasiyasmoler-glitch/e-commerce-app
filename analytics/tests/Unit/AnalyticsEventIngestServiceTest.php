@@ -11,6 +11,36 @@ use Tests\TestCase;
 
 class AnalyticsEventIngestServiceTest extends TestCase
 {
+    public function test_handle_stamps_missing_event_id_and_occurred_at_in_payload(): void
+    {
+        $client = Mockery::mock(Client::class);
+        $client->shouldReceive('select')
+            ->once()
+            ->andReturn($this->clickHouseStatement(['total' => 0]));
+        $client->shouldReceive('insert')
+            ->once()
+            ->withArgs(function (string $table, array $rows, array $columns): bool {
+                if ($table !== 'events_raw' || $columns !== ['event_id', 'topic', 'payload', 'occurred_at']) {
+                    return false;
+                }
+
+                $decoded = json_decode((string) $rows[0][2], true);
+
+                return is_string($rows[0][0])
+                    && $rows[0][0] !== ''
+                    && is_array($decoded)
+                    && ($decoded['event_id'] ?? null) === $rows[0][0]
+                    && isset($decoded['occurred_at'])
+                    && isset($decoded['schema_version']);
+            });
+
+        $factory = Mockery::mock(ClickHouseClientFactory::class);
+        $factory->shouldReceive('make')->andReturn($client);
+
+        $service = new AnalyticsEventIngestService($factory);
+        $service->handle('order.created', ['order_id' => 7]);
+    }
+
     public function test_handle_uses_occurred_at_from_payload(): void
     {
         $client = Mockery::mock(Client::class);
