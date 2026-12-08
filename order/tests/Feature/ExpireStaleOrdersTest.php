@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Models\OutboxMessage;
 use App\Services\ExpireStaleOrdersService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -30,6 +31,15 @@ class ExpireStaleOrdersTest extends TestCase
         $this->app->make(ExpireStaleOrdersService::class)->run();
 
         $this->assertSame(OrderStatus::Cancelled->value, $order->fresh()->status);
+
+        $topics = OutboxMessage::query()->orderBy('id')->pluck('topic')->all();
+        $this->assertContains('order.cancelled', $topics);
+        $this->assertContains('stock.release_requested', $topics);
+
+        $cancelled = OutboxMessage::query()->where('topic', 'order.cancelled')->first();
+        $this->assertNotNull($cancelled);
+        $this->assertSame('buyer@example.com', $cancelled->payload['email'] ?? null);
+        $this->assertSame('saga_timeout', $cancelled->payload['reason'] ?? null);
 
         Carbon::setTestNow();
     }
