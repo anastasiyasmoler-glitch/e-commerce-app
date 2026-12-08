@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Middleware\Concerns\ValidatesGatewayAdmin;
 use App\Models\User;
 use Closure;
-use Ecommerce\GatewayTrust\GatewayIdentityHmac;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -12,36 +12,30 @@ use Symfony\Component\HttpFoundation\Response;
 
 class TrustGatewayAdmin
 {
+    use ValidatesGatewayAdmin;
+
     public function handle(Request $request, Closure $next): Response
     {
-        $userId = $request->header('X-Auth-User-Id');
-        $email = trim((string) $request->header('X-Auth-User-Email', ''));
-        $rolesHeader = $request->header('X-Auth-User-Roles');
-        $roles = is_string($rolesHeader)
-            ? array_values(array_filter(array_map('trim', explode(',', $rolesHeader))))
-            : [];
+        if (! $this->requestHasValidGatewayAdmin($request)) {
+            $userId = $request->header('X-Auth-User-Id');
+            $email = trim((string) $request->header('X-Auth-User-Email', ''));
+            $roles = $this->gatewayRoles($request);
 
-        if (! is_numeric($userId) || $email === '' || ! in_array('admin', $roles, true)) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if (is_numeric($userId) && $email !== '' && $roles !== [] && ! in_array('admin', $roles, true)) {
+                $this->flushFilamentGatewaySession($request);
+                abort(403, 'Access denied.');
+            }
+
+            if (is_numeric($userId) && $email !== '' && in_array('admin', $roles, true)) {
+                abort(401, 'Invalid gateway identity.');
+            }
+
+            $this->flushFilamentGatewaySession($request);
             abort(403, 'Access denied.');
         }
 
-        $secret = (string) config('gateway.trust_secret');
-        $roleCsv = implode(',', $roles);
-
-        if ($secret === '' || ! GatewayIdentityHmac::verify(
-            $secret,
-            (string) $request->header('X-Gateway-Trust', ''),
-            (int) $userId,
-            $email,
-            $roleCsv,
-        )) {
-            Auth::logout();
-            $request->session()->forget('filament_gateway_admin');
-            abort(401, 'Invalid gateway identity.');
-        }
+        $userId = $request->header('X-Auth-User-Id');
+        $email = trim((string) $request->header('X-Auth-User-Email', ''));
 
         $name = (string) ($request->header('X-Auth-User-Name') ?: 'Admin');
 

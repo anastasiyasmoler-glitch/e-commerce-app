@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\RecheckFilamentGatewayAdmin;
 use App\Http\Middleware\TrustGatewayAdmin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -47,6 +48,7 @@ class AdminPanelProvider extends PanelProvider
                 StartSession::class,
                 TrustGatewayAdmin::class,
                 AuthenticateSession::class,
+                RecheckFilamentGatewayAdmin::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 SubstituteBindings::class,

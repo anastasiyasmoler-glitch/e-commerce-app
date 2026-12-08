@@ -28,6 +28,21 @@ class FilamentAdminTest extends TestCase
             ->assertUnauthorized();
     }
 
+    public function test_filament_session_cleared_when_gateway_role_is_no_longer_admin(): void
+    {
+        Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
+
+        $adminHeaders = GatewayTestHeaders::identity(1, 'admin@example.com', 'admin', 'Admin');
+        $this->withHeaders($adminHeaders)
+            ->get('/catalog-admin')
+            ->assertOk();
+
+        $analystHeaders = GatewayTestHeaders::identity(1, 'admin@example.com', 'analyst', 'Analyst');
+        $this->withHeaders($analystHeaders)
+            ->get('/catalog-admin')
+            ->assertForbidden();
+    }
+
     public function test_gateway_admin_headers_strip_token_query_and_keep_session(): void
     {
         Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
