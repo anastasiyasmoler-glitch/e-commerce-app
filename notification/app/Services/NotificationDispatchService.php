@@ -64,49 +64,6 @@ class NotificationDispatchService
         return $log;
     }
 
-    /**
-     * @param  array<string, mixed>  $payload
-     *
-     * @deprecated Prefer enqueue(); kept for unit tests that assert sync mail attempts.
-     */
-    public function dispatch(string $event, string $recipient, array $payload): NotificationLog
-    {
-        $this->assertKnownEvent($event);
-
-        $dedupeKey = NotificationDedupeKey::forEvent($event, $recipient, $payload);
-        $existing = $this->logs->findInFlightOrSentByDedupeKey($dedupeKey);
-
-        if ($existing !== null) {
-            return $existing;
-        }
-
-        $log = $this->logs->createPending($event, 'email', $recipient, $payload, $dedupeKey);
-        $maxAttempts = max(1, (int) config('kafka.max_attempts'));
-
-        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
-            try {
-                $this->sendMailable($event, $recipient, $payload);
-
-                return $this->logs->markSent($log);
-            } catch (Throwable $exception) {
-                $log = $this->logs->markFailed($log, $exception->getMessage());
-
-                if ($attempt === $maxAttempts) {
-                    $log = $this->logs->markDlq($log);
-                    $this->tryPublishDlq($event, $recipient, $payload, $log);
-
-                    return $log;
-                }
-
-                if (app()->runningUnitTests()) {
-                    usleep($this->backoffMicroseconds($attempt));
-                }
-            }
-        }
-
-        return $log;
-    }
-
     public function deliver(string $notificationLogId): void
     {
         $log = $this->logs->findById($notificationLogId);
@@ -247,12 +204,5 @@ class NotificationDispatchService
             'order.completed' => new OrderCompletedMail($payload),
             default => throw new InvalidArgumentException("Unknown notification event [{$event}]."),
         };
-    }
-
-    private function backoffMicroseconds(int $failedAttempt): int
-    {
-        $baseMs = max(0, (int) config('kafka.backoff_base_ms'));
-
-        return $baseMs * (2 ** ($failedAttempt - 1)) * 1000;
     }
 }

@@ -34,6 +34,19 @@ class SendNotificationEmailJobTest extends TestCase
         $this->assertSame([1, 1], $job->backoff());
     }
 
+    public function test_handle_delegates_to_deliver(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $dispatcher = Mockery::mock(NotificationDispatchService::class);
+        $dispatcher->shouldReceive('deliver')->once()->with('507f1f77bcf86cd799439011');
+
+        $this->app->instance(NotificationDispatchService::class, $dispatcher);
+
+        $job = new SendNotificationEmailJob('507f1f77bcf86cd799439011');
+        $job->handle($dispatcher);
+    }
+
     public function test_failed_callback_delegates_to_dispatch_service(): void
     {
         $this->expectNotToPerformAssertions();

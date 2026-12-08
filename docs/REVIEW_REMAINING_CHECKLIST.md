@@ -2,7 +2,9 @@
 
 Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REVIEW_FINDINGS_5.md`).
 
-**Legend:** ✅ done on branch (code or CI) · 🟡 partial · ⬜ not done · 📋 tracker still says open but branch likely fixed — verify in PR
+**Per-ID status (authoritative):** [REVIEW_246_ID_STATUS.md](REVIEW_246_ID_STATUS.md) — all 246 IDs with `fixed` / `partial` / `open` and one-line evidence on HEAD.
+
+**Legend (this checklist):** ✅ done on branch (code or CI) · 🟡 partial · ⬜ not done · 📋 verify against the matrix above
 
 ## Already closed on branch (tracker often still "open")
 
@@ -34,6 +36,10 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] 🟡 **CATA-16** — `ProductResource` + list `meta` (`f0793fd`); public `available` in `3f28230`
 - [x] 🟡 **CATA-12** — FK guards + unit tests (`f0793fd`, `6eaaab6`)
 - [x] 🟡 **ORDE-19–20** — minimal scaffold cleanup (drop Order User model/factory, `/` → `/docs`, WebRoutesTest; notification `/` → `/docs`)
+- [x] ✅ **ORDE-18** — `StoreOrderRequest` line/qty caps + `shipping_address` bounds; idempotent replay → **200** (`OrderController`, `CreateOrderTest`)
+- [x] ✅ **ORDE-21** — removed legacy sync `dispatch()` + usleep path; retries via `SendNotificationEmailJob` + `Bus::fake()` tests
+- [x] ✅ **ORDE-22–23** — order mailables use `emails.layout`, text views, `order-total` partial; `insufficient_stock` → human copy (`OrderEmailViewsTest`)
+- [x] ✅ **ORDE-24** — dropped unused `notification/config/cors.php` (Order scaffold already in ORDE-19–20)
 - [x] ✅ **SEAR-4–9** — verified: catalog upsert vs `stock.changed`, `catalog_version` stale guard, consumer `FirstOffset`, async `search.performed`, rate limit + `q`/attr caps, HTTP server timeouts + graceful shutdown (`search/internal/opensearch/products.go`, `search/cmd/server/main.go`, `search/internal/search/service.go`, `search/internal/httpapi/rate_limit.go`, `search/internal/kafka/consumer.go`)
 - [x] ✅ **X-SEAR-1** — empty `attributes:[]` → empty map; `handler_test.go` `TestHandlerUpsertsProductWithEmptyAttributesArray`
 
@@ -75,4 +81,4 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - Full **SEAR-19** OpenSearch client rewrite
 - Complete **Deployer** zero-downtime redesign
 
-Update this file when closing IDs; do not trust agent-store `REVIEW_ALL_246_BUGS_RU.md` without re-verifying HEAD.
+When closing IDs, update **[REVIEW_246_ID_STATUS.md](REVIEW_246_ID_STATUS.md)** first, then adjust priority sections below. Do not trust agent-store `REVIEW_ALL_246_BUGS_RU.md` without re-verifying HEAD.

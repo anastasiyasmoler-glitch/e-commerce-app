@@ -1,0 +1,311 @@
+# REVIEW 246 — per-ID status matrix
+
+Branch: `fix/review-findings-remediation` @ HEAD (verified against working tree).
+Baseline: `REVIEW_FINDINGS_5.md` / agent-store `REVIEW_ALL_246_BUGS_RU.md` vs `main` @ `32283d4`.
+Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.md).
+
+## Summary
+
+- **fixed:** 117
+- **partial:** 101
+- **open:** 28
+- **total:** 246
+
+**Legend:** `fixed` = remediated on branch · `partial` = improved but not fully closed · `open` = not addressed.
+
+
+### Kafka (32)
+
+| ID | Status | Evidence |
+|---|---|---|
+| MESS-1 | fixed | packages/ecommerce-kafka-consume ManualCommit + ReliableKafkaMessageRunner + DLQ |
+| MESS-10 | fixed | catalog Filament ProductForm omits reserved field overwrite |
+| MESS-11 | partial | catalog maps transient DB errors separately (partial: still conflates some failures) |
+| MESS-12 | partial | order saga steps partially resumable; outbox keys added (not full state machine) |
+| MESS-13 | fixed | order+catalog OutboxRelay max attempts + dead status columns |
+| MESS-14 | fixed | auth UserRegistered → outbox not sync HTTP publish |
+| MESS-15 | partial | catalog store cascade observers (partial: attribute paths remain) |
+| MESS-16 | partial | event envelope catalog_version field (partial: per-topic ordering) |
+| MESS-17 | fixed | search async search.performed publisher |
+| MESS-18 | partial | packages/ecommerce-kafka-consume AppliesKafkaProducerTimeouts (partial: per-msg producer) |
+| MESS-19 | partial | recommendation consumer session tuning (partial: long Gemini batches) |
+| MESS-2 | fixed | order CancelOrderService releases stock on created cancel; ExpireStaleOrdersService |
+| MESS-20 | partial | analytics events_raw event_id column migration (partial: not all producers) |
+| MESS-21 | partial | analytics PII hash migration (partial: legacy rows) |
+| MESS-22 | partial | notification/docs/kafka-broker.md documents volume/persistence |
+| MESS-23 | fixed | packages/ecommerce-kafka-publish wired catalog/order |
+| MESS-24 | partial | KafkaEventPartitionKey.php (partial: not all events) |
+| MESS-25 | partial | AppliesKafkaConsumerIdentity removes static instance id (partial) |
+| MESS-26 | partial | analytics consumer offset commit (partial: batch counter) |
+| MESS-27 | fixed | search/docs/events.md FirstOffset |
+| MESS-28 | fixed | notification subscribes order.payment_failed/shipped/completed |
+| MESS-29 | partial | order OutboxKafkaPublisher envelope stamp 8c91423 |
+| MESS-3 | fixed | catalog stock_reservations migration + idempotent reserve/release handlers |
+| MESS-30 | partial | docs/events.md + search/docs/events.md synced |
+| MESS-31 | partial | notification enqueue dedupe + SendNotificationEmailJob |
+| MESS-32 | partial | scripts/test-messaging-failure-monitoring.sh |
+| MESS-4 | fixed | order OrderPaymentService refund on paid cancel / late success |
+| MESS-5 | fixed | search/internal/kafka/consumer.go retry-before-commit |
+| MESS-6 | fixed | order OrderEventPayload::notificationFields includes email |
+| MESS-7 | fixed | search/internal/indexing skips is_published=false |
+| MESS-8 | fixed | order ProductSnapshotSyncService + unpublished/deleted consumers |
+| MESS-9 | fixed | catalog CommitStockService on order.shipped/completed |
+
+### Sага (28)
+
+| ID | Status | Evidence |
+|---|---|---|
+| SAGA-1 | fixed | order CreateOrderService locks currency to store snapshot |
+| SAGA-10 | partial | outbox max_attempts (partial: large cancel payload still risk) |
+| SAGA-11 | partial | catalog reservation error mapping (partial) |
+| SAGA-12 | partial | order Stripe idempotency_key on PaymentIntent (partial) |
+| SAGA-13 | partial | order OrderPaymentService webhook ordering guards (partial) |
+| SAGA-14 | fixed | order webhook secret fail-closed with SECU-11 |
+| SAGA-15 | partial | order policies restrict analyst ship/cancel/payment (partial) |
+| SAGA-16 | fixed | order+catalog is_published checks on order path |
+| SAGA-17 | partial | catalog Filament ProductForm quantity >= reserved |
+| SAGA-18 | fixed | order events include email for notification |
+| SAGA-19 | partial | order metrics middleware soft-fail Redis (partial) |
+| SAGA-2 | fixed | order webhook payment_succeeded recovers payment_failed |
+| SAGA-20 | partial | packages/ecommerce-observability async export option (partial) |
+| SAGA-21 | partial | frontend stable checkout Idempotency-Key (partial: new tab) |
+| SAGA-22 | partial | order/app/Services/OrderTransitionService.php |
+| SAGA-23 | partial | order CreateOrderRequest max quantity (partial) |
+| SAGA-24 | partial | order duplicate Idempotency-Key → HTTP 200 |
+| SAGA-25 | partial | notification still two templates paid+confirmed (partial) |
+| SAGA-26 | partial | catalog StockObserver cache invalidation timing (partial) |
+| SAGA-27 | fixed | order ExpireStaleOrdersTest + StripeWebhookTest |
+| SAGA-28 | partial | order/docs/state-transitions.md + saga docs |
+| SAGA-3 | fixed | order CancelOrderService refund + PaymentIntent cancel |
+| SAGA-4 | fixed | order ExpireStaleOrdersCommand + payment timeout |
+| SAGA-5 | fixed | ReliableKafkaMessageRunner no commit on handler throw |
+| SAGA-6 | fixed | catalog stock_reservations idempotent reserve/release |
+| SAGA-7 | fixed | order/docker-compose.release.yml ports !reset + TrustProxies hardened |
+| SAGA-8 | fixed | catalog commit stock on fulfillment events |
+| SAGA-9 | fixed | order cancel waits stock.reserved / handler re-release |
+
+### Security (22)
+
+| ID | Status | Evidence |
+|---|---|---|
+| SECU-1 | fixed | catalog Filament gateway-login + middleware |
+| SECU-10 | fixed | packages/ecommerce-gateway-trust ProductionConfigGuard JWT secret |
+| SECU-11 | fixed | order fail-closed Stripe webhook secret 11c660f |
+| SECU-12 | partial | compose.release strips APP_DEBUG (partial: dev default) |
+| SECU-13 | partial | auth Google link verified-email check (partial) |
+| SECU-14 | partial | auth verify-email rate limit (partial: no mailer) |
+| SECU-15 | partial | search rate_limit.go + catalog throttle (partial) |
+| SECU-16 | partial | auth/docs/gateway-security.md CORS allow-list |
+| SECU-17 | partial | admin catalogAdmin gateway-login POST |
+| SECU-18 | fixed | catalog RecheckFilamentGatewayAdmin 38562db |
+| SECU-19 | partial | auth userFromAccessToken error handling (partial) |
+| SECU-2 | partial | auth compose documents mock OIDC dev-only (partial: prod overlay) |
+| SECU-20 | partial | observability health + nginx internal /metrics |
+| SECU-21 | fixed | auth Password::defaults min 12 |
+| SECU-22 | partial | infra: TLS keys still in repo (partial: documented rotate) |
+| SECU-3 | fixed | */docker-compose.release.yml + scripts/check-compose-published-ports.sh |
+| SECU-4 | fixed | auth service token / InternalAuth middleware downstream |
+| SECU-5 | partial | auth/docker/nginx/nginx.conf MinIO GET-only |
+| SECU-6 | fixed | auth seeder skips admin@example.com when COMPOSE_RELEASE=1 |
+| SECU-7 | fixed | auth TrustProxies limited to docker network |
+| SECU-8 | fixed | notification routes require auth + roles |
+| SECU-9 | partial | order OrderPolicy analyst restrictions (partial) |
+
+### Catalog (27)
+
+| ID | Status | Evidence |
+|---|---|---|
+| CATA-1 | fixed | catalog CatalogAdminGatewayLoginController + nginx auth_request |
+| CATA-10 | fixed | catalog CatalogReadService invalidateStore cold key → version 2 |
+| CATA-11 | partial | catalog Filament validation rules partial |
+| CATA-12 | partial | catalog FK guards + unit tests |
+| CATA-13 | fixed | catalog category subtree API |
+| CATA-14 | fixed | catalog+order is_published enforcement |
+| CATA-15 | fixed | catalog routes/api.php whereNumber + JSON 404 message |
+| CATA-16 | fixed | catalog ProductResource + pagination meta f0793fd |
+| CATA-17 | fixed | catalog/docker-compose.release.yml env URLs not localhost literals |
+| CATA-18 | fixed | catalog ProductPublicImageUrl API + Kafka image_url |
+| CATA-19 | partial | catalog SVG upload blocked partial |
+| CATA-2 | fixed | catalog Filament ProductForm reserved field fix |
+| CATA-20 | partial | catalog ResetDemoCatalogCommand production guard |
+| CATA-21 | open | open: observers still hold event contract |
+| CATA-22 | open | open: app/ layout + strict_types policy only |
+| CATA-23 | open | open: copied Tracer per service |
+| CATA-24 | fixed | catalog composer audit CI + filament ^5.12.5 |
+| CATA-25 | fixed | catalog removed AGENTS.md duplicate workflow ecommerce/catalog name |
+| CATA-26 | partial | catalog tests SQLite-heavy partial |
+| CATA-27 | fixed | packages/ecommerce-kafka-publish KafkaEventPartitionKey payload id |
+| CATA-3 | fixed | catalog/docker-compose.release.yml ports !reset |
+| CATA-4 | fixed | catalog observers skip unpublished search events |
+| CATA-5 | partial | catalog observer debounce partial |
+| CATA-6 | partial | catalog cascade observers partial |
+| CATA-7 | partial | catalog Filament save transaction partial |
+| CATA-8 | partial | catalog event payload in_stock partial |
+| CATA-9 | partial | StockObserver cache invalidation partial |
+
+### Order+Notification (27)
+
+| ID | Status | Evidence |
+|---|---|---|
+| ORDE-1 | fixed | order CreateOrderService store currency lock |
+| ORDE-10 | fixed | packages/ecommerce-kafka-consume reliable consumer |
+| ORDE-11 | partial | notification idempotent dispatch keys partial |
+| ORDE-12 | partial | notification DLQ mark-before-publish |
+| ORDE-13 | partial | notification paginated history + indexes |
+| ORDE-14 | partial | order domain exceptions → HTTP partial |
+| ORDE-15 | partial | order OrderTransitionService partial |
+| ORDE-16 | partial | OrderEventPayload centralizes arrays partial |
+| ORDE-17 | partial | notification queue driver docs partial |
+| ORDE-18 | fixed | order StoreOrderRequest caps idempotency 200 |
+| ORDE-19 | partial | order scaffold User removed |
+| ORDE-2 | fixed | order CancelOrderService paid cancel refund |
+| ORDE-20 | partial | order Kafka publishers use shared package partial |
+| ORDE-21 | fixed | notification removed legacy dispatch() usleep path |
+| ORDE-22 | partial | notification mailable layout + text views |
+| ORDE-23 | fixed | notification insufficient_stock human copy OrderEmailViewsTest |
+| ORDE-24 | partial | notification cors.php removed order scaffold prior |
+| ORDE-25 | open | open: copied metrics/tracer six services |
+| ORDE-26 | partial | order README/OpenAPI GET /me identity |
+| ORDE-27 | partial | order OrderEventPayloadTest + ExpireStaleOrdersTest |
+| ORDE-3 | fixed | order stock release on created cancel path |
+| ORDE-4 | fixed | order cancel reason validation max size |
+| ORDE-5 | fixed | notification API auth middleware |
+| ORDE-6 | fixed | order docker-compose.release + internal auth |
+| ORDE-7 | fixed | order OrderEventPayload email field |
+| ORDE-8 | fixed | order snapshot is_published sync |
+| ORDE-9 | partial | order OrderPolicy analyst (partial) |
+
+### Reco+Analytics (26)
+
+| ID | Status | Evidence |
+|---|---|---|
+| RECO-1 | fixed | recommendation ReliableKafkaMessageRunner ingest |
+| RECO-10 | partial | compose release APP_DEBUG partial health |
+| RECO-11 | open | open: Gemini sequential embed blocks FPM |
+| RECO-12 | open | open: /reindex synchronous HTTP |
+| RECO-13 | open | open: PHP-side filter after top-K |
+| RECO-14 | open | open: LLM JSON filter parsing fragile |
+| RECO-15 | open | open: ProductAttributeMatcher 500 on array values |
+| RECO-16 | open | open: swallowed LLM errors in chat |
+| RECO-17 | open | open: embed on every product.updated |
+| RECO-18 | fixed | recommendation ConversationService idle cutoff 2cee8ae |
+| RECO-19 | open | open: prompt injection / no systemInstruction |
+| RECO-2 | partial | recommendation/docker-compose.release.yml |
+| RECO-20 | open | open: Gemini embed without taskType |
+| RECO-21 | open | open: ensureCollection every search |
+| RECO-22 | open | open: PHPStan absent recommendation (partial analytics) |
+| RECO-23 | open | open: array contracts in recommendation |
+| RECO-24 | fixed | analytics scaffold removed users migration |
+| RECO-25 | fixed | recommendation DLQ contract tests e3dc98c |
+| RECO-26 | partial | recommendation README/docs sync |
+| RECO-3 | partial | analytics/docker-compose.release.yml partial ClickHouse |
+| RECO-4 | fixed | analytics consumer no commit on ClickHouse error |
+| RECO-5 | partial | analytics event_id dedupe partial |
+| RECO-6 | partial | analytics occurred_at column partial producers |
+| RECO-7 | partial | analytics revenue excludes cancelled partial currency |
+| RECO-8 | partial | analytics clickhouse migrate docs partial |
+| RECO-9 | partial | analytics batch insert partial |
+
+### Search (21)
+
+| ID | Status | Evidence |
+|---|---|---|
+| SEAR-1 | fixed | search/internal/kafka/consumer.go retry/DLQ pattern |
+| SEAR-10 | partial | search readyz generic errors + metrics (partial consumer metrics) |
+| SEAR-11 | fixed | search post_filter facets 4c9bca5 |
+| SEAR-12 | open | open: go 1.23 toolchain / govulncheck gap |
+| SEAR-13 | open | open: golangci-lint not in CI (partial local) |
+| SEAR-14 | fixed | search categories mget degrade |
+| SEAR-15 | open | open: map[string]any parsing in indexer |
+| SEAR-16 | partial | search ensureProductsMapping patch |
+| SEAR-17 | fixed | search empty page + price sort id tiebreaker |
+| SEAR-18 | fixed | search Dockerfile TARGETARCH .dockerignore restart |
+| SEAR-19 | partial | search opensearch.BootstrapIndices extract partial |
+| SEAR-2 | fixed | search/docker-compose.release.yml internal OpenSearch |
+| SEAR-20 | fixed | search rate_limit_test stale_guard_test |
+| SEAR-21 | fixed | search/docs/events.md filters + offsets |
+| SEAR-3 | fixed | search indexing is_published guard |
+| SEAR-4 | fixed | search opensearch/products.go stock patch |
+| SEAR-5 | fixed | search catalog_version stale guard |
+| SEAR-6 | fixed | search kafka FirstOffset default |
+| SEAR-7 | fixed | search async search.performed |
+| SEAR-8 | fixed | search rate limit + q/attr caps |
+| SEAR-9 | fixed | search server timeouts + graceful shutdown |
+
+### Frontend+Admin (24)
+
+| ID | Status | Evidence |
+|---|---|---|
+| FRON-1 | fixed | frontend authApi refresh + 401 interceptor |
+| FRON-10 | fixed | admin orders pagination detail |
+| FRON-11 | partial | packages/spa-shared sessionSync formatMoney |
+| FRON-12 | fixed | frontend.yml vitest build |
+| FRON-13 | partial | auth/docker-compose.spa.yml COMPOSE_SPA |
+| FRON-14 | partial | zod bump shadcn devDep |
+| FRON-15 | fixed | frontend queryClient retry + isNotFoundError |
+| FRON-16 | partial | packages/spa-shared formatMoney |
+| FRON-17 | open | open: oxlint minimal rules |
+| FRON-18 | partial | React.lazy routes |
+| FRON-19 | fixed | admin analytics currency keys |
+| FRON-2 | fixed | frontend authApi logout refresh without access |
+| FRON-20 | partial | spa-shared sanitizeUserMessage |
+| FRON-21 | fixed | SearchFiltersProvider + ProductCard reuse |
+| FRON-22 | partial | frontend categoryTree BFS breadcrumbs |
+| FRON-23 | fixed | frontend README env c9d507d |
+| FRON-24 | fixed | SearchFiltersProvider admin analytics split |
+| FRON-3 | fixed | admin gateway-login POST Filament |
+| FRON-4 | fixed | frontend from_stripe cart clear |
+| FRON-5 | fixed | frontend checkout server total_cents |
+| FRON-6 | fixed | frontend idempotency + resume checkout |
+| FRON-7 | fixed | frontend per-user cart queryClient clear |
+| FRON-8 | fixed | frontend persisted store |
+| FRON-9 | fixed | frontend Google callback SPA |
+
+### Tooling (25)
+
+| ID | Status | Evidence |
+|---|---|---|
+| TOOL-1 | fixed | scripts/check-compose-published-ports.sh + release overlays |
+| TOOL-10 | fixed | composer audit CI all services |
+| TOOL-11 | partial | frontend.yml includes admin build |
+| TOOL-12 | partial | PHPStan recommendation/analytics workflows partial |
+| TOOL-13 | fixed | husky ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE |
+| TOOL-14 | open | open: husky skips phpstan some services |
+| TOOL-15 | open | open: README/CI copy drift |
+| TOOL-16 | partial | docs/php-strict-types-policy.md incremental only |
+| TOOL-17 | open | open: GHCR images unused by deploy |
+| TOOL-18 | fixed | dependabot composer cache 8e6a10f push all branches |
+| TOOL-19 | open | open: Go version drift search vs CI |
+| TOOL-2 | fixed | docker-compose.release internal-only ports |
+| TOOL-20 | partial | packages/ecommerce-observability all Laravel services 11c660f |
+| TOOL-21 | partial | root .dockerignore + seed JPEG README partial |
+| TOOL-22 | open | open: compose run orchestrator bind mounts |
+| TOOL-23 | open | open: laravel scaffold duplication |
+| TOOL-24 | open | open: Filament version unbounded |
+| TOOL-25 | open | open: 21MB seed JPEGs in git |
+| TOOL-3 | fixed | 9ec5354 release fail-closed secrets |
+| TOOL-4 | partial | deploy release_path before symlink partial |
+| TOOL-5 | partial | compose release JWT/STRIPE checks partial |
+| TOOL-6 | partial | docs/development-tls-certs.md generate only |
+| TOOL-7 | partial | deploy smoke after switch partial |
+| TOOL-8 | partial | notification README vendor volume note |
+| TOOL-9 | partial | restart unless-stopped kafka/nginx/sql partial |
+
+### X-* (14)
+
+| ID | Status | Evidence |
+|---|---|---|
+| X-CATA-1 | partial | catalog compose.release strips debug partial |
+| X-FRON-1 | fixed | frontend hides cancel on paid orders |
+| X-FRON-2 | fixed | auth refresh replay + frontend sessionSync |
+| X-MESS-1 | fixed | order ExpireStaleOrders + max qty partial |
+| X-MESS-2 | fixed | notification kafka release overlay ports |
+| X-ORDE-1 | partial | compose.release APP_ENV production partial |
+| X-RECO-1 | partial | recommendation nginx entrypoint generates TLS partial |
+| X-RECO-2 | partial | recommendation versioned projection ingest partial |
+| X-RECO-3 | fixed | order CreateOrderService store currency (same SAGA-1) |
+| X-SAGA-1 | fixed | order markPaymentFailed terminal guard |
+| X-SAGA-2 | fixed | frontend paymentSetup retry helper |
+| X-SAGA-3 | fixed | kafka release overlay + SASL docs partial |
+| X-SEAR-1 | fixed | search handler empty attributes array test |
+| X-SECU-1 | fixed | frontend authApi 401 refresh path |
