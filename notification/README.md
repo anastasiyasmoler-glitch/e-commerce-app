@@ -6,7 +6,7 @@ Email delivery and notification history for the platform.
 
 Consumes Kafka events, sends SMTP mail (Mailhog in development), persists delivery history in MongoDB, and exposes a read API for staff users via the Auth gateway.
 
-Kafka runs in this service’s Docker Compose (`kafka:9092` on `microservices-net`). Broker logs live on the **`kafka_data`** named volume (`KAFKA_LOG_DIRS`). For production/fullstack use `docker-compose.fullstack.yml` / `docker-compose.release.yml` so **9092 is not published** on the host and **SASL** is required (`KAFKA_SASL_PASSWORD` shared with all clients).
+Kafka runs in this service’s Docker Compose (`kafka:9092` on `microservices-net`). Topic data and consumer offsets persist on the **`kafka_data`** named volume — see [docs/kafka-broker.md](docs/kafka-broker.md) for wipe/restart behaviour (MESS-22). For production/fullstack use `docker-compose.fullstack.yml` / `docker-compose.release.yml` so **9092 is not published** on the host and **SASL** is required (`KAFKA_SASL_PASSWORD` shared with all clients).
 
 ## Stack
 
@@ -38,6 +38,7 @@ docker compose up -d --build
 | File | Description |
 | --- | --- |
 | [docs/openapi.yaml](docs/openapi.yaml) | REST API specification |
+| [docs/kafka-broker.md](docs/kafka-broker.md) | Broker compose, `kafka_data` volume, SASL |
 | [docs/events.md](docs/events.md) | Kafka topics |
 | [../docs/kafka-event-matrix.md](../docs/kafka-event-matrix.md) | Cross-service consumer matrix |
 | [docs/architecture.md](docs/architecture.md) | Architecture diagrams |

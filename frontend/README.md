@@ -66,6 +66,7 @@ Auth must allow CORS from the dev origin. Refresh token uses HttpOnly cookie on 
 ```bash
 npm run lint
 npm run build
+npm run test   # Vitest (see package.json)
 ```
 
-CI: frontend job in monorepo workflows when configured.
+CI: [.github/workflows/frontend.yml](../.github/workflows/frontend.yml) — oxlint, production build, and Vitest on push/PR when `frontend/` changes.

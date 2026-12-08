@@ -4,10 +4,15 @@ info:
   version: 1.0.0
   description: |
     Order lifecycle management (create, list, view, cancel, ship, complete)
-    and Stripe payment webhook ingestion. All user endpoints are protected by
-    the auth gateway: the gateway forwards a JWT and injects user identity
-    (`auth_user_id`, `auth_user_roles`, `auth_user_email`); the spec models
-    this as a bearer JWT for external consumers.
+    and Stripe payment webhook ingestion. Storefront and Admin clients call
+    these routes through the **Auth gateway** (`/api/orders*`), which validates
+    JWT and forwards `X-Auth-User-*` plus signed `X-Gateway-Trust`. Order does
+    not call Auth `GET /me` per request. OpenAPI uses `bearerAuth` for external
+    readers; direct access to Order nginx still requires the same gateway headers.
+
+    `Idempotency-Key` on order create is stored in PostgreSQL
+    (`order_idempotency_keys`) in the same transaction as the order row — not
+    Redis (Redis is Laravel cache only).
 
 servers:
   - url: https://localhost/api
@@ -104,7 +109,8 @@ paths:
       description: |
         Creates an order from line items (product ids + quantities), reserving
         stock and starting payment. Customer role only. The `Idempotency-Key`
-        header is required and makes retries safe.
+        header is required; the key and response are persisted in PostgreSQL so
+        safe retries return the same order without a duplicate charge path.
       parameters:
         - name: Idempotency-Key
           in: header
