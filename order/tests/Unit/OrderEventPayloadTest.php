@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Order;
+use App\Support\KafkaEventEnvelope;
 use App\Support\OrderEventPayload;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -17,15 +18,17 @@ class OrderEventPayloadTest extends TestCase
         ]);
         $order->forceFill(['id' => 42]);
 
-        $payload = OrderEventPayload::notificationFields($order, [
+        $body = OrderEventPayload::notificationFields($order, [
             'total_cents' => 1999,
             'currency' => 'USD',
         ]);
+        $payload = KafkaEventEnvelope::stamp($body);
 
         $this->assertSame(42, $payload['order_id']);
         $this->assertSame('buyer@example.com', $payload['email']);
         $this->assertSame(1999, $payload['total_cents']);
         $this->assertSame('USD', $payload['currency']);
+        $this->assertArrayNotHasKey('traceparent', $payload);
         $this->assertIsString($payload['event_id'] ?? null);
         $this->assertNotSame('', $payload['event_id'] ?? '');
         $this->assertArrayHasKey('occurred_at', $payload);

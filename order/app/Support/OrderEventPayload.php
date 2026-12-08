@@ -12,9 +12,9 @@ final class OrderEventPayload
      */
     public static function notificationFields(Order $order, array $extra = []): array
     {
-        return KafkaEventEnvelope::stamp(array_merge([
+        return array_merge([
             'order_id' => $order->id,
             'email' => $order->user_email,
-        ], $extra));
+        ], $extra);
     }
 }
