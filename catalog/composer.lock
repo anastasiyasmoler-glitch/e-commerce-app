@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "51683d290fa271e38b0def030337070d",
+    "content-hash": "d3c7ea240425ffa4cf7ceeca6f48be81",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1336,6 +1336,37 @@
                 "MIT"
             ],
             "description": "Shared Kafka consumer helpers for e-commerce Laravel services",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "ecommerce/kafka-publish",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../packages/ecommerce-kafka-publish",
+                "reference": "b04b57a99b16bd8ec9e707433033609757441082"
+            },
+            "require": {
+                "php": "^8.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Ecommerce\\KafkaPublish\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Ecommerce\\KafkaPublish\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Shared Kafka publish helpers for e-commerce Laravel services",
             "transport-options": {
                 "symlink": true,
                 "relative": true

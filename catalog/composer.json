@@ -18,6 +18,13 @@
         },
         {
             "type": "path",
+            "url": "../packages/ecommerce-kafka-publish",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
             "url": "../packages/ecommerce-gateway-trust",
             "options": {
                 "symlink": true
@@ -28,6 +35,7 @@
         "php": "^8.3",
         "ecommerce/gateway-trust": "^1.0",
         "ecommerce/kafka-consume": "^1.0",
+        "ecommerce/kafka-publish": "^1.0",
         "filament/filament": "^5.12.1",
         "laravel/framework": "^13.44.1",
         "laravel/tinker": "^3.0",

@@ -72,7 +72,11 @@ class CatalogReadTest extends TestCase
         $this->getJson('/products?store_id='.$store->id)
             ->assertOk()
             ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.stock.available', 3)
+            ->assertJsonMissingPath('data.0.stock.quantity')
+            ->assertJsonMissingPath('data.0.is_published')
             ->assertJsonPath('data.0.price', 45900)
             ->assertJsonPath('data.0.attributes.color', 'beige');
 
@@ -205,11 +209,16 @@ class CatalogReadTest extends TestCase
 
         $this->getJson('/products?store_id='.$store->id.'&category_id='.$sofas->id.'&page=1&per_page=2')
             ->assertOk()
-            ->assertJsonCount(2, 'data');
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.per_page', 2)
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('meta.last_page', 2);
 
         $this->getJson('/products?store_id='.$store->id.'&category_id='.$sofas->id.'&page=2&per_page=2')
             ->assertOk()
             ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.current_page', 2)
             ->assertJsonPath('data.0.slug', 'sofa-gamma');
     }
 

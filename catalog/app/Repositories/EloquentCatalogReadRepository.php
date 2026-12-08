@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\Category;
 use App\Models\Product;
 use App\Repositories\Contracts\CatalogReadRepositoryInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class EloquentCatalogReadRepository implements CatalogReadRepositoryInterface
@@ -73,25 +74,19 @@ class EloquentCatalogReadRepository implements CatalogReadRepositoryInterface
         int $perPage,
         bool $includeDescendants = true,
     ): Collection {
-        $categoryFilter = null;
-
-        if ($categoryId !== null) {
-            $categoryFilter = $includeDescendants
-                ? $this->categoryIdsInSubtree($storeId, $categoryId)
-                : [$categoryId];
-        }
-
-        return Product::query()
+        return $this->publishedProductsQuery($storeId, $categoryId, $includeDescendants)
             ->with(['stock', 'attributeValues.attribute'])
-            ->where('store_id', $storeId)
-            ->where('is_published', true)
-            ->when(
-                $categoryFilter !== null,
-                fn ($q) => $q->whereIn('category_id', $categoryFilter),
-            )
             ->orderBy('name')
             ->forPage($page, $perPage)
             ->get();
+    }
+
+    public function countProductsForStore(
+        int $storeId,
+        ?int $categoryId,
+        bool $includeDescendants = true,
+    ): int {
+        return $this->publishedProductsQuery($storeId, $categoryId, $includeDescendants)->count();
     }
 
     public function findProductInStore(int $storeId, int $productId): ?Product
@@ -102,5 +97,30 @@ class EloquentCatalogReadRepository implements CatalogReadRepositoryInterface
             ->where('is_published', true)
             ->whereKey($productId)
             ->first();
+    }
+
+    /**
+     * @return Builder<Product>
+     */
+    private function publishedProductsQuery(
+        int $storeId,
+        ?int $categoryId,
+        bool $includeDescendants,
+    ): Builder {
+        $categoryFilter = null;
+
+        if ($categoryId !== null) {
+            $categoryFilter = $includeDescendants
+                ? $this->categoryIdsInSubtree($storeId, $categoryId)
+                : [$categoryId];
+        }
+
+        return Product::query()
+            ->where('store_id', $storeId)
+            ->where('is_published', true)
+            ->when(
+                $categoryFilter !== null,
+                fn ($q) => $q->whereIn('category_id', $categoryFilter),
+            );
     }
 }

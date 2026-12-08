@@ -31,5 +31,11 @@ interface CatalogReadRepositoryInterface
         bool $includeDescendants = true,
     ): Collection;
 
+    public function countProductsForStore(
+        int $storeId,
+        ?int $categoryId,
+        bool $includeDescendants = true,
+    ): int;
+
     public function findProductInStore(int $storeId, int $productId): ?Product;
 }

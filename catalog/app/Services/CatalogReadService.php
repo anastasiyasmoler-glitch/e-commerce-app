@@ -42,6 +42,31 @@ class CatalogReadService
     }
 
     /**
+     * @return array{products: Collection<int, Product>, meta: array{current_page: int, per_page: int, total: int, last_page: int}}
+     */
+    public function productsPage(
+        int $storeId,
+        ?int $categoryId,
+        int $page,
+        int $perPage,
+        bool $includeDescendants = true,
+    ): array {
+        $total = $this->catalog->countProductsForStore($storeId, $categoryId, $includeDescendants);
+        $perPage = max(1, $perPage);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        return [
+            'products' => $this->products($storeId, $categoryId, $page, $perPage, $includeDescendants),
+            'meta' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'last_page' => $lastPage,
+            ],
+        ];
+    }
+
+    /**
      * @return Collection<int, Product>
      */
     public function products(

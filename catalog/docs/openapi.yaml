@@ -121,17 +121,19 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
       responses:
         '200':
-          description: Products for the store (flat page, not paginator-wrapped)
+          description: Paginated published products for the store
           content:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required: [data, meta]
                 properties:
                   data:
                     type: array
                     items:
                       $ref: '#/components/schemas/Product'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -194,12 +196,19 @@ components:
         parent_id: { type: integer, nullable: true }
         name: { type: string }
         slug: { type: string }
+    PaginationMeta:
+      type: object
+      required: [current_page, per_page, total, last_page]
+      properties:
+        current_page: { type: integer, minimum: 1 }
+        per_page: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+        last_page: { type: integer, minimum: 1 }
     Stock:
       type: object
-      required: [quantity, reserved]
+      required: [available]
       properties:
-        quantity: { type: integer, example: 42 }
-        reserved: { type: integer, example: 0 }
+        available: { type: integer, example: 3, description: Units available to sell (quantity minus reserved) }
     Product:
       type: object
       required: [id, store_id, category_id, name, slug, price, attributes, stock]

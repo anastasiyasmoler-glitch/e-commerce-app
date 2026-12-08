@@ -22,6 +22,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
 COPY packages/ecommerce-kafka-consume /var/www/packages/ecommerce-kafka-consume
+COPY packages/ecommerce-kafka-publish /var/www/packages/ecommerce-kafka-publish
 COPY catalog/composer.json catalog/composer.lock ./
 RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 
