@@ -9,7 +9,7 @@ use longlang\phpkafka\Producer\ProducerConfig;
 use RuntimeException;
 use Throwable;
 
-final class DeadLetterPublisher
+class DeadLetterPublisher
 {
 
   /**

@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Middleware\RecordHttpMetrics;
 use App\Http\Middleware\TrustGatewayUser;
+use Ecommerce\Observability\Http\Middleware\RecordHttpMetrics;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;

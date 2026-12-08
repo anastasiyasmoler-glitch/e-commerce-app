@@ -27,6 +27,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
 COPY packages/ecommerce-kafka-consume /var/www/packages/ecommerce-kafka-consume
+COPY packages/ecommerce-observability /var/www/packages/ecommerce-observability
 COPY notification/composer.json notification/composer.lock ./
 RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 
