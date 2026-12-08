@@ -5,7 +5,6 @@ permissions:
 
 on:
   push:
-    branches: [main, develop]
     paths:
       - 'recommendation/**'
       - 'packages/ecommerce-kafka-consume/**'
