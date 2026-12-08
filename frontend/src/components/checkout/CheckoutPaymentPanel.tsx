@@ -1,21 +1,18 @@
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { loadStripe, type Stripe } from '@stripe/stripe-js'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { isAxiosError } from 'axios'
 import { Lock } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { getOrderPaymentCheckout } from '@/api/orderApi'
 import { apiErrorMessage } from '@/api/http'
 import { Button } from '@/components/ui/button'
+import {
+  isPaymentSetupPending,
+  PAYMENT_SETUP_RETRY_MS,
+  shouldRetryPaymentSetup,
+} from '@/lib/order/paymentSetup'
 import { orderConfirmationPath } from '@/paths'
-
-const PAYMENT_SETUP_MAX_RETRIES = 60
-const PAYMENT_SETUP_RETRY_MS = 1000
-
-function isPaymentSetupPending(error: unknown): boolean {
-  return isAxiosError(error) && error.response?.status === 404
-}
 
 type CheckoutPaymentPanelProps = {
   orderId: number
@@ -71,8 +68,7 @@ export function CheckoutPaymentPanel({ orderId }: CheckoutPaymentPanelProps) {
   const paymentQuery = useQuery({
     queryKey: ['orders', 'payment', orderId],
     queryFn: () => getOrderPaymentCheckout(orderId),
-    retry: (failureCount, error) =>
-      isPaymentSetupPending(error) && failureCount < PAYMENT_SETUP_MAX_RETRIES,
+    retry: (failureCount, error) => shouldRetryPaymentSetup(failureCount, error),
     retryDelay: PAYMENT_SETUP_RETRY_MS,
     refetchOnMount: 'always',
   })
