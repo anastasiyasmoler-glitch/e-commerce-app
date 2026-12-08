@@ -185,7 +185,8 @@ task('app:docker:up', function (): void {
 });
 
 desc('Deploy monorepo with Docker Compose');
-// deploy:prepare already runs lock, release, update_code, shared, writable — do not repeat.
+// deploy:prepare creates {{release_path}} before this hook list runs.
+// app:docker:up uses {{release_path}} so bind mounts see the new checkout; deploy:symlink switches current after up; app:smoke exercises current.
 task('deploy', [
     'deploy:prepare',
     'app:deploy:guard',

@@ -10,6 +10,8 @@ on:
       - 'packages/ecommerce-kafka-consume/**'
       - 'packages/ecommerce-gateway-trust/**'
       - 'packages/ecommerce-observability/**'
+      - 'scripts/check-compose-release-env.sh'
+      - '**/docker-compose*.yml'
       - '.github/workflows/analytics.yml'
   pull_request:
     paths:
@@ -17,6 +19,8 @@ on:
       - 'packages/ecommerce-kafka-consume/**'
       - 'packages/ecommerce-gateway-trust/**'
       - 'packages/ecommerce-observability/**'
+      - 'scripts/check-compose-release-env.sh'
+      - '**/docker-compose*.yml'
       - '.github/workflows/analytics.yml'
 
 concurrency:
@@ -24,8 +28,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  compose-release:
+    name: Compose release env
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail-closed release overlays
+        run: bash ./scripts/check-compose-release-env.sh
+
   lint:
     name: Lint and format
+    needs: compose-release
     runs-on: ubuntu-latest
     defaults:
       run:

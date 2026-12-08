@@ -13,6 +13,9 @@ search/
 
 loadtests/
 
+# Demo seed assets (Git LFS on host); production images use MinIO uploads, not seeder JPEGs.
+catalog/database/seeders/Data/product-photos/
+
 # Secrets — never bake into images.
 **/.env
 **/.env.*

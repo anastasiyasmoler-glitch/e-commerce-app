@@ -27,8 +27,19 @@ check_metric() {
   echo "OK: $name exposes expected metric family"
 }
 
-# Order outbox relay exposes pending publish backlog via ecommerce-observability HTTP metrics.
-check_metric "order" "http://127.0.0.1:8080/metrics" '^http_requests_total|^order_'
+# Laravel services expose Prometheus metrics on nginx /metrics (override URLs when routing via gateway only).
+order_url="${ORDER_METRICS_URL:-http://127.0.0.1:8085/metrics}"
+catalog_url="${CATALOG_METRICS_URL:-http://127.0.0.1:8082/metrics}"
+notification_url="${NOTIFICATION_METRICS_URL:-http://127.0.0.1:8081/metrics}"
+
+check_metric "order-back" "$order_url" '^http_requests_total'
+check_metric "catalog-back" "$catalog_url" '^http_requests_total'
+
+if curl -fsS --max-time 3 "$notification_url" >/dev/null 2>&1; then
+  check_metric "notification-back" "$notification_url" '^http_requests_total'
+else
+  echo "SKIP: notification metrics not reachable at $notification_url"
+fi
 
 # Search consumer optional metrics sidecar (METRICS_ADDR in compose).
 if curl -fsS --max-time 3 "http://127.0.0.1:2112/metrics" >/dev/null 2>&1; then
