@@ -24,6 +24,7 @@ class OrderPaidMail extends Mailable
     {
         return new Content(
             view: 'emails.order-paid',
+            text: 'emails.text.order-paid',
         );
     }
 }

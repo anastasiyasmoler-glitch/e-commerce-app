@@ -24,6 +24,7 @@ class OrderCompletedMail extends Mailable
     {
         return new Content(
             view: 'emails.order-completed',
+            text: 'emails.text.order-completed',
         );
     }
 }

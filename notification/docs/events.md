@@ -7,7 +7,7 @@ Configuration: `config/kafka.php`. Consumer group: `notification-service-group`.
 | Topic | Handler | Email |
 | --- | --- | --- |
 | `user.registered` | Welcome | UserRegisteredMail |
-| `order.paid` | Order paid | OrderPaidMail |
+| `order.paid` | Ack only (no mail; see `order.confirmed`) | — |
 | `order.confirmed` | Order confirmed | OrderConfirmedMail |
 | `order.cancelled` | Order cancelled | OrderCancelledMail |
 | `order.payment_failed` | Card/network decline (order stays retryable) | OrderPaymentFailedMail |

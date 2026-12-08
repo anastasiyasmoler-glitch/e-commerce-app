@@ -24,6 +24,7 @@ class OrderConfirmedMail extends Mailable
     {
         return new Content(
             view: 'emails.order-confirmed',
+            text: 'emails.text.order-confirmed',
         );
     }
 }

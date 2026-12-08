@@ -24,6 +24,7 @@ class OrderPaymentFailedMail extends Mailable
     {
         return new Content(
             view: 'emails.order-payment-failed',
+            text: 'emails.text.order-payment-failed',
         );
     }
 }

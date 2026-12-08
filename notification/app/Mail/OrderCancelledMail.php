@@ -24,6 +24,7 @@ class OrderCancelledMail extends Mailable
     {
         return new Content(
             view: 'emails.order-cancelled',
+            text: 'emails.text.order-cancelled',
         );
     }
 }

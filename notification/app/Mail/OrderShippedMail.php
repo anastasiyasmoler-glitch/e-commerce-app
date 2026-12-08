@@ -24,6 +24,7 @@ class OrderShippedMail extends Mailable
     {
         return new Content(
             view: 'emails.order-shipped',
+            text: 'emails.text.order-shipped',
         );
     }
 }
