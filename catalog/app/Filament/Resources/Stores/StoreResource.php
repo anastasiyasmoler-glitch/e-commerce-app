@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Stores;
 
 use App\Filament\Resources\Stores\Pages\CreateStore;
