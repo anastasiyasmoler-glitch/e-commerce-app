@@ -1,4 +1,10 @@
 import { isAxiosError } from 'axios'
+import {
+  broadcastAuthLogout,
+  broadcastAuthTokens,
+  subscribeAuthSession,
+  withRefreshLock,
+} from '@/lib/auth/sessionSync'
 import { getAccessToken, http, setAccessToken } from './http'
 import { queryClient } from './queryClient'
 
@@ -28,6 +34,24 @@ export function isStaff(user: MeResponse | null | undefined): boolean {
 
 let sessionRestored: boolean | null = null
 let refreshTimer: ReturnType<typeof setTimeout> | null = null
+let applyingRemoteTokens = false
+
+subscribeAuthSession({
+  onTokens: (tokens) => {
+    applyingRemoteTokens = true
+    try {
+      rememberAccess(tokens)
+    } finally {
+      applyingRemoteTokens = false
+    }
+  },
+  onLogout: () => {
+    setAccessToken(null)
+    resetSessionRestore()
+    queryClient.setQueryData(authKeys.session, false)
+    queryClient.removeQueries({ queryKey: authKeys.me })
+  },
+})
 
 function scheduleAccessRefresh(expiresIn: number): void {
   if (refreshTimer !== null) {
@@ -49,6 +73,9 @@ function rememberAccess(tokens: TokenResponse): TokenResponse {
   setAccessToken(tokens.access_token)
   sessionRestored = true
   scheduleAccessRefresh(tokens.expires_in)
+  if (!applyingRemoteTokens) {
+    broadcastAuthTokens(tokens)
+  }
   return tokens
 }
 
@@ -85,7 +112,7 @@ export async function refresh(): Promise<TokenResponse> {
 let refreshPromise: Promise<TokenResponse> | null = null
 
 export function refreshOnce(): Promise<TokenResponse> {
-  refreshPromise ??= refresh().finally(() => {
+  refreshPromise ??= withRefreshLock(() => refresh()).finally(() => {
     refreshPromise = null
   })
   return refreshPromise
@@ -137,6 +164,7 @@ export async function logout(): Promise<void> {
   await http.post('/logout')
   setAccessToken(null)
   resetSessionRestore()
+  broadcastAuthLogout()
 }
 
 export async function me(): Promise<MeResponse> {

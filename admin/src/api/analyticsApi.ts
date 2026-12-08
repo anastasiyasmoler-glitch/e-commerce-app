@@ -1,10 +1,18 @@
 import { http } from '@/api/http'
 
+export type AnalyticsKpi = {
+  label: string
+  value: string
+  caption: string
+  trend?: { text: string; up: boolean }
+}
+
 export type AnalyticsSummary = {
-  kpis: { label: string; value: string; delta: string; up: boolean }[]
+  periodLabel: string
+  kpis: AnalyticsKpi[]
   userGrowth: { points: string; area: string }
   funnel: { label: string; value: string; width: number; bad?: boolean }[]
-  revenue: { day: string; value: string; height: number }[]
+  revenue: { key: string; day: string; value: string; height: number }[]
   popularSearches: { term: string; count: string }[]
   emptySearches: { term: string; count: string }[]
 }
@@ -45,15 +53,33 @@ type SearchMetricsResponse = {
 
 const numberFmt = new Intl.NumberFormat('en-US')
 
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
 function periodRange(days: number): { from: string; to: string } {
   const to = new Date()
   const from = new Date()
-  from.setUTCDate(from.getUTCDate() - (days - 1))
+  from.setDate(from.getDate() - (days - 1))
 
   return {
-    from: from.toISOString().slice(0, 10),
-    to: to.toISOString().slice(0, 10),
+    from: formatLocalDate(from),
+    to: formatLocalDate(to),
   }
+}
+
+function periodLabel(from: string, to: string): string {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+
+  return `${formatter.format(new Date(`${from}T00:00:00`))} – ${formatter.format(new Date(`${to}T00:00:00`))}`
 }
 
 function formatMoney(cents: number, currency: string | null): string {
@@ -94,7 +120,10 @@ function buildLineChart(byDay: { date: string; count: number }[]): { points: str
   return { points, area }
 }
 
-function buildRevenueBars(rows: { date: string; revenue_cents: number }[]): AnalyticsSummary['revenue'] {
+function buildRevenueBars(
+  rows: { date: string; revenue_cents: number }[],
+  currency: string | null,
+): AnalyticsSummary['revenue'] {
   if (rows.length === 0) {
     return []
   }
@@ -102,10 +131,11 @@ function buildRevenueBars(rows: { date: string; revenue_cents: number }[]): Anal
   const max = Math.max(...rows.map((row) => row.revenue_cents), 1)
 
   return rows.map((row) => {
-    const day = new Date(`${row.date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short' })
+    const day = new Date(`${row.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })
     return {
+      key: row.date,
       day,
-      value: formatMoney(row.revenue_cents, 'USD'),
+      value: formatMoney(row.revenue_cents, currency),
       height: Math.max(8, Math.round((row.revenue_cents / max) * 100)),
     }
   })
@@ -124,34 +154,46 @@ function mapToSummary(
   const shippedPct = o.created > 0 ? Math.round((o.shipped / o.created) * 100) : 0
   const completedPct = o.created > 0 ? Math.round((o.completed / o.created) * 100) : 0
   const cancelledPct = o.created > 0 ? Math.round((o.cancelled / o.created) * 100) : 0
+  const conversionPct = o.conversion_rate != null ? (o.conversion_rate * 100).toFixed(1) : null
 
   return {
+    periodLabel: periodLabel(meta.from, meta.to),
     kpis: [
       {
         label: 'Revenue',
         value: formatMoney(o.revenue_cents, o.currency),
-        delta: `${meta.from} – ${meta.to}`,
-        up: true,
+        caption: 'Paid orders in selected period',
       },
       {
         label: 'Orders (paid)',
         value: numberFmt.format(o.paid),
-        delta: `${numberFmt.format(o.created)} created`,
-        up: o.paid >= o.cancelled,
+        caption: `${numberFmt.format(o.created)} created in period`,
+        trend:
+          o.created > 0
+            ? {
+                text: `${paidPct}% reached paid`,
+                up: o.paid >= o.cancelled,
+              }
+            : undefined,
       },
       {
         label: 'New users',
         value: numberFmt.format(u.total),
-        delta: `${meta.from} – ${meta.to}`,
-        up: true,
+        caption: 'Registrations in selected period',
       },
       {
         label: 'Average order value',
         value: o.average_order_value_cents != null
           ? formatMoney(o.average_order_value_cents, o.currency)
           : '—',
-        delta: o.conversion_rate != null ? `${(o.conversion_rate * 100).toFixed(1)}% paid / created` : '—',
-        up: (o.conversion_rate ?? 0) >= 0.5,
+        caption: o.average_order_value_cents != null ? 'Among paid orders in period' : 'No paid orders in period',
+        trend:
+          conversionPct !== null
+            ? {
+                text: `${conversionPct}% paid / created`,
+                up: (o.conversion_rate ?? 0) >= 0.5,
+              }
+            : undefined,
       },
     ],
     userGrowth: buildLineChart(u.by_day),
@@ -167,7 +209,7 @@ function mapToSummary(
         bad: true,
       },
     ],
-    revenue: buildRevenueBars(o.revenue_by_day),
+    revenue: buildRevenueBars(o.revenue_by_day, o.currency),
     popularSearches: s.top_queries.map((row) => ({
       term: row.query,
       count: numberFmt.format(row.count),

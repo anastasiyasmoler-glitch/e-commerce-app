@@ -12,6 +12,7 @@ export function AnalyticsPage() {
     <>
       <PageHeader
         title="Analytics"
+        subtitle={data?.periodLabel}
         actions={
           <select
             className="select"
@@ -41,9 +42,14 @@ export function AnalyticsPage() {
           <div className="kpi-card" key={kpi.label}>
             <div className="kpi-label">{kpi.label}</div>
             <div className="kpi-value">{kpi.value}</div>
-            <div className={`kpi-delta ${kpi.up ? 'up' : 'down'}`}>
-              {kpi.up ? <TrendingUp size={14} aria-hidden /> : <TrendingDown size={14} aria-hidden />}
-              {kpi.delta}
+            {kpi.trend ? (
+              <div className={`kpi-delta ${kpi.trend.up ? 'up' : 'down'}`}>
+                {kpi.trend.up ? <TrendingUp size={14} aria-hidden /> : <TrendingDown size={14} aria-hidden />}
+                {kpi.trend.text}
+              </div>
+            ) : null}
+            <div className="muted" style={{ marginTop: 'var(--space-2)', fontSize: '0.875rem' }}>
+              {kpi.caption}
             </div>
           </div>
         ))}
@@ -124,7 +130,7 @@ export function AnalyticsPage() {
               : null}
             {!analytics.isPending &&
               (data?.revenue ?? []).map((bar) => (
-              <div className="bar-chart-item" key={bar.day}>
+              <div className="bar-chart-item" key={bar.key}>
                 <span className="bar-chart-value">{bar.value}</span>
                 <div className="bar-chart-bar" style={{ height: `${bar.height}%` }}></div>
                 <span>{bar.day}</span>

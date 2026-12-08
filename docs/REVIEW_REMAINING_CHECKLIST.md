@@ -22,7 +22,7 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] 🟡 **SAGA-22** — `OrderTransitionService::transitionTo()` used by payment/cancel services (minimal helper)
 - [x] 🟡 **X-SAGA-1** — `markPaymentFailed` no-ops on terminal statuses; PHPUnit cancelled/paid
 - [x] 🟡 **X-SAGA-2** — `paymentSetup` retry helper + vitest; checkout panel uses it
-- [ ] 🟡 **MESS-31** — notification: atomic Mongo log + job (verify after `b969a40`)
+- [x] 🟡 **MESS-31** — notification: atomic Mongo log + job (verified: enqueue + dedupe + `SendNotificationEmailJob`)
 - [x] 🟡 **ORDE-11–13** — history list paginated + Mongo list indexes; DLQ marked before Kafka publish
 - [x] **X-FRON-2** — refresh rotation vs multi-tab (auth replay grace + SPA locks/broadcast)
 - [x] **SECU-5/16** — MinIO GET-only proxy, CORS allow-list (`auth/docs/gateway-security.md`, `docker/nginx/nginx.conf`)
