@@ -35,6 +35,8 @@ export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-ci-minio-secret}"
 export CLICKHOUSE_PASSWORD="${CLICKHOUSE_PASSWORD:-ci-clickhouse-pass}"
 export GEMINI_API_KEY="${GEMINI_API_KEY:-ci-gemini-key}"
 export OPENSEARCH_URL="${OPENSEARCH_URL:-http://opensearch:9200}"
+export GATEWAY_URL="${GATEWAY_URL:-https://localhost}"
+export AWS_URL="${AWS_URL:-https://localhost/product-images}"
 
 fail=0
 

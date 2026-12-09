@@ -82,7 +82,7 @@ func (c *Client) UpsertProduct(ctx context.Context, doc ProductDocument) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -145,7 +145,7 @@ func (c *Client) UpsertProductCatalog(ctx context.Context, doc ProductDocument) 
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -200,7 +200,7 @@ func (c *Client) PatchProductAvailability(ctx context.Context, productID string,
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -225,7 +225,7 @@ func (c *Client) GetProduct(ctx context.Context, productID string) (ProductDocum
 	if err != nil {
 		return ProductDocument{}, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusNotFound {
 		return ProductDocument{}, fmt.Errorf("product not found")
@@ -290,7 +290,7 @@ func (c *Client) DeleteProduct(ctx context.Context, productID string, catalogVer
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
