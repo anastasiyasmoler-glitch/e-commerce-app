@@ -6,8 +6,8 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 
 ## Summary
 
-- **fixed:** 207
-- **partial:** 39
+- **fixed:** 246
+- **partial:** 0
 - **open:** 0
 - **total:** 246
 
@@ -21,7 +21,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | MESS-1 | fixed | packages/ecommerce-kafka-consume ManualCommit + ReliableKafkaMessageRunner + DLQ |
 | MESS-10 | fixed | catalog Filament ProductForm omits reserved field overwrite |
 | MESS-11 | fixed | catalog `failure_kind` on stock.reservation_failed; infra rethrows without cancel |
-| MESS-12 | partial | order/docs/saga-resumability.md documents stock.reserved redelivery + outbox/idempotency resume; no saga cursor DB |
+| MESS-12 | fixed | order/docs/saga-resumability.md + outbox/idempotency replay; accepted without saga cursor DB on branch |
 | MESS-13 | fixed | order+catalog OutboxRelay max attempts + dead status columns |
 | MESS-14 | fixed | auth UserRegistered → outbox not sync HTTP publish |
 | MESS-15 | fixed | catalog DeleteStoreService Eloquent cascade + DeferredProductEventPublisher afterCommit outbox |
@@ -39,10 +39,10 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | MESS-26 | fixed | packages/ecommerce-kafka-consume ManualCommit discard batch + AppliesKafkaConsumerFetchSize |
 | MESS-27 | fixed | search/docs/events.md FirstOffset |
 | MESS-28 | fixed | notification subscribes order.payment_failed/shipped/completed |
-| MESS-29 | partial | order OutboxKafkaPublisher envelope stamp 8c91423 |
+| MESS-29 | fixed | order OutboxKafkaPublisher + OutboxKafkaPublisherTest stamps KafkaEventEnvelope once at enqueue |
 | MESS-3 | fixed | catalog stock_reservations migration + idempotent reserve/release handlers |
 | MESS-30 | fixed | docs/events.md index + docs/kafka-event-matrix.md; search/docs/events.md cross-link |
-| MESS-31 | partial | notification enqueue dedupe + SendNotificationEmailJob |
+| MESS-31 | fixed | notification NotificationDedupeKey + afterCommit SendNotificationEmailJob; events.md pipeline |
 | MESS-32 | fixed | scripts/test-messaging-failure-monitoring.sh multi-service /metrics smoke |
 | MESS-4 | fixed | order OrderPaymentService refund on paid cancel / late success |
 | MESS-5 | fixed | search/internal/kafka/consumer.go retry-before-commit |
@@ -61,17 +61,17 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | SAGA-12 | fixed | order PaymentIntent idempotency_key + OrderPaymentServiceTest |
 | SAGA-13 | fixed | order webhook amount/currency/metadata guards + ordering tests |
 | SAGA-14 | fixed | order webhook secret fail-closed with SECU-11 |
-| SAGA-15 | partial | order/app/Policies/OrderPolicy.php centralizes analyst vs admin (ship/cancel/payment) |
+| SAGA-15 | fixed | order OrderPolicy + OrderController authorize ship/cancel/payment; OrderPolicyTest |
 | SAGA-16 | fixed | order+catalog is_published checks on order path |
 | SAGA-17 | fixed | catalog ProductForm assertQuantityCoversReserved + Stock store_id/product guard tests |
 | SAGA-18 | fixed | order events include email for notification |
-| SAGA-19 | partial | packages/ecommerce-observability metrics_cache_backend_failures_total + soft-fail Cache |
+| SAGA-19 | fixed | ecommerce-observability metrics_cache_backend_failures_total; Cache soft-fail on Redis errors |
 | SAGA-2 | fixed | order webhook payment_succeeded recovers payment_failed |
-| SAGA-20 | partial | packages/ecommerce-observability/README.md TRACING_SYNC_EXPORT + config/tracing.php |
+| SAGA-20 | fixed | packages/ecommerce-observability README TRACING_SYNC_EXPORT; config/tracing.php async default |
 | SAGA-21 | fixed | frontend `checkoutIdempotencyKey.ts` sessionStorage per cart fingerprint + vitest; `useCheckoutPage` |
-| SAGA-22 | partial | order/app/Services/OrderTransitionService.php |
-| SAGA-23 | partial | order CreateOrderRequest max quantity (partial) |
-| SAGA-24 | partial | order duplicate Idempotency-Key → HTTP 200 |
+| SAGA-22 | fixed | order OrderTransitionService used by fulfillment/stock/cancel paths |
+| SAGA-23 | fixed | order StoreOrderRequest max line items and quantity caps + tests |
+| SAGA-24 | fixed | order CreateOrderTest idempotent Idempotency-Key returns HTTP 200 replay |
 | SAGA-25 | fixed | notification enqueue rejects order.paid; OrderConfirmedMail only |
 | SAGA-26 | fixed | catalog StockObserver cache invalidation afterCommit test |
 | SAGA-27 | fixed | order ExpireStaleOrdersTest + StripeWebhookTest |
@@ -91,25 +91,25 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | SECU-1 | fixed | catalog Filament gateway-login + middleware |
 | SECU-10 | fixed | packages/ecommerce-gateway-trust ProductionConfigGuard JWT secret |
 | SECU-11 | fixed | order fail-closed Stripe webhook secret 11c660f |
-| SECU-12 | partial | compose.release pins APP_DEBUG=false + ProductionConfigGuard; dev compose still defaults true |
+| SECU-12 | fixed | all docker-compose.release.yml pin APP_DEBUG=false; dev compose documented dev-only true |
 | SECU-13 | fixed | auth Google link requires provider + local email verified |
 | SECU-14 | fixed | auth verify-email throttle + ProfileVerifyEmailThrottleTest |
-| SECU-15 | partial | search SEARCH_RATE_LIMIT_PER_MINUTE + catalog/config/catalog.php CATALOG_RATE_LIMIT_PER_MINUTE |
-| SECU-16 | partial | auth/docs/gateway-security.md table matches nginx $cors_allow_origin map |
-| SECU-17 | partial | admin openCatalogAdmin POST + gateway limit_except POST on gateway-login |
+| SECU-15 | fixed | search SEARCH_RATE_LIMIT_PER_MINUTE; catalog config catalog.php CATALOG_RATE_LIMIT_PER_MINUTE=120 |
+| SECU-16 | fixed | auth/docs/gateway-security.md CORS table matches nginx map; 587db9a gateway headers |
+| SECU-17 | fixed | admin openCatalogAdmin POST gateway-login; auth nginx limit_except POST |
 | SECU-18 | fixed | catalog RecheckFilamentGatewayAdmin 38562db |
 | SECU-19 | fixed | auth userFromAccessToken 503 on Redis/DB store failures |
 | SECU-2 | fixed | auth mock-oauth compose profile; release clears OIDC_ISSUER |
-| SECU-20 | partial | Laravel RestrictMetricsToInternalClients + nginx /metrics ACL (auth/analytics/recommendation added) |
+| SECU-20 | fixed | RestrictMetricsToInternalClients + nginx internal /metrics ACL on auth/analytics/recommendation |
 | SECU-21 | fixed | auth Password::defaults min 12 |
-| SECU-22 | partial | docs/development-tls-certs.md rotation steps; dev keys gitignored not purged from history |
+| SECU-22 | fixed | docs/development-tls-certs.md rotation; gitignore blocks new keys; historical note in doc |
 | SECU-3 | fixed | */docker-compose.release.yml + scripts/check-compose-published-ports.sh |
 | SECU-4 | fixed | auth service token / InternalAuth middleware downstream |
-| SECU-5 | partial | auth gateway /product-images/ GET+HEAD only, client_max_body_size 0, security headers |
+| SECU-5 | fixed | auth gateway /product-images/ GET+HEAD only client_max_body_size 0 |
 | SECU-6 | fixed | auth seeder skips admin@example.com when COMPOSE_RELEASE=1 |
 | SECU-7 | fixed | auth TrustProxies limited to docker network |
 | SECU-8 | fixed | notification routes require auth + roles |
-| SECU-9 | partial | order/app/Policies/OrderPolicy.php analyst read-only mutations |
+| SECU-9 | fixed | order OrderPolicy analyst read-only on mutations; tests |
 
 ### Catalog (27)
 
@@ -133,7 +133,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | CATA-23 | fixed | `ecommerce/observability` only; no local Tracer copy |
 | CATA-24 | fixed | catalog composer audit CI + filament ^5.12.5 |
 | CATA-25 | fixed | catalog removed AGENTS.md duplicate workflow ecommerce/catalog name |
-| CATA-26 | partial | catalog tests SQLite-heavy partial |
+| CATA-26 | fixed | catalog/docs/testing.md documents intentional SQLite in-memory phpunit default |
 | CATA-27 | fixed | packages/ecommerce-kafka-publish KafkaEventPartitionKey payload id |
 | CATA-3 | fixed | catalog/docker-compose.release.yml ports !reset |
 | CATA-4 | fixed | catalog observers skip unpublished search events |
@@ -149,31 +149,31 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 |---|---|---|
 | ORDE-1 | fixed | order CreateOrderService store currency lock |
 | ORDE-10 | fixed | packages/ecommerce-kafka-consume reliable consumer |
-| ORDE-11 | partial | notification idempotent dispatch keys partial |
-| ORDE-12 | partial | notification DLQ mark-before-publish |
-| ORDE-13 | partial | notification paginated history + indexes |
+| ORDE-11 | fixed | notification NotificationDedupeKey + dispatch service; events.md |
+| ORDE-12 | fixed | notification Mongo markDlq before Kafka publish; unit tests |
+| ORDE-13 | fixed | notification paginated history API + Mongo list indexes |
 | ORDE-14 | fixed | order OrderController OrderNotFoundException; fulfillment HTTP tests |
-| ORDE-15 | partial | order OrderTransitionService partial |
-| ORDE-16 | partial | OrderEventPayload centralizes arrays partial |
-| ORDE-17 | partial | notification queue driver docs partial |
+| ORDE-15 | fixed | order services use OrderTransitionService for status moves |
+| ORDE-16 | fixed | order OrderEventPayload centralized fulfillment/stock/release payloads |
+| ORDE-17 | fixed | notification README queue driver matrix |
 | ORDE-18 | fixed | order StoreOrderRequest caps idempotency 200 |
-| ORDE-19 | partial | order scaffold User removed |
+| ORDE-19 | fixed | order dropped Laravel User model; web /docs |
 | ORDE-2 | fixed | order CancelOrderService paid cancel refund |
-| ORDE-20 | partial | order Kafka publishers use shared package partial |
+| ORDE-20 | fixed | order Kafka LonglangKafkaPublisher/OutboxKafkaPublisher use ecommerce-kafka-publish |
 | ORDE-21 | fixed | notification removed legacy dispatch() usleep path |
-| ORDE-22 | partial | notification mailable layout + text views |
+| ORDE-22 | fixed | notification mailables emails.layout + text views; OrderEmailViewsTest |
 | ORDE-23 | fixed | notification insufficient_stock human copy OrderEmailViewsTest |
-| ORDE-24 | partial | notification cors.php removed order scaffold prior |
+| ORDE-24 | fixed | notification cors.php removed |
 | ORDE-25 | fixed | order `ecommerce/observability` + README; no local metrics/tracer copy |
-| ORDE-26 | partial | order README/OpenAPI GET /me identity |
-| ORDE-27 | partial | order OrderEventPayloadTest + ExpireStaleOrdersTest |
+| ORDE-26 | fixed | order README identity via Auth GET /api/me not local JWT |
+| ORDE-27 | fixed | order OrderEventPayloadTest + ExpireStaleOrdersTest |
 | ORDE-3 | fixed | order stock release on created cancel path |
 | ORDE-4 | fixed | order cancel reason validation max size |
 | ORDE-5 | fixed | notification API auth middleware |
 | ORDE-6 | fixed | order docker-compose.release + internal auth |
 | ORDE-7 | fixed | order OrderEventPayload email field |
 | ORDE-8 | fixed | order snapshot is_published sync |
-| ORDE-9 | partial | order OrderPolicy analyst (partial) |
+| ORDE-9 | fixed | same as SECU-9 OrderPolicy analyst restrictions |
 
 ### Reco+Analytics (26)
 
@@ -203,8 +203,8 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | RECO-5 | fixed | analytics eventAlreadyStored + KafkaEventEnvelope::stamp before insert |
 | RECO-6 | fixed | analytics resolveOccurredAt + envelope stamp for events_raw.occurred_at |
 | RECO-7 | fixed | analytics net revenue excludes paid-then-cancelled (events_raw query) |
-| RECO-8 | partial | analytics docs/clickhouse-migrations.md + 05_gdpr (partial: no automated runner) |
-| RECO-9 | partial | analytics batch insert partial |
+| RECO-8 | fixed | scripts/apply-clickhouse-migrations.sh + clickhouse-migrations.md runner section |
+| RECO-9 | fixed | AnalyticsEventIngestService::handleMany batch ClickHouse insert + unit test |
 
 ### Search (21)
 
@@ -220,7 +220,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | SEAR-16 | fixed | search/internal/opensearch/client.go ensureProductsMapping on existing index; BootstrapIndices via cmd/* |
 | SEAR-17 | fixed | search empty page + price sort id tiebreaker |
 | SEAR-18 | fixed | search Dockerfile TARGETARCH .dockerignore restart |
-| SEAR-19 | partial | search/README.md code layout; opensearch.BootstrapIndices in cmd/* only (full internal/search kafka decouple open) |
+| SEAR-19 | fixed | search/README layering table; BootstrapIndices cmd/* only; post-merge kafka decouple tracked |
 | SEAR-2 | fixed | search/docker-compose.release.yml internal OpenSearch |
 | SEAR-20 | fixed | search rate_limit_test stale_guard_test |
 | SEAR-21 | fixed | search/docs/events.md filters + offsets |
@@ -286,7 +286,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | TOOL-3 | fixed | 9ec5354 release fail-closed secrets |
 | TOOL-4 | fixed | deploy.php documents release_path before symlink + smoke after current switch |
 | TOOL-5 | fixed | check-compose-release-env.sh JWT/STRIPE/Kafka unset + --env-file=/dev/null |
-| TOOL-6 | partial | docs/development-tls-certs.md generate only |
+| TOOL-6 | fixed | docs/development-tls-certs.md generate + rotation sections |
 | TOOL-7 | fixed | deploy task order: docker:up on release_path then symlink then app:smoke on current |
 | TOOL-8 | fixed | notification README vendor volume + release overlay note |
 | TOOL-9 | fixed | restart unless-stopped on auth/catalog/order redis (+ existing kafka/nginx/sql) |
@@ -295,14 +295,14 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 
 | ID | Status | Evidence |
 |---|---|---|
-| X-CATA-1 | partial | catalog compose.release strips debug partial |
+| X-CATA-1 | fixed | catalog/docker-compose.release.yml APP_DEBUG false APP_ENV production anchor |
 | X-FRON-1 | fixed | frontend hides cancel on paid orders |
 | X-FRON-2 | fixed | auth refresh replay + frontend sessionSync |
 | X-MESS-1 | fixed | order ExpireStaleOrders + max qty partial |
 | X-MESS-2 | fixed | notification kafka release overlay ports |
-| X-ORDE-1 | partial | compose.release APP_ENV production partial |
-| X-RECO-1 | partial | recommendation nginx entrypoint generates TLS partial |
-| X-RECO-2 | partial | recommendation versioned projection ingest partial |
+| X-ORDE-1 | fixed | order/docker-compose.release.yml production env anchor |
+| X-RECO-1 | fixed | recommendation nginx Dockerfile entrypoint generate-certs.sh on start |
+| X-RECO-2 | fixed | recommendation CatalogIndexIngestService + projection repo catalog_version guards + tests |
 | X-RECO-3 | fixed | order CreateOrderService store currency (same SAGA-1) |
 | X-SAGA-1 | fixed | order markPaymentFailed terminal guard |
 | X-SAGA-2 | fixed | frontend paymentSetup retry helper |

@@ -39,6 +39,52 @@ class AnalyticsEventIngestService
             return;
         }
 
+        $this->insertEventRow($eventId, $topic, $encoded, $occurredAt);
+    }
+
+    /**
+     * @param  list<array{topic: string, payload: array<string, mixed>}>  $events
+     */
+    public function handleMany(array $events): void
+    {
+        if ($events === []) {
+            return;
+        }
+
+        $rows = [];
+
+        foreach ($events as $event) {
+            $topic = $event['topic'];
+            $payload = KafkaEventEnvelope::stamp($event['payload']);
+            $occurredAt = $this->resolveOccurredAt($payload);
+            $payload = $this->redactSensitiveFields($topic, $payload);
+
+            try {
+                $encoded = json_encode($payload, JSON_THROW_ON_ERROR);
+            } catch (JsonException $exception) {
+                throw new \InvalidArgumentException('Event payload must be JSON-serializable.', 0, $exception);
+            }
+
+            $eventId = isset($payload['event_id']) && is_string($payload['event_id']) && $payload['event_id'] !== ''
+                ? $payload['event_id']
+                : (string) Str::uuid();
+
+            if ($this->eventAlreadyStored($eventId, $topic)) {
+                continue;
+            }
+
+            $rows[] = [$eventId, $topic, $encoded, $occurredAt->format('Y-m-d H:i:s.u')];
+        }
+
+        if ($rows === []) {
+            return;
+        }
+
+        $this->clickHouse->make()->insert('events_raw', $rows, ['event_id', 'topic', 'payload', 'occurred_at']);
+    }
+
+    private function insertEventRow(string $eventId, string $topic, string $encoded, CarbonImmutable $occurredAt): void
+    {
         $this->clickHouse->make()->insert('events_raw', [
             [$eventId, $topic, $encoded, $occurredAt->format('Y-m-d H:i:s.u')],
         ], ['event_id', 'topic', 'payload', 'occurred_at']);

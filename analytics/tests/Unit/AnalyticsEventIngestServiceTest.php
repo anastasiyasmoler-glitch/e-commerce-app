@@ -123,6 +123,30 @@ class AnalyticsEventIngestServiceTest extends TestCase
         ]);
     }
 
+    public function test_handle_many_inserts_multiple_rows_in_one_clickhouse_call(): void
+    {
+        $client = Mockery::mock(Client::class);
+        $client->shouldReceive('select')
+            ->twice()
+            ->andReturn($this->clickHouseStatement(['total' => 0], 2));
+        $client->shouldReceive('insert')
+            ->once()
+            ->withArgs(function (string $table, array $rows, array $columns): bool {
+                return $table === 'events_raw'
+                    && count($rows) === 2
+                    && $columns === ['event_id', 'topic', 'payload', 'occurred_at'];
+            });
+
+        $factory = Mockery::mock(ClickHouseClientFactory::class);
+        $factory->shouldReceive('make')->andReturn($client);
+
+        $service = new AnalyticsEventIngestService($factory);
+        $service->handleMany([
+            ['topic' => 'order.created', 'payload' => ['order_id' => 1]],
+            ['topic' => 'order.paid', 'payload' => ['order_id' => 1]],
+        ]);
+    }
+
     public function test_handle_rejects_non_json_serializable_payload(): void
     {
         $factory = Mockery::mock(ClickHouseClientFactory::class);
@@ -139,10 +163,10 @@ class AnalyticsEventIngestServiceTest extends TestCase
     /**
      * @param  array<string, int|string>  $row
      */
-    private function clickHouseStatement(array $row): Statement
+    private function clickHouseStatement(array $row, int $fetchTimes = 1): Statement
     {
         $statement = Mockery::mock(Statement::class);
-        $statement->shouldReceive('fetchOne')->once()->andReturn($row);
+        $statement->shouldReceive('fetchOne')->times($fetchTimes)->andReturn($row);
 
         return $statement;
     }

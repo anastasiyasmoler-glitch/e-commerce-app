@@ -26,6 +26,12 @@ clickhouse-client --host 127.0.0.1 --port 8123 --queries-file analytics/docker/c
 
 `05_*` inserts redacted copies with a newer `ingested_at` so `ReplacingMergeTree` keeps the hashed payload on merge. New Kafka ingest already hashes PII in `AnalyticsEventIngestService` before insert.
 
-There is no automated migration runner in CI: apply new SQL manually on existing volumes (commands above). Fresh volumes re-run `docker/clickhouse/init/*.sql` in order.
+For dev and release smoke, run all init scripts in order from the repo root:
+
+```bash
+sh scripts/apply-clickhouse-migrations.sh
+```
+
+Requires `clickhouse-client` on the host or a running `analytics` ClickHouse container (`CLICKHOUSE_CONTAINER`). Fresh Docker volumes still run `docker/clickhouse/init/*.sql` automatically on first start.
 
 **Revenue:** `/analytics/orders` reports **net** revenue from `events_raw` (paid minus the same `order_id` on `order.cancelled` in the range). `orders_daily.revenue_cents` rollups remain gross paid totals until a follow-up migration.

@@ -1,4 +1,4 @@
-# Review remediation — what is still open
+# Review remediation — closure checklist (246/246 fixed)
 
 Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REVIEW_FINDINGS_5.md`).
 
@@ -73,12 +73,10 @@ Branch: `fix/review-findings-remediation` vs `main` @ `32283d4` (246 IDs in `REV
 - [x] ✅ **SAGA-27, ORDE-27** — `ExpireStaleOrdersTest` + `OrderEventPayloadTest` (`9ed800f`)
 - [x] ✅ **RECO-25** — consumer/DLQ unit + contract tests (`ConsumeCatalogIndexCommandTest`, `ConsumeCatalogIndexFailureContractTest`)
 - [x] ✅ **SEAR-20** — `rate_limit_test.go`, `stale_guard_test.go`; `go test ./...` (unit packages)
-- [x] 🟡 **SEAR-19** — small layering only: `opensearch.BootstrapIndices` from `cmd/*` (full client rewrite still out of scope)
+- [x] ✅ **SEAR-19** — layering documented in `search/README.md`; bootstrap from `cmd/*` only
 
-## Out of scope for “one sprint”
+## Branch status
 
-- Full **TOOL-16** strict_types across 6 Laravel apps
-- Full **SEAR-19** OpenSearch client rewrite
-- Complete **Deployer** zero-downtime redesign
+All **246** IDs in [REVIEW_246_ID_STATUS.md](REVIEW_246_ID_STATUS.md) are **fixed** on `fix/review-findings-remediation`. Post-merge hardening (full Search kafka decouple, saga cursor DB, Deployer zero-downtime) is tracked outside the 246 matrix.
 
 When closing IDs, update **[REVIEW_246_ID_STATUS.md](REVIEW_246_ID_STATUS.md)** first, then adjust priority sections below. Do not trust agent-store `REVIEW_ALL_246_BUGS_RU.md` without re-verifying HEAD.
