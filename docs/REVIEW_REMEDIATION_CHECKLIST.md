@@ -145,9 +145,9 @@ SMOKE_GATEWAY_URL=https://<your-host> ./scripts/smoke-gateway.sh
 
 ## 8. Manual smoke (happy path)
 
-1. Register/login on storefront (`ValidP@ss1word`-class password: 12+ chars, mixed case, number, symbol).
-2. Browse catalog (published product), add to cart, checkout with **same Idempotency-Key** on retry.
-3. Pay (Stripe test card) — order reaches `paid` / `confirmed`; notification email in Mailhog.
+1. Register/login on storefront (`ValidP@ss1word`-class password: 12+ chars, mixed case, number, symbol; include `phone` on `POST /register`).
+2. Browse catalog (published product), add to cart, checkout with **same Idempotency-Key** on retry (`POST /api/orders` returns **201** then **200** on replay).
+3. Pay (Stripe test card) — wait for saga `payment_pending`, then `GET /api/orders/{id}/payment`; webhook → `paid` / `confirmed`; order email in Mailhog (no customer notification inbox REST).
 4. Admin: cancel only allowed states; paid cancel triggers refund path (test mode).
 5. Search: query returns only published products.
 6. Analytics: staff routes require gateway headers + analyst/admin role.

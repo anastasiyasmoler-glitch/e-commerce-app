@@ -138,7 +138,15 @@ paths:
                   description: Free-form shipping address
       responses:
         '201':
-          description: Order created
+          description: Order created (first request for this Idempotency-Key)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Order' }
+        '200':
+          description: Idempotent replay — same key and body return the existing order
           content:
             application/json:
               schema:
