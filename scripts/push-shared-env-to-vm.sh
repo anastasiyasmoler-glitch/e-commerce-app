@@ -45,6 +45,11 @@ for f in "$REMOTE_ROOT"/shared/{auth,notification,catalog,order,analytics,recomm
   if grep -q '^APP_URL=' "$f"; then
     sed -i "s|^APP_URL=.*|APP_URL=${GATEWAY}|" "$f"
   fi
+  if grep -q '^APP_ENV=' "$f"; then
+    sed -i 's/^APP_ENV=.*/APP_ENV=production/' "$f"
+  else
+    echo 'APP_ENV=production' >>"$f"
+  fi
   if grep -q '^APP_DEBUG=' "$f"; then
     sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' "$f"
   else
