@@ -34,23 +34,11 @@ for dir in $SERVICES; do
   fi
 done
 
+SCRIPTS_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+
 export_ci_release_env() {
-  export APP_URL=https://localhost
-  export GATEWAY_URL=https://localhost
-  export ADMIN_APP_URL=https://localhost:5174
-  export GATEWAY_TRUST_SECRET=ci-gateway-trust-secret
-  export JWT_SECRET=ci-jwt-secret-minimum-32-characters
-  export KAFKA_SASL_PASSWORD=ci-kafka-sasl-password
-  export MAIL_HOST=smtp.example.com
-  export STRIPE_PUBLISHABLE=pk_test_ci
-  export STRIPE_SECRET=sk_test_ci
-  export STRIPE_WEBHOOK_SECRET=whsec_ci
-  export AWS_ACCESS_KEY_ID=ci-minio-user
-  export AWS_SECRET_ACCESS_KEY=ci-minio-secret
-  export AWS_URL=http://minio:9000/catalog
-  export CLICKHOUSE_PASSWORD=ci-clickhouse-pass
-  export GEMINI_API_KEY=ci-gemini-key
-  export OPENSEARCH_URL=http://opensearch:9200
+  # shellcheck disable=SC1091
+  . "$SCRIPTS_DIR/compose-ci-release-env.sh"
 }
 
 export_ci_release_env

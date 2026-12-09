@@ -94,6 +94,18 @@ if [ "{$key}" = TRUSTED_PROXIES ] && [ "\$val" = '*' ]; then
   echo "TRUSTED_PROXIES must not be * in \$file" >&2
   exit 1
 fi
+if [ "{$key}" = JWT_SECRET ]; then
+  case "\$val" in
+    *change-me*|*local-dev-jwt-secret*)
+      echo "JWT_SECRET must not use dev placeholders in \$file" >&2
+      exit 1
+      ;;
+  esac
+  if [ "\$(printf '%s' "\$val" | wc -c)" -lt 32 ]; then
+    echo "JWT_SECRET must be at least 32 characters in \$file" >&2
+    exit 1
+  fi
+fi
 BASH;
         }
 

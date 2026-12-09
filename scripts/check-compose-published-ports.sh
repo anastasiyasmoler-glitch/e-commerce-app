@@ -5,6 +5,8 @@ set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 STACK="-f docker-compose.yml -f docker-compose.fullstack.yml -f docker-compose.release.yml"
+# Ignore per-service .env so ${VAR:?…} is satisfied by CI placeholders below, not dev files.
+COMPOSE_ENV_FILE="--env-file=/dev/null"
 SERVICES="notification auth catalog order search analytics recommendation observability"
 
 if ! command -v docker >/dev/null 2>&1; then
@@ -22,21 +24,9 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
-# Release overlays use ${VAR:?…}; CI has no per-service .env — same placeholders as check-compose-release-env.sh
-export GATEWAY_TRUST_SECRET="${GATEWAY_TRUST_SECRET:-ci-gateway-trust-secret}"
-export JWT_SECRET="${JWT_SECRET:-ci-jwt-secret-minimum-32-characters}"
-export KAFKA_SASL_PASSWORD="${KAFKA_SASL_PASSWORD:-ci-kafka-sasl-password}"
-export MAIL_HOST="${MAIL_HOST:-smtp.example.com}"
-export STRIPE_PUBLISHABLE="${STRIPE_PUBLISHABLE:-pk_test_ci}"
-export STRIPE_SECRET="${STRIPE_SECRET:-sk_test_ci}"
-export STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET:-whsec_ci}"
-export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-ci-minio-user}"
-export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-ci-minio-secret}"
-export CLICKHOUSE_PASSWORD="${CLICKHOUSE_PASSWORD:-ci-clickhouse-pass}"
-export GEMINI_API_KEY="${GEMINI_API_KEY:-ci-gemini-key}"
-export OPENSEARCH_URL="${OPENSEARCH_URL:-http://opensearch:9200}"
-export GATEWAY_URL="${GATEWAY_URL:-https://localhost}"
-export AWS_URL="${AWS_URL:-https://localhost/product-images}"
+# Release overlays use ${VAR:?…}; CI has no per-service .env — scripts/compose-ci-release-env.sh
+# shellcheck disable=SC1091
+. "$(CDPATH= cd -- "$(dirname "$0")" && pwd)/compose-ci-release-env.sh"
 
 fail=0
 
@@ -52,7 +42,7 @@ for dir in $SERVICES; do
     release_file="-f docker-compose.release.yml"
   fi
 
-  config_json=$(cd "$compose_dir" && docker compose -f docker-compose.yml -f docker-compose.fullstack.yml $release_file config --format json) || {
+  config_json=$(cd "$compose_dir" && docker compose $COMPOSE_ENV_FILE -f docker-compose.yml -f docker-compose.fullstack.yml $release_file config --format json) || {
     echo "FAIL: docker compose config failed in $dir" >&2
     fail=1
     continue
