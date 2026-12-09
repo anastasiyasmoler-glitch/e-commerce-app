@@ -122,9 +122,9 @@ up_stack() {
   start_service catalog 1
   start_service order 1
   start_service notification 1
-  start_service search 0
-  start_service analytics 0
-  start_service recommendation 0
+  start_service search 0 || true
+  start_service analytics 0 || true
+  start_service recommendation 0 || true
 
   echo "Starting observability (Prometheus, Grafana, Jaeger)..."
   if [ "${COMPOSE_RELEASE:-0}" = "1" ]; then
