@@ -37,6 +37,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             'throttle:catalog-api',
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'catalog-admin/gateway-login',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $isCatalogPublicApi = fn (Request $request): bool => $request->is([
