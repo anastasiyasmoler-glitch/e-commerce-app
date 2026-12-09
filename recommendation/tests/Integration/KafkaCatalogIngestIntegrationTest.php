@@ -109,7 +109,7 @@ class KafkaCatalogIngestIntegrationTest extends TestCase
         $this->assertSame('Kafka Integration Sofa', json_decode((string) $row->payload, true)['name']);
 
         $vectors = $this->app->make(QdrantProductVectorRepository::class);
-        $query = (new FixedVectorLlmClient)->embed("Kafka Integration Sofa\nIndexed from Kafka integration test");
+        $query = $this->embedCatalogPayloadForQuery($payload);
         $hits = $vectors->searchSimilar(1, $query, 5);
 
         $this->assertNotEmpty($hits);

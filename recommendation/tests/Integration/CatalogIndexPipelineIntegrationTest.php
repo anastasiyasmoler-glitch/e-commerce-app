@@ -76,7 +76,7 @@ class CatalogIndexPipelineIntegrationTest extends TestCase
         $this->assertSame('Rose Sofa', json_decode((string) $row->payload, true)['name']);
 
         $vectors = $this->app->make(QdrantProductVectorRepository::class);
-        $query = (new FixedVectorLlmClient)->embed("Rose Sofa\nPink velvet three-seater");
+        $query = $this->embedCatalogPayloadForQuery($payload);
         $hits = $vectors->searchSimilar(1, $query, 5);
 
         $this->assertNotEmpty($hits);
@@ -102,7 +102,8 @@ class CatalogIndexPipelineIntegrationTest extends TestCase
         $this->assertFalse((bool) $row->in_stock);
 
         $vectors = $this->app->make(QdrantProductVectorRepository::class);
-        $query = (new FixedVectorLlmClient)->embed("Rose Sofa\nPink velvet three-seater");
+        $createdPayload = json_decode((string) $createdRaw, true, 512, JSON_THROW_ON_ERROR);
+        $query = $this->embedCatalogPayloadForQuery($createdPayload);
 
         $publishedOnly = $vectors->searchSimilar(1, $query, 5, inStockOnly: true);
         $this->assertSame([], $publishedOnly);
@@ -129,7 +130,8 @@ class CatalogIndexPipelineIntegrationTest extends TestCase
         );
 
         $vectors = $this->app->make(QdrantProductVectorRepository::class);
-        $query = (new FixedVectorLlmClient)->embed("Rose Sofa\nPink velvet three-seater");
+        $createdPayload = json_decode((string) $createdRaw, true, 512, JSON_THROW_ON_ERROR);
+        $query = $this->embedCatalogPayloadForQuery($createdPayload);
         $this->assertSame([], $vectors->searchSimilar(1, $query, 5));
     }
 

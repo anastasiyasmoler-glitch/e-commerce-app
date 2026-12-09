@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Infrastructure;
 
 use App\Repositories\Contracts\ProductVectorIndexInterface;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class QdrantProductVectorRepository implements ProductVectorIndexInterface
 {
     private bool $collectionReady = false;
+
+    private ?string $readyCollectionName = null;
 
     public function upsertProductVector(
         int $productId,
@@ -25,9 +28,8 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
 
         $this->ensureCollection();
 
-        $response = Http::timeout(15)
-            ->acceptJson()
-            ->put($this->collectionUrl('/points'), [
+        $response = $this->httpClient(15)
+            ->put($this->collectionUrl('/points', wait: true), [
                 'points' => [
                     [
                         'id' => $this->pointId($productId, $storeId),
@@ -57,9 +59,8 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
             return;
         }
 
-        $response = Http::timeout(15)
-            ->acceptJson()
-            ->post($this->collectionUrl('/points/payload'), [
+        $response = $this->httpClient(15)
+            ->post($this->collectionUrl('/points/payload', wait: true), [
                 'payload' => [
                     'product_id' => $productId,
                     'store_id' => $storeId,
@@ -80,9 +81,8 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
             return;
         }
 
-        $response = Http::timeout(15)
-            ->acceptJson()
-            ->post($this->collectionUrl('/points/delete'), [
+        $response = $this->httpClient(15)
+            ->post($this->collectionUrl('/points/delete', wait: true), [
                 'points' => [$this->pointId($productId, $storeId)],
             ]);
 
@@ -121,8 +121,7 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
             ];
         }
 
-        $response = Http::timeout(15)
-            ->acceptJson()
+        $response = $this->httpClient(15)
             ->post($this->collectionUrl('/points/search'), [
                 'vector' => $queryVector,
                 'limit' => $limit,
@@ -177,22 +176,24 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
 
     public function ping(): bool
     {
-        $response = Http::timeout(5)->get($this->baseUrl().'/healthz');
+        $response = $this->httpClient(5)->get($this->baseUrl().'/healthz');
 
         return $response->successful();
     }
 
     private function ensureCollection(): void
     {
-        if ($this->collectionReady) {
+        $name = (string) config('recommendation.qdrant.collection');
+        if ($this->collectionReady && $this->readyCollectionName === $name) {
             return;
         }
 
-        $name = (string) config('recommendation.qdrant.collection');
+        $this->collectionReady = false;
+        $this->readyCollectionName = null;
+
         $size = (int) config('recommendation.embedding_dimensions');
 
-        $response = Http::timeout(15)
-            ->acceptJson()
+        $response = $this->httpClient(15)
             ->put($this->baseUrl().'/collections/'.$name, [
                 'vectors' => [
                     'size' => $size,
@@ -203,6 +204,7 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
         if ($response->successful() || $response->status() === 409) {
             $this->ensurePayloadIndexes();
             $this->collectionReady = true;
+            $this->readyCollectionName = $name;
 
             return;
         }
@@ -219,8 +221,7 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
         ];
 
         foreach ($indexes as [$field, $schema]) {
-            $response = Http::timeout(15)
-                ->acceptJson()
+            $response = $this->httpClient(15)
                 ->put($this->collectionUrl('/index'), [
                     'field_name' => $field,
                     'field_schema' => $schema,
@@ -234,16 +235,28 @@ class QdrantProductVectorRepository implements ProductVectorIndexInterface
         }
     }
 
+    private function httpClient(int $timeoutSeconds): PendingRequest
+    {
+        return Http::withOptions(['proxy' => ''])
+            ->timeout($timeoutSeconds)
+            ->acceptJson();
+    }
+
     private function pointId(int $productId, int $storeId): int
     {
         return crc32($storeId.':'.$productId) & 0x7FFFFFFF;
     }
 
-    private function collectionUrl(string $suffix): string
+    private function collectionUrl(string $suffix, bool $wait = false): string
     {
         $name = (string) config('recommendation.qdrant.collection');
+        $url = $this->baseUrl().'/collections/'.$name.$suffix;
 
-        return $this->baseUrl().'/collections/'.$name.$suffix;
+        if ($wait) {
+            $url .= '?wait=true';
+        }
+
+        return $url;
     }
 
     private function baseUrl(): string

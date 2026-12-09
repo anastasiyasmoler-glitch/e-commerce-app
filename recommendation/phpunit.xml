@@ -39,5 +39,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="GATEWAY_TRUST_SECRET" value="test-gateway-trust-secret"/>
+        <env name="RECOMMENDATION_EMBEDDING_DIMENSIONS" value="8"/>
+        <env name="RECOMMENDATION_SIMILARITY_THRESHOLD" value="0"/>
     </php>
 </phpunit>
