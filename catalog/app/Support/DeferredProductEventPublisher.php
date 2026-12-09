@@ -108,7 +108,7 @@ final class DeferredProductEventPublisher
 
         foreach (array_keys($updated) as $productId) {
             $product = $this->loadProduct($productId);
-            if ($product === null) {
+            if ($product === null || ! $product->is_published) {
                 continue;
             }
 

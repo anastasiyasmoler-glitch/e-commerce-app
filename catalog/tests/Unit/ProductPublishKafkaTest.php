@@ -48,6 +48,11 @@ class ProductPublishKafkaTest extends TestCase
 
         $this->kafka->messages = [];
 
+        $product->update(['name' => 'Renamed draft']);
+        $this->assertSame([], $this->kafka->messages, 'Unpublished drafts must not emit product.updated (CATA-4)');
+
+        $this->kafka->messages = [];
+
         $product->update(['is_published' => true]);
 
         $topics = array_column($this->kafka->messages, 'topic');
