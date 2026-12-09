@@ -19,7 +19,7 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    volumes: !reset
+    volumes: !override
       - ./.env:/var/www/html/.env:ro
       - ./storage:/var/www/html/storage
       - ./bootstrap/cache:/var/www/html/bootstrap/cache
@@ -40,7 +40,7 @@ services:
         condition: service_healthy
       back:
         condition: service_healthy
-    volumes: !reset
+    volumes: !override
       - ./.env:/var/www/html/.env:ro
       - ./storage:/var/www/html/storage
       - ./bootstrap/cache:/var/www/html/bootstrap/cache
@@ -59,5 +59,5 @@ services:
     environment:
       <<: *notification-prod-env
   nginx:
-    volumes: !reset
+    volumes: !override
       - ./docker/nginx/certs:/etc/nginx/certs

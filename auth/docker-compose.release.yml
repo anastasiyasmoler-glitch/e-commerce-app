@@ -23,10 +23,10 @@ services:
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-    volumes: !reset
+    volumes: !override
       - ./.env:/var/www/html/.env:ro
       - ./storage:/var/www/html/storage
       - ./bootstrap/cache:/var/www/html/bootstrap/cache
   nginx:
-    volumes: !reset
+    volumes: !override
       - ./docker/nginx/certs:/etc/nginx/certs

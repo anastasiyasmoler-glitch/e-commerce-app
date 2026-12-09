@@ -14,5 +14,5 @@ services:
     environment:
       <<: *search-prod-env
   nginx:
-    volumes: !reset
+    volumes: !override
       - ./docker/nginx/certs:/etc/nginx/certs
