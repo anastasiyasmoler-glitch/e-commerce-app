@@ -45,10 +45,10 @@ class GatewayAdminTest extends TestCase
         ])->assertForbidden();
     }
 
-    public function test_gateway_admin_without_bearer_returns_empty_no_content(): void
+    public function test_gateway_admin_without_bearer_returns_unauthorized(): void
     {
         $this->get('/_gateway/admin', ['Accept' => 'application/json'])
-            ->assertNoContent()
+            ->assertUnauthorized()
             ->assertHeaderMissing('X-Auth-User-Id');
     }
 }

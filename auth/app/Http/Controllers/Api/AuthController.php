@@ -76,7 +76,7 @@ class AuthController extends Controller
         $bearer = $request->bearerToken();
 
         if ($bearer === null || $bearer === '') {
-            return response()->noContent();
+            abort(401);
         }
 
         $user = $this->issuer->userFromAccessToken($bearer);
