@@ -23,7 +23,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | MESS-11 | fixed | catalog `failure_kind` on stock.reservation_failed; infra rethrows without cancel |
 | MESS-12 | fixed | order/docs/saga-resumability.md + outbox/idempotency replay; accepted without saga cursor DB on branch |
 | MESS-13 | fixed | order+catalog OutboxRelay max attempts + dead status columns |
-| MESS-14 | fixed | auth UserRegistered → outbox not sync HTTP publish |
+| MESS-14 | fixed | auth UserRegistered → PublishUserRegisteredJob afterCommit (async queue), not sync HTTP in listener |
 | MESS-15 | fixed | catalog DeleteStoreService Eloquent cascade + DeferredProductEventPublisher afterCommit outbox |
 | MESS-16 | fixed | catalog ProductEventPayload unpublished/deleted include catalog_version |
 | MESS-17 | fixed | search async search.performed publisher |
@@ -43,19 +43,19 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | MESS-3 | fixed | catalog stock_reservations migration + idempotent reserve/release handlers |
 | MESS-30 | fixed | docs/events.md index + docs/kafka-event-matrix.md; search/docs/events.md cross-link |
 | MESS-31 | fixed | notification NotificationDedupeKey + afterCommit SendNotificationEmailJob; events.md pipeline |
-| MESS-32 | fixed | scripts/test-messaging-failure-monitoring.sh multi-service /metrics smoke |
+| MESS-32 | fixed | test-messaging-failure-monitoring.sh /metrics reachability (http_requests_total; optional search kafka_* on :2112) |
 | MESS-4 | fixed | order OrderPaymentService refund on paid cancel / late success |
 | MESS-5 | fixed | search/internal/kafka/consumer.go retry-before-commit |
 | MESS-6 | fixed | order OrderEventPayload::notificationFields includes email |
 | MESS-7 | fixed | search/internal/indexing skips is_published=false |
 | MESS-8 | fixed | order ProductSnapshotSyncService + unpublished/deleted consumers |
-| MESS-9 | fixed | catalog CommitStockService on order.shipped/completed |
+| MESS-9 | fixed | catalog StockReservationService::commit on stock.commit_requested (OrderPaymentService on payment success) |
 
 ### Sага (28)
 
 | ID | Status | Evidence |
 |---|---|---|
-| SAGA-1 | fixed | order CreateOrderService locks currency to store snapshot |
+| SAGA-1 | fixed | order StoreOrderRequest prohibits client currency; CreateOrderService uses config order.default_currency (not per-store snapshot field) |
 | SAGA-10 | fixed | outbox relay backoff logged with retry_after/backoff_seconds |
 | SAGA-11 | fixed | order skips cancel on stock.reservation_failed infrastructure kind |
 | SAGA-12 | fixed | order PaymentIntent idempotency_key + OrderPaymentServiceTest |
@@ -104,9 +104,9 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | SECU-21 | fixed | auth Password::defaults min 12 |
 | SECU-22 | fixed | docs/development-tls-certs.md rotation; gitignore blocks new keys; historical note in doc |
 | SECU-3 | fixed | */docker-compose.release.yml + scripts/check-compose-published-ports.sh |
-| SECU-4 | fixed | auth service token / InternalAuth middleware downstream |
+| SECU-4 | fixed | gateway auth_request + TrustGatewayUser / X-Gateway-Trust HMAC on downstream Laravel services |
 | SECU-5 | fixed | auth gateway /product-images/ GET+HEAD only client_max_body_size 0 |
-| SECU-6 | fixed | auth seeder skips admin@example.com when COMPOSE_RELEASE=1 |
+| SECU-6 | fixed | auth DatabaseSeeder no-op unless APP_ENV is local or testing (no demo admin in production) |
 | SECU-7 | fixed | auth TrustProxies limited to docker network |
 | SECU-8 | fixed | notification routes require auth + roles |
 | SECU-9 | fixed | order OrderPolicy analyst read-only on mutations; tests |
@@ -136,7 +136,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | CATA-26 | fixed | catalog/docs/testing.md documents intentional SQLite in-memory phpunit default |
 | CATA-27 | fixed | packages/ecommerce-kafka-publish KafkaEventPartitionKey payload id |
 | CATA-3 | fixed | catalog/docker-compose.release.yml ports !reset |
-| CATA-4 | fixed | catalog observers skip unpublished search events |
+| CATA-4 | fixed | DeferredProductEventPublisher skips product.updated when is_published=false |
 | CATA-5 | fixed | catalog DeferredProductEventPublisher coalesces product.updated per transaction |
 | CATA-6 | fixed | catalog AttributeObserver + DeleteStoreService Eloquent attribute deletes |
 | CATA-7 | fixed | catalog Filament databaseTransactions + deferred Kafka flush after commit |
@@ -147,7 +147,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 
 | ID | Status | Evidence |
 |---|---|---|
-| ORDE-1 | fixed | order CreateOrderService store currency lock |
+| ORDE-1 | fixed | StoreOrderRequest prohibits client currency; OrderController uses order.default_currency |
 | ORDE-10 | fixed | packages/ecommerce-kafka-consume reliable consumer |
 | ORDE-11 | fixed | notification NotificationDedupeKey + dispatch service; events.md |
 | ORDE-12 | fixed | notification Mongo markDlq before Kafka publish; unit tests |
@@ -165,7 +165,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | ORDE-23 | fixed | notification insufficient_stock human copy OrderEmailViewsTest |
 | ORDE-24 | fixed | notification cors.php removed |
 | ORDE-25 | fixed | order `ecommerce/observability` + README; no local metrics/tracer copy |
-| ORDE-26 | fixed | order README identity via Auth GET /api/me not local JWT |
+| ORDE-26 | fixed | order README: identity from gateway X-Gateway-* headers, not GET /api/me per request |
 | ORDE-27 | fixed | order OrderEventPayloadTest + ExpireStaleOrdersTest |
 | ORDE-3 | fixed | order stock release on created cancel path |
 | ORDE-4 | fixed | order cancel reason validation max size |
@@ -252,12 +252,12 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | FRON-21 | fixed | SearchFiltersProvider + ProductCard reuse |
 | FRON-22 | fixed | `fetchCategoryMap` BFS + `findCategoryBySlugInMap` / `categoryAncestors`; vitest deep slug + trail |
 | FRON-23 | fixed | frontend README env c9d507d |
-| FRON-24 | fixed | SearchFiltersProvider admin analytics split |
+| FRON-24 | fixed | admin analyticsApi vs mapAnalyticsSummary (no SearchFiltersProvider) |
 | FRON-3 | fixed | admin gateway-login POST Filament |
 | FRON-4 | fixed | frontend from_stripe cart clear |
 | FRON-5 | fixed | frontend checkout server total_cents |
 | FRON-6 | fixed | frontend idempotency + resume checkout |
-| FRON-7 | fixed | frontend per-user cart queryClient clear |
+| FRON-7 | fixed | cart localStorage per ownerKey; orderKeys cleared on me.id change at login/register |
 | FRON-8 | fixed | frontend persisted store |
 | FRON-9 | fixed | frontend Google callback SPA |
 
@@ -272,7 +272,7 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | TOOL-13 | fixed | husky ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE |
 | TOOL-14 | fixed | root `lint:php` → `scripts/lint-php.sh` Pint then PHPStan all 6 services; README documents Husky |
 | TOOL-15 | fixed | root README + remediation checklist gateway ports; service CI YAML synced to `.github/workflows/` |
-| TOOL-16 | fixed | strict_types on app/routes/database all six Laravel services (auth 7935d6a, catalog 076f638, order/notification/analytics/recommendation 5759d18–1b72c9a) |
+| TOOL-16 | fixed | declare(strict_types=1) on app/routes/database in all six Laravel services including catalog migrations |
 | TOOL-17 | fixed | auth/docker-compose.ghcr.yml SPA build !reset; deploy.php + .env.deploy.example forward GHCR_IMAGE_STOREFRONT/ADMIN |
 | TOOL-18 | fixed | dependabot composer cache 8e6a10f push all branches |
 | TOOL-19 | fixed | search go.mod Dockerfile README CI go 1.24 aligned |
@@ -298,12 +298,12 @@ Tracker for humans: [REVIEW_REMAINING_CHECKLIST.md](REVIEW_REMAINING_CHECKLIST.m
 | X-CATA-1 | fixed | catalog/docker-compose.release.yml APP_DEBUG false APP_ENV production anchor |
 | X-FRON-1 | fixed | frontend hides cancel on paid orders |
 | X-FRON-2 | fixed | auth refresh replay + frontend sessionSync |
-| X-MESS-1 | fixed | order ExpireStaleOrders + max qty partial |
+| X-MESS-1 | fixed | ExpireStaleOrdersService verified; max qty per line only (no total-units cap across lines) |
 | X-MESS-2 | fixed | notification kafka release overlay ports |
 | X-ORDE-1 | fixed | order/docker-compose.release.yml production env anchor |
 | X-RECO-1 | fixed | recommendation nginx Dockerfile entrypoint generate-certs.sh on start |
 | X-RECO-2 | fixed | recommendation CatalogIndexIngestService + projection repo catalog_version guards + tests |
-| X-RECO-3 | fixed | order CreateOrderService store currency (same SAGA-1) |
+| X-RECO-3 | fixed | same as SAGA-1: server default currency, client currency prohibited |
 | X-SAGA-1 | fixed | order markPaymentFailed terminal guard |
 | X-SAGA-2 | fixed | frontend paymentSetup retry helper |
 | X-SAGA-3 | fixed | kafka release overlay + SASL docs partial |
