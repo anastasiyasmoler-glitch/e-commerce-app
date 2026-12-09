@@ -30,7 +30,8 @@ RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 
 COPY catalog/ .
 
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader \
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && composer install --no-interaction --prefer-dist --optimize-autoloader \
     && cp .env.example .env \
     && php artisan key:generate --force --no-interaction \
     && php artisan filament:assets --ansi --no-interaction
