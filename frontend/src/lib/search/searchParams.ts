@@ -67,7 +67,16 @@ export function toggleCategoryId(current: string[], id: string): string[] {
   return [...current, id]
 }
 
+/** OpenSearch may emit boolean bucket keys as `1`/`0` or `true`/`false`. */
+export function isInStockFacetValue(value: string): boolean {
+  const normalized = value.trim().toLowerCase()
+  return normalized === '1' || normalized === 'true'
+}
+
 export function priceRangeFromFacetKey(key: string): { price_min?: number; price_max?: number } {
+  if (key === '50001+') {
+    return { price_min: 50001 }
+  }
   if (key === '50000+') {
     return { price_min: 50000 }
   }

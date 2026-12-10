@@ -4,6 +4,7 @@ import {
   formatFacetAttributeName,
   formatPriceCents,
   formatPriceFacetLabel,
+  isInStockFacetValue,
   priceRangeFromFacetKey,
 } from '@/lib/search/searchParams'
 import type { ReactNode } from 'react'
@@ -102,7 +103,7 @@ export function SearchFiltersAside({
             </button>
           </li>
           {availableFacets.filter((facet) => facet.count > 0).map((facet) => {
-            const inStock = facet.value === 'true'
+            const inStock = isInStockFacetValue(facet.value)
             const active =
               (inStock && activeAvailable === true) || (!inStock && activeAvailable === false)
             return (
