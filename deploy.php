@@ -196,6 +196,42 @@ task('app:docker:up', function (): void {
     ]);
 });
 
+desc('Remove old releases (Docker bind mounts may leave root-owned bootstrap/cache)');
+task('deploy:cleanup', function (): void {
+    $releases = get('releases_list');
+    $keep = (int) get('keep_releases');
+
+    if (! is_array($releases) || $releases === []) {
+        return;
+    }
+
+    $sorted = $releases;
+    sort($sorted, SORT_NATURAL);
+    $toDelete = array_slice($sorted, 0, max(0, count($sorted) - $keep));
+
+    foreach ($toDelete as $release) {
+        $name = basename((string) $release);
+        if ($name === '' || $name === '.' || $name === '..') {
+            continue;
+        }
+
+        $parent = '{{deploy_path}}/releases';
+        run(<<<BASH
+set -eu
+target="{$parent}/{$name}"
+if [ ! -e "\$target" ]; then
+  exit 0
+fi
+if docker info >/dev/null 2>&1; then
+  docker run --rm -v "{$parent}:/releases:rw" alpine:3.20 rm -rf "/releases/{$name}"
+else
+  chmod -R u+w "\$target" 2>/dev/null || true
+  rm -rf "\$target"
+fi
+BASH);
+    }
+});
+
 desc('Deploy monorepo with Docker Compose');
 // deploy:prepare creates {{release_path}} before this hook list runs.
 // app:docker:up uses {{release_path}} so bind mounts see the new checkout; deploy:symlink switches current after up; app:smoke exercises current.
