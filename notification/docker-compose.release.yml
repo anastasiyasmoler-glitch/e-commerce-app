@@ -31,7 +31,8 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
     environment:
       <<: *notification-prod-env
   queue:
@@ -55,7 +56,8 @@ services:
         condition: service_healthy
       back:
         condition: service_healthy
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
     environment:
       <<: *notification-prod-env
   nginx:
