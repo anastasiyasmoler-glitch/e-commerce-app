@@ -26,5 +26,7 @@ export async function waitForOrderStatus(
     })
   }
 
-  throw new Error('Timed out waiting for the order to reach payment.')
+  throw new Error(
+    'We could not confirm your order is ready for payment in time. Stock reservation may still be processing—please try checkout again in a moment.',
+  )
 }

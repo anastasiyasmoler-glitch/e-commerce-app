@@ -1,18 +1,23 @@
+import { Loader2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { PageLoading } from '@/components/ui/loading-screen'
+import { ContentLoader } from '@/components/ui/loading-screen'
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge'
 import { useOrdersPage } from '@/hooks/useOrdersPage'
 import { formatDateTime } from '@/lib/datetime/formatDateTime'
 import { formatOrderMoney } from '@/lib/order/orderStatus'
 import { orderPath } from '@/paths'
 import { apiErrorMessage } from '@/api/http'
+import { cn } from '@/lib/utils'
 
 export function ProfileOrdersPage() {
   const orders = useOrdersPage()
+  const initialLoading =
+    orders.query.isLoading || (orders.query.isPending && orders.orders.length === 0)
+  const pageRefetching = orders.query.isFetching && !initialLoading
 
-  if (orders.query.isLoading) {
-    return <PageLoading label="Loading orders…" />
+  if (initialLoading) {
+    return <ContentLoader label="Loading orders…" />
   }
 
   if (orders.query.isError) {
@@ -26,7 +31,12 @@ export function ProfileOrdersPage() {
       {orders.orders.length === 0 ? (
         <p className="text-muted">You have not placed any orders yet.</p>
       ) : (
-        <ul className="divide-y divide-line rounded-[12px] border border-line">
+        <ul
+          className={cn(
+            'divide-y divide-line rounded-[12px] border border-line transition-opacity',
+            pageRefetching && 'pointer-events-none opacity-50',
+          )}
+        >
           {orders.orders.map((order) => (
             <li key={order.id}>
               <Link
@@ -56,18 +66,21 @@ export function ProfileOrdersPage() {
           <Button
             type="button"
             variant="outline"
-            disabled={orders.page <= 1}
+            disabled={orders.page <= 1 || pageRefetching}
             onClick={() => orders.setPage(orders.page - 1)}
           >
             Previous
           </Button>
-          <span className="text-[13px] text-muted">
+          <span className="flex items-center gap-2 text-[13px] text-muted">
+            {pageRefetching ? (
+              <Loader2 className="size-4 animate-spin text-brand" aria-hidden />
+            ) : null}
             Page {orders.meta.current_page} of {orders.meta.last_page}
           </span>
           <Button
             type="button"
             variant="outline"
-            disabled={orders.page >= orders.meta.last_page}
+            disabled={orders.page >= orders.meta.last_page || pageRefetching}
             onClick={() => orders.setPage(orders.page + 1)}
           >
             Next

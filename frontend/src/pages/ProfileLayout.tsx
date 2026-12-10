@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/breadcrumb'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
-import { PageLoading } from '@/components/ui/loading-screen'
+import { ContentLoader } from '@/components/ui/loading-screen'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 
@@ -26,12 +26,9 @@ export function ProfileLayout() {
   const logout = useLogout()
   const location = useLocation()
   const ordersSection = location.pathname.startsWith(paths.orders)
+  const profileLoading = profile.isPending || profile.isLoading
 
-  if (profile.isLoading) {
-    return <PageLoading label="Loading profile…" />
-  }
-
-  if (profile.isError || !profile.data) {
+  if (profile.isError || (!profileLoading && !profile.data)) {
     return (
       <Container className="py-20 text-center">
         <h1 className="font-display text-[28px] font-medium">Profile could not be loaded</h1>
@@ -94,7 +91,7 @@ export function ProfileLayout() {
             <LogOut /> Sign out
           </Button>
         </nav>
-        <Outlet />
+        {profileLoading ? <ContentLoader label="Loading profile…" /> : <Outlet />}
       </div>
     </Container>
   )

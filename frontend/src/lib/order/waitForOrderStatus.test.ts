@@ -56,7 +56,9 @@ describe('waitForOrderStatus', () => {
 
     await expect(
       waitForOrderStatus(1, ['payment_pending'], { maxAttempts: 2, intervalMs: 1 }),
-    ).rejects.toThrow('Timed out waiting for the order to reach payment.')
+    ).rejects.toThrow(
+      'We could not confirm your order is ready for payment in time. Stock reservation may still be processing—please try checkout again in a moment.',
+    )
 
     expect(getOrderMock).toHaveBeenCalledTimes(2)
   })
