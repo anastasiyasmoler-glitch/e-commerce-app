@@ -20,7 +20,10 @@ services:
     environment:
       <<: *analytics-prod-env
   consumer:
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+      - ./database:/var/www/html/database
     environment:
       <<: *analytics-prod-env
   nginx:

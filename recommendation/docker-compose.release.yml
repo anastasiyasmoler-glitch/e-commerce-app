@@ -20,15 +20,22 @@ services:
     environment:
       <<: *recommendation-prod-env
   consumer:
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *recommendation-prod-env
   queue:
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *recommendation-prod-env
   scheduler:
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *recommendation-prod-env
   nginx:

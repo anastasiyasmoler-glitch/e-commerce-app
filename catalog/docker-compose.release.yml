@@ -29,11 +29,15 @@ services:
     environment:
       <<: *catalog-prod-env
   consumer:
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *catalog-prod-env
   outbox:
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *catalog-prod-env
   nginx:

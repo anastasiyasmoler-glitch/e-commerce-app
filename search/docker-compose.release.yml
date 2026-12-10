@@ -6,11 +6,15 @@ x-search-prod-env: &search-prod-env
 
 services:
   back:
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *search-prod-env
   consumer:
-    volumes: !reset []
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *search-prod-env
   nginx:
