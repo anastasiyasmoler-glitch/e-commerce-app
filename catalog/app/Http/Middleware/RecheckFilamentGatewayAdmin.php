@@ -25,8 +25,24 @@ class RecheckFilamentGatewayAdmin
             return $next($request);
         }
 
+        if ($this->requestHasGatewayIdentityHeaders($request)) {
+            $this->flushFilamentGatewaySession($request);
+
+            abort(403, 'Access denied.');
+        }
+
+        if ($request->session()->get('filament_gateway_admin') === true) {
+            return $next($request);
+        }
+
         $this->flushFilamentGatewaySession($request);
 
         abort(403, 'Access denied.');
+    }
+
+    private function requestHasGatewayIdentityHeaders(Request $request): bool
+    {
+        return $request->headers->has('X-Auth-User-Id')
+            || $request->headers->has('X-Gateway-Trust');
     }
 }

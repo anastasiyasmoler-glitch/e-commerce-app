@@ -22,5 +22,8 @@ class CatalogAdminGatewayLoginTest extends TestCase
         $this->withHeaders($headers)
             ->get('/catalog-admin')
             ->assertOk();
+
+        $this->get('/catalog-admin')
+            ->assertOk();
     }
 }

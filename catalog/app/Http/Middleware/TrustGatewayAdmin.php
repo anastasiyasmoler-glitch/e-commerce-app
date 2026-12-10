@@ -18,6 +18,10 @@ class TrustGatewayAdmin
 
     public function handle(Request $request, Closure $next): Response
     {
+        if ($this->hasEstablishedFilamentGatewaySession($request)) {
+            return $next($request);
+        }
+
         if (! $this->requestHasValidGatewayAdmin($request)) {
             $userId = $request->header('X-Auth-User-Id');
             $email = trim((string) $request->header('X-Auth-User-Email', ''));
@@ -62,5 +66,15 @@ class TrustGatewayAdmin
         }
 
         return $next($request);
+    }
+
+    private function hasEstablishedFilamentGatewaySession(Request $request): bool
+    {
+        $gatewayUserId = $request->session()->get('filament_gateway_user_id');
+
+        return Auth::check()
+            && $request->session()->get('filament_gateway_admin') === true
+            && is_int($gatewayUserId)
+            && Auth::id() === $gatewayUserId;
     }
 }
