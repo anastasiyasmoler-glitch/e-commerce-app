@@ -88,7 +88,7 @@ class DeferredProductEventPublisherTest extends TestCase
             'name' => 'Sofa',
             'slug' => 'sofa',
             'price' => 1000,
-            'is_published' => false,
+            'is_published' => true,
         ]);
         $color = Attribute::query()->create([
             'store_id' => $store->id,
