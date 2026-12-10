@@ -34,7 +34,9 @@ RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/fra
     && composer install --no-interaction --prefer-dist --optimize-autoloader \
     && cp .env.example .env \
     && php artisan key:generate --force --no-interaction \
-    && php artisan filament:assets --ansi --no-interaction
+    && php artisan filament:assets --ansi --no-interaction \
+    && mkdir -p /opt/catalog-public-seed \
+    && cp -a public/. /opt/catalog-public-seed/
 
 COPY catalog/docker/entrypoint.sh /usr/local/bin/catalog-entrypoint
 RUN chmod +x /usr/local/bin/catalog-entrypoint

@@ -26,6 +26,7 @@ services:
       - ./.env:/var/www/html/.env:ro
       - ./storage:/var/www/html/storage
       - ./bootstrap/cache:/var/www/html/bootstrap/cache
+      - catalog_public:/var/www/html/public
     environment:
       <<: *catalog-prod-env
   consumer:
@@ -43,4 +44,8 @@ services:
   nginx:
     ports: !reset []
     volumes: !override
+      - catalog_public:/var/www/html/public
       - ./docker/nginx/certs:/etc/nginx/certs
+
+volumes:
+  catalog_public:
