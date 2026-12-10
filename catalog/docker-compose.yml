@@ -94,6 +94,7 @@ services:
       KAFKA_CONSUMER_GROUP: catalog-service-group
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
       - vendor:/var/www/html/vendor
@@ -152,6 +153,7 @@ services:
       KAFKA_CONSUMER_GROUP: catalog-service-group
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
       - vendor:/var/www/html/vendor
@@ -199,6 +201,7 @@ services:
       KAFKA_CONSUMER_GROUP: catalog-service-group
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
       - vendor:/var/www/html/vendor

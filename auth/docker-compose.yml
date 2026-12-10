@@ -67,6 +67,7 @@ services:
       KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:-local-kafka-sasl-password}
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - vendor:/var/www/html/vendor
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);\""]
@@ -113,6 +114,7 @@ services:
       KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:-local-kafka-sasl-password}
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - vendor:/var/www/html/vendor
     depends_on:
       sql:
