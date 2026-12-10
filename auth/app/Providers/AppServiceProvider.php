@@ -59,11 +59,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Password::defaults(function (): Password {
-            return Password::min(12)
+            return Password::min(8)
                 ->letters()
                 ->mixedCase()
-                ->numbers()
-                ->symbols();
+                ->numbers();
         });
 
         if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {

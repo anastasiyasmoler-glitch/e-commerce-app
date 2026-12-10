@@ -33,6 +33,7 @@ services:
         condition: service_healthy
     volumes: !override
       - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *notification-prod-env
   queue:
@@ -58,6 +59,7 @@ services:
         condition: service_healthy
     volumes: !override
       - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
     environment:
       <<: *notification-prod-env
   nginx:

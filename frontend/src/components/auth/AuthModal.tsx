@@ -165,7 +165,7 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
               type="password"
               placeholder="••••••••"
               autoComplete="new-password"
-              hint="At least 12 characters with upper and lower case letters and a number."
+              hint="At least 8 characters with upper and lower case letters and a number."
               error={registerForm.formState.errors.password?.message}
               {...registerForm.register('password')}
             />

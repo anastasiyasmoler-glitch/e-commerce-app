@@ -59,7 +59,11 @@ export function useSearchPage() {
       categories,
       priceFacets: result?.facets.price ?? [],
       availableFacets: result?.facets.available ?? [],
-      attributeFacets: result?.facets.attributes ?? {},
+      attributeFacets: Object.fromEntries(
+        Object.entries(result?.facets.attributes ?? {}).filter(([, facets]) =>
+          facets.some((facet) => facet.count > 0),
+        ),
+      ),
       activeCategoryIds: request?.category_id ?? [],
       activeAttributes: request?.attributes ?? {},
       activeSort: request?.sort ?? 'relevance',

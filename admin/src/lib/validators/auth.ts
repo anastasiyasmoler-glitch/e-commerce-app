@@ -15,7 +15,7 @@ export const registerSchema = z.object({
   email: z.email('Enter a valid email.'),
   password: z
     .string()
-    .min(12, 'Use at least 12 characters.')
+    .min(8, 'Use at least 8 characters.')
     .regex(/[a-z]/, 'Include a lowercase letter.')
     .regex(/[A-Z]/, 'Include an uppercase letter.')
     .regex(/[0-9]/, 'Include at least one number.'),

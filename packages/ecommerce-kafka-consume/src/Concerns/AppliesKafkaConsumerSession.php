@@ -18,7 +18,10 @@ trait AppliesKafkaConsumerSession
             $config->setSessionTimeout((float) $consumer['session_timeout_ms']);
         }
 
-        if (array_key_exists('max_poll_interval_ms', $consumer)) {
+        if (
+            array_key_exists('max_poll_interval_ms', $consumer)
+            && method_exists($config, 'setMaxPollInterval')
+        ) {
             $config->setMaxPollInterval((float) $consumer['max_poll_interval_ms']);
         }
     }
