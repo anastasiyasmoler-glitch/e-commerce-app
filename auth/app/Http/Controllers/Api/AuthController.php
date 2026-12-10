@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Contracts\Auth\TokenIssuer;
+use App\Exceptions\InvalidRefreshTokenException;
 use App\Http\Controllers\Controller;
 use App\Http\Cookies\RefreshTokenCookie;
 use App\Http\Requests\Api\LoginRequest;
@@ -45,6 +46,10 @@ class AuthController extends Controller
     public function refresh(Request $request): JsonResponse
     {
         $refreshToken = (string) $request->cookie($this->refreshCookie->name(), '');
+
+        if ($refreshToken === '') {
+            throw new InvalidRefreshTokenException;
+        }
 
         return $this->tokenResponse->make($this->auth->refresh($refreshToken));
     }
