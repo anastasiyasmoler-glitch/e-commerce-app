@@ -154,6 +154,33 @@ class ClickHouseEventMetricsRepository implements EventMetricsRepositoryInterfac
             ];
         }
 
+        $ordersByDayRows = $this->clickHouse->make()->select(
+            <<<'SQL'
+            SELECT
+                day,
+                sum(created) AS created,
+                sum(paid) AS paid
+            FROM orders_daily
+            WHERE day >= {from:Date}
+              AND day <= {to:Date}
+            GROUP BY day
+            ORDER BY day
+            SQL,
+            [
+                'from' => $fromDay,
+                'to' => $toDay,
+            ],
+        )->rows();
+
+        $ordersByDay = [];
+        foreach ($ordersByDayRows as $dayRow) {
+            $ordersByDay[] = [
+                'date' => (string) $dayRow['day'],
+                'created' => (int) $dayRow['created'],
+                'paid' => (int) $dayRow['paid'],
+            ];
+        }
+
         return [
             'created' => $created,
             'paid' => $paid,
@@ -166,6 +193,7 @@ class ClickHouseEventMetricsRepository implements EventMetricsRepositoryInterfac
             'average_order_value_cents' => $netPaid > 0 ? (int) round($revenueCents / $netPaid) : null,
             'currency' => $currency,
             'revenue_by_day' => $revenueByDay,
+            'orders_by_day' => $ordersByDay,
         ];
     }
 

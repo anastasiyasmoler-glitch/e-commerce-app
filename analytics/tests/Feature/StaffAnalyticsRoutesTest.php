@@ -66,6 +66,7 @@ class StaffAnalyticsRoutesTest extends TestCase
                 'average_order_value_cents' => 3000,
                 'currency' => 'USD',
                 'revenue_by_day' => [],
+                'orders_by_day' => [],
             ]);
         });
 

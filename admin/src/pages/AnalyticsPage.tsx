@@ -116,6 +116,84 @@ export function AnalyticsPage() {
         <div className="chart-card">
           <div className="chart-header">
             <div>
+              <div className="chart-title">Daily orders</div>
+              <div className="chart-sub">Created vs paid by day</div>
+            </div>
+            <div className="line-legend" aria-hidden>
+              <span className="line-legend-created">Created</span>
+              <span className="line-legend-paid">Paid</span>
+            </div>
+          </div>
+          {analytics.isPending ? (
+            <Skeleton className="mt-4 h-[210px] w-full" />
+          ) : !data?.ordersDaily.hasData ? (
+            <p className="muted" style={{ marginTop: 'var(--space-4)' }}>
+              No orders in this period.
+            </p>
+          ) : (
+            <svg
+              className="line-chart"
+              viewBox="0 0 560 210"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="Orders created and paid over time"
+            >
+              <polygon points={data?.ordersDaily.areaCreated} fill="var(--brand-soft)" />
+              <polyline
+                points={data?.ordersDaily.pointsCreated}
+                fill="none"
+                stroke="var(--brand)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              <polyline
+                points={data?.ordersDaily.pointsPaid}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                strokeDasharray="6 4"
+              />
+            </svg>
+          )}
+        </div>
+        <div className="chart-card">
+          <div className="chart-header">
+            <div>
+              <div className="chart-title">Average order value</div>
+              <div className="chart-sub">By day (paid orders only)</div>
+            </div>
+          </div>
+          <div className="bar-chart">
+            {analytics.isPending
+              ? Array.from({ length: 7 }, (_, index) => (
+                  <div className="bar-chart-item" key={index}>
+                    <Skeleton className="h-24 w-full" />
+                  </div>
+                ))
+              : null}
+            {!analytics.isPending && (data?.aovByDay.length ?? 0) === 0 ? (
+              <p className="muted" style={{ marginTop: 'var(--space-4)' }}>
+                No paid orders with revenue in this period.
+              </p>
+            ) : null}
+            {!analytics.isPending &&
+              (data?.aovByDay ?? []).map((bar) => (
+                <div className="bar-chart-item" key={bar.key}>
+                  <span className="bar-chart-value">{bar.value}</span>
+                  <div className="bar-chart-bar bar-chart-bar-accent" style={{ height: `${bar.height}%` }} />
+                  <span>{bar.day}</span>
+                </div>
+              ))}
+          </div>
+        </div>
+      </div>
+      <div className="chart-grid even">
+        <div className="chart-card">
+          <div className="chart-header">
+            <div>
               <div className="chart-title">Order status mix</div>
               <div className="chart-sub">Share among paid, shipped, completed, cancelled</div>
             </div>

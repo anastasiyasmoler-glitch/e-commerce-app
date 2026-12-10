@@ -196,6 +196,20 @@ components:
         revenue_cents:
           type: integer
 
+    DailyOrders:
+      type: object
+      required: [date, created, paid]
+      properties:
+        date:
+          type: string
+          format: date
+        created:
+          type: integer
+          minimum: 0
+        paid:
+          type: integer
+          minimum: 0
+
     QueryCount:
       type: object
       required: [query, count]
@@ -240,6 +254,7 @@ components:
         - revenue_cents
         - average_order_value_cents
         - revenue_by_day
+        - orders_by_day
       properties:
         created:
           type: integer
@@ -279,6 +294,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DailyRevenue'
+        orders_by_day:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyOrders'
 
     OrderMetricsResponse:
       type: object

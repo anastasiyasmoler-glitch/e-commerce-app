@@ -24,6 +24,8 @@ export type AnalyticsSummary = {
   userGrowth: { points: string; area: string }
   funnel: { label: string; value: string; width: number; bad?: boolean }[]
   revenue: { key: string; day: string; value: string; height: number }[]
+  ordersDaily: { pointsCreated: string; pointsPaid: string; areaCreated: string; hasData: boolean }
+  aovByDay: { key: string; day: string; value: string; height: number }[]
   orderStatusDonut: { segments: AnalyticsDonutSegment[]; total: number }
   searchQueryBars: { term: string; count: number; width: number }[]
   searchHealth: { withResults: number; zeroResults: number; withResultsPct: number; zeroResultsPct: number }
@@ -50,6 +52,7 @@ export type OrderMetricsPayload = {
   average_order_value_cents: number | null
   currency: string | null
   revenue_by_day: { date: string; revenue_cents: number }[]
+  orders_by_day: { date: string; created: number; paid: number }[]
 }
 
 export type SearchMetricsPayload = {
@@ -62,29 +65,68 @@ export type SearchMetricsPayload = {
 const numberFmt = new Intl.NumberFormat('en-US')
 
 
-function buildLineChart(byDay: { date: string; count: number }[]): { points: string; area: string } {
+type LineChartSeries = { points: string; area: string }
+
+function buildLineChartFromCounts(
+  byDay: { date: string; count: number }[],
+  valueKey: 'count' = 'count',
+): LineChartSeries {
+  return buildDualLineChart(
+    byDay.map((row) => ({ date: row.date, primary: row[valueKey] })),
+    [],
+  ).primary
+}
+
+function buildDualLineChart(
+  primaryRows: { date: string; primary: number }[],
+  secondaryRows: { date: string; secondary: number }[],
+): { primary: LineChartSeries; secondary: string } {
   const width = 560
   const height = 200
   const padding = 10
 
-  if (byDay.length === 0) {
+  const dates = [
+    ...new Set([
+      ...primaryRows.map((row) => row.date),
+      ...secondaryRows.map((row) => row.date),
+    ]),
+  ].sort()
+
+  if (dates.length === 0) {
     const baseline = `${padding},${height} ${width - padding},${height}`
-    return { points: baseline, area: `${baseline} ${width - padding},${height + padding} ${padding},${height + padding}` }
+    const empty = { points: baseline, area: `${baseline} ${width - padding},${height + padding} ${padding},${height + padding}` }
+    return { primary: empty, secondary: baseline }
   }
 
-  const max = Math.max(...byDay.map((row) => row.count), 1)
-  const step = byDay.length > 1 ? (width - padding * 2) / (byDay.length - 1) : 0
+  const primaryByDate = new Map(primaryRows.map((row) => [row.date, row.primary]))
+  const secondaryByDate = new Map(secondaryRows.map((row) => [row.date, row.secondary]))
+  const max = Math.max(
+    ...dates.map((date) => primaryByDate.get(date) ?? 0),
+    ...dates.map((date) => secondaryByDate.get(date) ?? 0),
+    1,
+  )
+  const step = dates.length > 1 ? (width - padding * 2) / (dates.length - 1) : 0
 
-  const coords = byDay.map((row, index) => {
+  const primaryCoords = dates.map((date, index) => {
     const x = padding + step * index
-    const y = height - padding - (row.count / max) * (height - padding * 2)
+    const y = height - padding - ((primaryByDate.get(date) ?? 0) / max) * (height - padding * 2)
+    return { x, y }
+  })
+  const secondaryCoords = dates.map((date, index) => {
+    const x = padding + step * index
+    const y = height - padding - ((secondaryByDate.get(date) ?? 0) / max) * (height - padding * 2)
     return { x, y }
   })
 
-  const points = coords.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
-  const area = `${points} ${coords[coords.length - 1].x.toFixed(1)},${height} ${coords[0].x.toFixed(1)},${height}`
+  const primaryPoints = primaryCoords.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const secondaryPoints = secondaryCoords.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const primaryArea = `${primaryPoints} ${primaryCoords[primaryCoords.length - 1].x.toFixed(1)},${height} ${primaryCoords[0].x.toFixed(1)},${height}`
 
-  return { points, area }
+  return { primary: { points: primaryPoints, area: primaryArea }, secondary: secondaryPoints }
+}
+
+function buildLineChart(byDay: { date: string; count: number }[]): LineChartSeries {
+  return buildLineChartFromCounts(byDay)
 }
 
 const ORDER_STATUS_COLORS = {
@@ -152,6 +194,39 @@ function buildSearchHealth(s: SearchMetricsPayload): AnalyticsSummary['searchHea
   }
 }
 
+function buildAovByDay(
+  revenueByDay: { date: string; revenue_cents: number }[],
+  ordersByDay: OrderMetricsPayload['orders_by_day'],
+  currency: string | null,
+): AnalyticsSummary['aovByDay'] {
+  const paidByDate = new Map(ordersByDay.map((row) => [row.date, row.paid]))
+  const rows = revenueByDay
+    .map((row) => {
+      const paid = paidByDate.get(row.date) ?? 0
+      if (paid <= 0) {
+        return null
+      }
+      return {
+        date: row.date,
+        aovCents: Math.round(row.revenue_cents / paid),
+      }
+    })
+    .filter((row): row is { date: string; aovCents: number } => row !== null)
+
+  if (rows.length === 0) {
+    return []
+  }
+
+  const max = Math.max(...rows.map((row) => row.aovCents), 1)
+
+  return rows.map((row) => ({
+    key: row.date,
+    day: new Date(`${row.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' }),
+    value: formatMoney(row.aovCents, currency ?? 'USD', { maximumFractionDigits: 0 }),
+    height: Math.max(8, Math.round((row.aovCents / max) * 100)),
+  }))
+}
+
 function buildRevenueBars(
   rows: { date: string; revenue_cents: number }[],
   currency: string | null,
@@ -187,6 +262,11 @@ export function mapAnalyticsSummary(
   const completedPct = o.created > 0 ? Math.round((o.completed / o.created) * 100) : 0
   const cancelledPct = o.created > 0 ? Math.round((o.cancelled / o.created) * 100) : 0
   const conversionPct = o.conversion_rate != null ? (o.conversion_rate * 100).toFixed(1) : null
+  const ordersByDay = o.orders_by_day ?? []
+  const ordersDualLine = buildDualLineChart(
+    ordersByDay.map((row) => ({ date: row.date, primary: row.created })),
+    ordersByDay.map((row) => ({ date: row.date, secondary: row.paid })),
+  )
 
   return {
     periodLabel: analyticsPeriodLabel(meta.from, meta.to),
@@ -229,6 +309,13 @@ export function mapAnalyticsSummary(
       },
     ],
     userGrowth: buildLineChart(u.by_day),
+    ordersDaily: {
+      pointsCreated: ordersDualLine.primary.points,
+      pointsPaid: ordersDualLine.secondary,
+      areaCreated: ordersDualLine.primary.area,
+      hasData: ordersByDay.some((row) => row.created > 0 || row.paid > 0),
+    },
+    aovByDay: buildAovByDay(o.revenue_by_day, ordersByDay, o.currency),
     funnel: [
       { label: 'Created', value: `${numberFmt.format(o.created)} · 100%`, width: 100 },
       { label: 'Paid', value: `${numberFmt.format(o.paid)} · ${paidPct}%`, width: Math.max(paidPct, 4) },
