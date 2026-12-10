@@ -8,12 +8,25 @@ export type AnalyticsKpi = {
   trend?: { text: string; up: boolean }
 }
 
+export type AnalyticsDonutSegment = {
+  key: string
+  label: string
+  value: number
+  percent: number
+  color: string
+  dash: string
+  offset: number
+}
+
 export type AnalyticsSummary = {
   periodLabel: string
   kpis: AnalyticsKpi[]
   userGrowth: { points: string; area: string }
   funnel: { label: string; value: string; width: number; bad?: boolean }[]
   revenue: { key: string; day: string; value: string; height: number }[]
+  orderStatusDonut: { segments: AnalyticsDonutSegment[]; total: number }
+  searchQueryBars: { term: string; count: number; width: number }[]
+  searchHealth: { withResults: number; zeroResults: number; withResultsPct: number; zeroResultsPct: number }
   popularSearches: { term: string; count: string }[]
   emptySearches: { term: string; count: string }[]
 }
@@ -72,6 +85,71 @@ function buildLineChart(byDay: { date: string; count: number }[]): { points: str
   const area = `${points} ${coords[coords.length - 1].x.toFixed(1)},${height} ${coords[0].x.toFixed(1)},${height}`
 
   return { points, area }
+}
+
+const ORDER_STATUS_COLORS = {
+  paid: 'var(--brand)',
+  shipped: '#6b8f71',
+  completed: '#2f6fed',
+  cancelled: 'var(--danger)',
+} as const
+
+function buildOrderStatusDonut(o: OrderMetricsPayload): AnalyticsSummary['orderStatusDonut'] {
+  const slices = [
+    { key: 'paid', label: 'Paid', value: o.paid, color: ORDER_STATUS_COLORS.paid },
+    { key: 'shipped', label: 'Shipped', value: o.shipped, color: ORDER_STATUS_COLORS.shipped },
+    { key: 'completed', label: 'Completed', value: o.completed, color: ORDER_STATUS_COLORS.completed },
+    { key: 'cancelled', label: 'Cancelled', value: o.cancelled, color: ORDER_STATUS_COLORS.cancelled },
+  ].filter((slice) => slice.value > 0)
+
+  const total = slices.reduce((sum, slice) => sum + slice.value, 0)
+  if (total === 0) {
+    return { segments: [], total: 0 }
+  }
+
+  const circumference = 2 * Math.PI * 42
+  let offset = 0
+
+  const segments = slices.map((slice) => {
+    const percent = (slice.value / total) * 100
+    const dash = `${(percent / 100) * circumference} ${circumference}`
+    const segment = {
+      ...slice,
+      percent: Math.round(percent),
+      dash,
+      offset,
+    }
+    offset -= (percent / 100) * circumference
+    return segment
+  })
+
+  return { segments, total }
+}
+
+function buildSearchQueryBars(rows: SearchMetricsPayload['top_queries']): AnalyticsSummary['searchQueryBars'] {
+  if (rows.length === 0) {
+    return []
+  }
+
+  const max = Math.max(...rows.map((row) => row.count), 1)
+  return rows.slice(0, 8).map((row) => ({
+    term: row.query,
+    count: row.count,
+    width: Math.max(6, Math.round((row.count / max) * 100)),
+  }))
+}
+
+function buildSearchHealth(s: SearchMetricsPayload): AnalyticsSummary['searchHealth'] {
+  const zeroResults = s.zero_result_total
+  const withResults = Math.max(0, s.total - zeroResults)
+  const total = Math.max(withResults + zeroResults, 1)
+
+  return {
+    withResults,
+    zeroResults,
+    withResultsPct: Math.round((withResults / total) * 100),
+    zeroResultsPct: Math.round((zeroResults / total) * 100),
+  }
 }
 
 function buildRevenueBars(
@@ -164,6 +242,9 @@ export function mapAnalyticsSummary(
       },
     ],
     revenue: buildRevenueBars(o.revenue_by_day, o.currency),
+    orderStatusDonut: buildOrderStatusDonut(o),
+    searchQueryBars: buildSearchQueryBars(s.top_queries),
+    searchHealth: buildSearchHealth(s),
     popularSearches: s.top_queries.map((row) => ({
       term: row.query,
       count: numberFmt.format(row.count),

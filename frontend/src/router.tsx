@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { StoreLayout } from './components/layout/StoreLayout'
 import { PageLoading } from './components/ui/loading-screen'
@@ -8,7 +8,9 @@ import { HomePage } from './pages/HomePage'
 import { ProductPage } from './pages/ProductPage'
 import { paths } from './paths'
 import { CartPage } from './pages/CartPage'
-import { ProfilePage } from './pages/ProfilePage'
+import { ProfileDetailsPage } from './pages/ProfileDetailsPage'
+import { ProfileLayout } from './pages/ProfileLayout'
+import { ProfileOrdersPage } from './pages/ProfileOrdersPage'
 import { SearchPage } from './pages/SearchPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { GoogleCallbackPage } from './pages/GoogleCallbackPage'
@@ -27,10 +29,6 @@ const OrderConfirmationPage = lazy(() =>
     default: module.OrderConfirmationPage,
   })),
 )
-const OrdersPage = lazy(() =>
-  import('./pages/OrdersPage').then((module) => ({ default: module.OrdersPage })),
-)
-
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageLoading />}>{children}</Suspense>
 }
@@ -50,7 +48,14 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
-          { path: 'profile', element: <ProfilePage /> },
+          {
+            path: 'profile',
+            element: <ProfileLayout />,
+            children: [
+              { index: true, element: <ProfileDetailsPage /> },
+              { path: 'orders', element: <ProfileOrdersPage /> },
+            ],
+          },
           {
             path: 'assistant',
             element: (
@@ -69,11 +74,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'orders',
-            element: (
-              <LazyPage>
-                <OrdersPage />
-              </LazyPage>
-            ),
+            element: <Navigate to={paths.orders} replace />,
           },
           {
             path: 'orders/:id/confirmation',

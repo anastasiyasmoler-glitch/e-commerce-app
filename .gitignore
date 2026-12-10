@@ -42,3 +42,6 @@ search/docker/nginx/certs/*.key
 recommendation/docker/nginx/certs/*.pem
 recommendation/docker/nginx/certs/*.key
 !recommendation/docker/nginx/certs/.gitkeep
+
+# Monorepo-internal notes (review checklists); not for GitHub. Service OpenAPI stays in */docs/.
+/docs/

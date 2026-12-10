@@ -4,7 +4,6 @@ import { Controller, useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { formErrorMessage } from '@/lib/form'
 import { Button } from '@/components/ui/button'
-import { googleStartUrl } from '@/api/authApi'
 import { useLogin } from '@/hooks/useLogin'
 import { useRegister } from '@/hooks/useRegister'
 import {
@@ -15,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
+import { PasswordField } from '@/components/ui/password-field'
 import { FormError } from '@/components/ui/form-error'
 import { PhoneField } from '@/components/ui/phone-field'
 import {
@@ -112,10 +112,9 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
               error={loginForm.formState.errors.email?.message}
               {...loginForm.register('email')}
             />
-            <Field
+            <PasswordField
               id="auth-password"
               label="Password"
-              type="password"
               placeholder="••••••••"
               autoComplete="current-password"
               error={loginForm.formState.errors.password?.message}
@@ -159,10 +158,9 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
               error={registerForm.formState.errors.email?.message}
               {...registerForm.register('email')}
             />
-            <Field
+            <PasswordField
               id="auth-reg-password"
               label="Password"
-              type="password"
               placeholder="••••••••"
               autoComplete="new-password"
               hint="At least 8 characters with upper and lower case letters and a number."
@@ -174,10 +172,7 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
             </Button>
           </form>
         )}
-        <Button variant="outline" size="lg" className="mt-4 h-11 w-full rounded-sm" asChild>
-          <a href={googleStartUrl()}>Continue with Google</a>
-        </Button>
-        <p className="text-center text-[13px] text-muted-foreground">
+        <p className="mt-4 text-center text-[13px] text-muted-foreground">
           {mode === 'login' ? (
             <>
               New to Domo?{' '}

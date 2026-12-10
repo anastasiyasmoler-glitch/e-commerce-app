@@ -116,6 +116,97 @@ export function AnalyticsPage() {
         <div className="chart-card">
           <div className="chart-header">
             <div>
+              <div className="chart-title">Order status mix</div>
+              <div className="chart-sub">Share among paid, shipped, completed, cancelled</div>
+            </div>
+          </div>
+          {analytics.isPending ? (
+            <Skeleton className="mx-auto mt-6 h-[200px] w-[200px] rounded-full" />
+          ) : (data?.orderStatusDonut.segments.length ?? 0) === 0 ? (
+            <p className="muted" style={{ marginTop: 'var(--space-4)' }}>
+              No order activity in this period.
+            </p>
+          ) : (
+            <div className="donut-wrap">
+              <svg className="donut-chart" viewBox="0 0 120 120" role="img" aria-label="Order status distribution">
+                <circle className="donut-track" cx="60" cy="60" r="42" />
+                {data?.orderStatusDonut.segments.map((segment) => (
+                  <circle
+                    key={segment.key}
+                    className="donut-segment"
+                    cx="60"
+                    cy="60"
+                    r="42"
+                    stroke={segment.color}
+                    strokeDasharray={segment.dash}
+                    strokeDashoffset={segment.offset}
+                  />
+                ))}
+                <text x="60" y="56" textAnchor="middle" className="donut-center-label">
+                  {data?.orderStatusDonut.total}
+                </text>
+                <text x="60" y="72" textAnchor="middle" className="donut-center-sub">
+                  orders
+                </text>
+              </svg>
+              <div className="donut-legend">
+                {data?.orderStatusDonut.segments.map((segment) => (
+                  <div key={segment.key}>
+                    <i style={{ background: segment.color }} aria-hidden />
+                    <span>
+                      {segment.label} · {segment.percent}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="chart-card">
+          <div className="chart-header">
+            <div>
+              <div className="chart-title">Search result health</div>
+              <div className="chart-sub">Queries with results vs zero-result</div>
+            </div>
+          </div>
+          {analytics.isPending ? (
+            <Skeleton className="mt-4 h-10 w-full" />
+          ) : (
+            <>
+              <div className="stacked-bar" aria-hidden>
+                <span style={{ width: `${data?.searchHealth.withResultsPct ?? 0}%` }} className="stacked-ok" />
+                <span style={{ width: `${data?.searchHealth.zeroResultsPct ?? 0}%` }} className="stacked-miss" />
+              </div>
+              <div className="stacked-labels">
+                <span>
+                  With results <b>{data?.searchHealth.withResults}</b> ({data?.searchHealth.withResultsPct}%)
+                </span>
+                <span>
+                  Zero results <b>{data?.searchHealth.zeroResults}</b> ({data?.searchHealth.zeroResultsPct}%)
+                </span>
+              </div>
+              <div className="chart-title" style={{ marginTop: 'var(--space-5)' }}>
+                Top queries (volume)
+              </div>
+              <div className="h-bar-list">
+                {(data?.searchQueryBars ?? []).map((row) => (
+                  <div className="h-bar-row" key={row.term}>
+                    <span className="h-bar-label">{row.term}</span>
+                    <div className="h-bar-track">
+                      <i style={{ width: `${row.width}%` }} />
+                    </div>
+                    <b>{row.count}</b>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="chart-grid even">
+        <div className="chart-card">
+          <div className="chart-header">
+            <div>
               <div className="chart-title">Revenue</div>
               <div className="chart-sub">By day</div>
             </div>

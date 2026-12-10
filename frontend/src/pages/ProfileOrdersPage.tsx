@@ -1,63 +1,27 @@
 import { Link } from 'react-router-dom'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import { Container } from '@/components/ui/container'
 import { PageLoading } from '@/components/ui/loading-screen'
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge'
 import { useOrdersPage } from '@/hooks/useOrdersPage'
 import { formatDateTime } from '@/lib/datetime/formatDateTime'
 import { formatOrderMoney } from '@/lib/order/orderStatus'
-import { orderPath, paths } from '@/paths'
+import { orderPath } from '@/paths'
 import { apiErrorMessage } from '@/api/http'
 
-export function OrdersPage() {
+export function ProfileOrdersPage() {
   const orders = useOrdersPage()
 
-  if (orders.needsAuth) {
-    return (
-      <Container className="py-16 text-center">
-        <h1 className="font-display text-[32px] font-medium">My orders</h1>
-        <p className="mt-4 text-muted">Sign in to view your orders.</p>
-      </Container>
-    )
-  }
-
   if (orders.query.isLoading) {
-    return <PageLoading />
+    return <PageLoading label="Loading orders…" />
   }
 
   if (orders.query.isError) {
-    return (
-      <Container className="py-16 text-center">
-        <p className="text-danger">{apiErrorMessage(orders.query.error)}</p>
-      </Container>
-    )
+    return <p className="text-danger">{apiErrorMessage(orders.query.error)}</p>
   }
 
   return (
-    <Container className="py-8">
-      <Breadcrumb className="mb-4">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to={paths.home}>Home</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>My orders</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
-      <h1 className="mb-8 font-display text-[36px] font-medium">My orders</h1>
+    <div>
+      <h2 className="mb-6 font-display text-[28px] font-medium">My orders</h2>
 
       {orders.orders.length === 0 ? (
         <p className="text-muted">You have not placed any orders yet.</p>
@@ -72,9 +36,7 @@ export function OrdersPage() {
                 <div>
                   <p className="font-medium text-ink">Order #{order.id}</p>
                   <p className="text-[13px] text-muted">
-                    {order.created_at
-                      ? formatDateTime(order.created_at)
-                      : '—'}
+                    {order.created_at ? formatDateTime(order.created_at) : '—'}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
@@ -112,6 +74,6 @@ export function OrdersPage() {
           </Button>
         </div>
       ) : null}
-    </Container>
+    </div>
   )
 }

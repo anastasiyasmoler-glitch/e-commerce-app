@@ -84,6 +84,7 @@ services:
       CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       # Dev-only named vendor cache; release overlay (COMPOSE_RELEASE=1) drops this mount — rebuild image after composer updates.
       - vendor:/var/www/html/vendor
@@ -132,6 +133,7 @@ services:
       KAFKA_BROKERS: kafka:9092
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     depends_on:
@@ -170,6 +172,7 @@ services:
       KAFKA_BROKERS: kafka:9092
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     depends_on:
@@ -208,6 +211,7 @@ services:
       KAFKA_BROKERS: kafka:9092
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     depends_on:

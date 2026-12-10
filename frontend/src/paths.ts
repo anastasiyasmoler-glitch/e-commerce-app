@@ -9,7 +9,7 @@ export const paths = {
   search: '/search',
   cart: '/cart',
   checkout: '/checkout',
-  orders: '/orders',
+  orders: '/profile/orders',
   order: '/orders/:id',
   orderConfirmation: '/orders/:id/confirmation',
   googleCallback: '/auth/google/callback',

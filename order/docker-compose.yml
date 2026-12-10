@@ -51,8 +51,10 @@ services:
       STRIPE_SECRET: ${STRIPE_SECRET:-sk_test_placeholder}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:-local-gateway-trust-secret}
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     healthcheck:
@@ -97,6 +99,7 @@ services:
       KAFKA_CONSUMER_GROUP: order-service-group
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
@@ -135,6 +138,7 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
@@ -172,6 +176,7 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
@@ -213,6 +218,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:

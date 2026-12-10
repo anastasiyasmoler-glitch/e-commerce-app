@@ -53,6 +53,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);\""]
@@ -87,6 +88,7 @@ services:
       DB_PASSWORD: recommendation
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
     depends_on:
       postgres:
@@ -120,6 +122,7 @@ services:
       NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,kafka,catalog-nginx,recommendation-nginx"
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
     depends_on:
       postgres:
@@ -162,6 +165,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
       - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
     depends_on:
       postgres:
