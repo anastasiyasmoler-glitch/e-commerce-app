@@ -1,6 +1,6 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import type { ConversationMessage } from '@/api/recommendationApi'
+import { type ConversationMessage, recommendationKeys } from '@/api/recommendationApi'
 import { apiErrorMessage } from '@/api/http'
 import {
   CHAT_MESSAGE_MAX_LENGTH,
@@ -16,7 +16,6 @@ import {
 import type { ChatTurn } from '@/lib/chat/chatTurn'
 import { mergeChatTurns } from '@/lib/chat/mergeChatTurns'
 import { useQueryClient } from '@tanstack/react-query'
-import { recommendationKeys } from '@/api/recommendationApi'
 
 export type { ChatTurn } from '@/lib/chat/chatTurn'
 
