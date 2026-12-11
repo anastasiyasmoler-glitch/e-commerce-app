@@ -44,7 +44,7 @@
         "ecommerce/observability": "^1.0",
         "ecommerce/kafka-consume": "^1.0",
         "ecommerce/kafka-publish": "^1.0",
-        "laravel/framework": "^13.44.1",
+        "laravel/framework": "^13.46.0",
         "laravel/tinker": "^3.0",
         "longlang/phpkafka": "^1.2",
         "predis/predis": "^2.3",
