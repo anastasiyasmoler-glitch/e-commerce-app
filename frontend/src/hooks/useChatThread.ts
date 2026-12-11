@@ -1,6 +1,6 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import type { ConversationMessage, RecommendedProduct } from '@/api/recommendationApi'
+import type { ConversationMessage } from '@/api/recommendationApi'
 import { apiErrorMessage } from '@/api/http'
 import {
   CHAT_MESSAGE_MAX_LENGTH,
@@ -13,13 +13,12 @@ import {
   useEndChatConversation,
   useSendChatMessage,
 } from '@/hooks/useRecommendationChat'
+import type { ChatTurn } from '@/lib/chat/chatTurn'
+import { mergeChatTurns } from '@/lib/chat/mergeChatTurns'
+import { useQueryClient } from '@tanstack/react-query'
+import { recommendationKeys } from '@/api/recommendationApi'
 
-export type ChatTurn = {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  products?: RecommendedProduct[]
-}
+export type { ChatTurn } from '@/lib/chat/chatTurn'
 
 function messagesToTurns(messages: ConversationMessage[]): ChatTurn[] {
   return messages.map((message, index) => ({
@@ -30,6 +29,7 @@ function messagesToTurns(messages: ConversationMessage[]): ChatTurn[] {
 }
 
 export function useChatThread(storeId: number, storeName: string) {
+  const queryClient = useQueryClient()
   const [conversationId, setConversationId] = useState(() => readStoredConversationId(storeId))
   const [sessionTurns, setSessionTurns] = useState<ChatTurn[]>([])
   const [draft, setDraft] = useState('')
@@ -61,7 +61,7 @@ export function useChatThread(storeId: number, storeName: string) {
   }, [historyInvalid, historyQuery.data, historyQuery.isSuccess])
 
   const turns = useMemo(
-    () => [...restoredTurns, ...sessionTurns],
+    () => mergeChatTurns(restoredTurns, sessionTurns),
     [restoredTurns, sessionTurns],
   )
 
@@ -100,6 +100,10 @@ export function useChatThread(storeId: number, storeName: string) {
 
       setConversationId(response.conversation_id)
       writeStoredConversationId(storeId, response.conversation_id)
+
+      void queryClient.invalidateQueries({
+        queryKey: recommendationKeys.conversation(response.conversation_id),
+      })
 
       setSessionTurns((current) => [
         ...current,
