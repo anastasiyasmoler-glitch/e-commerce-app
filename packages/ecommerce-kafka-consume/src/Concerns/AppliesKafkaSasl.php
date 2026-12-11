@@ -3,6 +3,7 @@
 namespace Ecommerce\KafkaConsume\Concerns;
 
 use longlang\phpkafka\Config\CommonConfig;
+use longlang\phpkafka\Sasl\PlainSasl;
 use RuntimeException;
 
 trait AppliesKafkaSasl
@@ -25,6 +26,7 @@ trait AppliesKafkaSasl
         $config->setSasl([
             'username' => $username,
             'password' => $password,
+            'type' => PlainSasl::class,
         ]);
     }
 }

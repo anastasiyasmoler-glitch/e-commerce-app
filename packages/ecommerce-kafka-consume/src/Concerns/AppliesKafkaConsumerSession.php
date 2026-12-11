@@ -15,7 +15,8 @@ trait AppliesKafkaConsumerSession
         }
 
         if (array_key_exists('session_timeout_ms', $consumer)) {
-            $config->setSessionTimeout((float) $consumer['session_timeout_ms']);
+            // phpkafka multiplies session timeout by 1000 when joining the group (value is in seconds).
+            $config->setSessionTimeout((float) $consumer['session_timeout_ms'] / 1000);
         }
 
         if (

@@ -4,6 +4,7 @@ namespace Ecommerce\KafkaConsume;
 
 use longlang\phpkafka\Producer\Producer;
 use longlang\phpkafka\Producer\ProducerConfig;
+use longlang\phpkafka\Sasl\PlainSasl;
 use RuntimeException;
 
 final class SharedKafkaProducer
@@ -93,6 +94,7 @@ final class SharedKafkaProducer
             $config->setSasl([
                 'username' => $username,
                 'password' => $password,
+                'type' => PlainSasl::class,
             ]);
         }
 
