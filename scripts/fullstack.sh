@@ -133,6 +133,13 @@ up_stack() {
     compose observability up -d || echo "WARNING: observability failed to start" >&2
   fi
 
+  if [ "${COMPOSE_RELEASE:-0}" = "1" ]; then
+    echo "Refreshing service nginx upstreams (release recreate)..."
+    for dir in auth catalog order notification search analytics recommendation; do
+      compose "$dir" restart nginx 2>/dev/null || true
+    done
+  fi
+
   echo ""
   echo "Full stack is up. API: https://localhost (gateway only on host :443)."
   echo "Observability: Grafana http://localhost:3000  Prometheus http://localhost:9090  Jaeger http://localhost:16686"
