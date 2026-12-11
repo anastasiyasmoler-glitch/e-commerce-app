@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0b66b4f3143d87ec9258cb0a944a2265",
+    "content-hash": "a11ee8378617b96efe24e58638a7f91c",
     "packages": [
         {
             "name": "brick/math",
@@ -2374,16 +2374,16 @@
         },
         {
             "name": "mongodb/laravel-mongodb",
-            "version": "5.11.0",
+            "version": "5.13.1",
             "source": {
                 "type": "git",
-                "url": "https://github.com/mongodb/laravel-mongodb",
-                "reference": "0634653039468ceb0268a69192bdac64469ed043"
+                "url": "https://github.com/mongodb/laravel-mongodb.git",
+                "reference": "99157d9ca72007f6e4b5fa888f722b1f6bd54aa7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mongodb/laravel-mongodb/zipball/0634653039468ceb0268a69192bdac64469ed043",
-                "reference": "0634653039468ceb0268a69192bdac64469ed043",
+                "url": "https://api.github.com/repos/mongodb/laravel-mongodb/zipball/99157d9ca72007f6e4b5fa888f722b1f6bd54aa7",
+                "reference": "99157d9ca72007f6e4b5fa888f722b1f6bd54aa7",
                 "shasum": ""
             },
             "require": {
@@ -2394,7 +2394,7 @@
                 "illuminate/database": "^12.51|^13.0",
                 "illuminate/events": "^12|^13.0",
                 "illuminate/support": "^12|^13.0",
-                "mongodb/mongodb": "^1.21|^2",
+                "mongodb/mongodb": "^1.21.2|^2.1.1",
                 "php": "^8.2",
                 "symfony/polyfill-php86": "^1.38"
             },
@@ -2477,9 +2477,10 @@
             ],
             "support": {
                 "issues": "https://www.mongodb.com/support",
-                "security": "https://www.mongodb.com/security"
+                "security": "https://www.mongodb.com/security",
+                "source": "https://github.com/mongodb/laravel-mongodb/tree/5.13.1"
             },
-            "time": "2026-09-10T12:22:19+00:00"
+            "time": "2026-12-09T14:12:25+00:00"
         },
         {
             "name": "mongodb/mongodb",
