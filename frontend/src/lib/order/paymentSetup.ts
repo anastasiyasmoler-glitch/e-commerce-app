@@ -5,6 +5,11 @@ export function isPaymentSetupPending(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 404
 }
 
+/** PaymentIntent already succeeded — order left payment_pending (GET /payment → 422). */
+export function isPaymentAlreadyComplete(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 422
+}
+
 export const PAYMENT_SETUP_MAX_RETRIES = 60
 
 export const PAYMENT_SETUP_RETRY_MS = 1000

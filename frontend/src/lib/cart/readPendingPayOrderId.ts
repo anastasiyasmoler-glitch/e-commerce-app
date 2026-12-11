@@ -10,20 +10,16 @@ export function readPendingPayOrderId(cartFingerprint: string): number | null {
   }
 
   const pendingOrderStorageKey = `checkout-pending-order:${cartFingerprint}`
-  const fromFingerprint = readStoredOrderId(pendingOrderStorageKey)
-  if (fromFingerprint !== null) {
-    return fromFingerprint
+  return readStoredOrderId(pendingOrderStorageKey)
+}
+
+export function clearPendingPayOrderStorage(cartFingerprint: string, orderId?: number | null): void {
+  if (typeof sessionStorage === 'undefined') {
+    return
   }
 
-  for (let i = 0; i < sessionStorage.length; i += 1) {
-    const key = sessionStorage.key(i)
-    if (key?.startsWith('checkout-pending-order:')) {
-      const orderId = readStoredOrderId(key)
-      if (orderId !== null) {
-        return orderId
-      }
-    }
+  sessionStorage.removeItem(`checkout-pending-order:${cartFingerprint}`)
+  if (orderId !== null && orderId !== undefined && orderId > 0) {
+    sessionStorage.removeItem(`checkout-pending-order:#${orderId}`)
   }
-
-  return null
 }

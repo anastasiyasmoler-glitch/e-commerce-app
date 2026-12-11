@@ -12,6 +12,7 @@ export const paths = {
   orders: '/profile/orders',
   order: '/orders/:id',
   orderConfirmation: '/orders/:id/confirmation',
+  orderPay: '/orders/:id/pay',
   googleCallback: '/auth/google/callback',
 } as const
 
@@ -36,4 +37,8 @@ export function orderPath(id: number): string {
 
 export function orderConfirmationPath(id: number): string {
   return `/orders/${id}/confirmation`
+}
+
+export function orderPayPath(id: number): string {
+  return `/orders/${id}/pay`
 }

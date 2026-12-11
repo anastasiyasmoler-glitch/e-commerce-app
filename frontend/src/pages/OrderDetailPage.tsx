@@ -10,13 +10,12 @@ import {
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { PageLoading } from '@/components/ui/loading-screen'
-import { CheckoutPaymentPanel } from '@/components/checkout/CheckoutPaymentPanel'
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge'
 import { useOrderDetailPage } from '@/hooks/useOrderDetailPage'
 import { orderCancelHelperText } from '@/lib/order/orderTimeline'
 import { formatDateTime } from '@/lib/datetime/formatDateTime'
 import { formatOrderMoney } from '@/lib/order/orderStatus'
-import { paths } from '@/paths'
+import { orderPayPath, paths } from '@/paths'
 import { apiErrorMessage } from '@/api/http'
 
 export function OrderDetailPage() {
@@ -92,9 +91,11 @@ export function OrderDetailPage() {
         {formatDateTime(order.created_at)}
       </p>
 
-      {detail.showPaymentForm && detail.orderId !== null ? (
+      {detail.awaitingPayment ? (
         <div className="mb-8">
-          <CheckoutPaymentPanel orderId={detail.orderId} />
+          <Button asChild className="rounded-[6px] bg-brand text-white hover:bg-brand-dark">
+            <Link to={orderPayPath(order.id)}>Pay for this order</Link>
+          </Button>
         </div>
       ) : null}
 

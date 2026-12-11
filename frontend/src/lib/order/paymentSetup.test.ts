@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PAYMENT_SETUP_MAX_RETRIES,
   shouldRetryPaymentSetup,
+  isPaymentAlreadyComplete,
   isPaymentSetupPending,
 } from '@/lib/order/paymentSetup'
 
@@ -20,6 +21,18 @@ describe('paymentSetup', () => {
   it('treats payment 404 as pending setup', () => {
     expect(isPaymentSetupPending(axios404())).toBe(true)
     expect(isPaymentSetupPending(new Error('network'))).toBe(false)
+  })
+
+  it('treats payment 422 as already complete', () => {
+    const error = new AxiosError('Unprocessable', '422', undefined, undefined, {
+      status: 422,
+      statusText: 'Unprocessable Entity',
+      data: {},
+      headers: {},
+      config: {},
+    } as AxiosResponse)
+    expect(isPaymentAlreadyComplete(error)).toBe(true)
+    expect(isPaymentAlreadyComplete(axios404())).toBe(false)
   })
 
   it('retries 404 until max attempts', () => {

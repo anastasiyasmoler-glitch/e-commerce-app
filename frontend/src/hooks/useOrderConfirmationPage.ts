@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { orderPayPath } from '@/paths'
 import toast from 'react-hot-toast'
 import { cancelOrder, getOrder, orderKeys } from '@/api/orderApi'
 import { apiErrorMessage } from '@/api/http'
@@ -22,6 +23,7 @@ const POLL_STATUSES = new Set([
 ])
 
 export function useOrderConfirmationPage() {
+  const navigate = useNavigate()
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const returnedFromStripe = searchParams.get('from_stripe') === '1'
@@ -65,12 +67,20 @@ export function useOrderConfirmationPage() {
   })
 
   const order = query.data
+  const unpaidOnConfirmation =
+    order?.status === 'payment_pending' && !returnedFromStripe
+
+  useEffect(() => {
+    if (!validId || !query.isSuccess || !order || !unpaidOnConfirmation) {
+      return
+    }
+    navigate(orderPayPath(orderId), { replace: true })
+  }, [validId, query.isSuccess, order, unpaidOnConfirmation, navigate, orderId])
+
   const banner = order
     ? orderConfirmationBanner(order.status, { returnedFromStripe })
     : null
   const timeline = order ? orderTimelineProgress(order.status) : null
-
-  const showPaymentForm = order?.status === 'payment_pending'
 
   return {
     orderId: validId ? orderId : null,
@@ -81,9 +91,12 @@ export function useOrderConfirmationPage() {
     invalidId: !validId,
     banner,
     timeline,
-    canCancel: order ? canCancelOrder(order.status) : false,
-    showPaymentForm,
+    canCancel:
+      order && !(returnedFromStripe && order.status === 'payment_pending')
+        ? canCancelOrder(order.status)
+        : false,
     returnedFromStripe,
+    redirectingToPay: unpaidOnConfirmation,
     cancel,
   }
 }

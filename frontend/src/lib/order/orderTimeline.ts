@@ -16,7 +16,7 @@ export type OrderTimelineStep = {
 export const ORDER_TIMELINE_STEPS: OrderTimelineStep[] = [
   { id: 'created', title: 'Order created', description: 'We received your order' },
   { id: 'stock_reserved', title: 'Stock reserved', description: 'Items are reserved for you' },
-  { id: 'payment_pending', title: 'Payment pending', description: 'Waiting for payment confirmation' },
+  { id: 'payment_pending', title: 'Card payment', description: 'Pay to finish checkout' },
   { id: 'paid', title: 'Paid', description: 'Payment confirmed by Stripe' },
   { id: 'confirmed', title: 'Confirmed', description: 'Confirmation email sent' },
   { id: 'shipped', title: 'Shipped', description: 'Your order is on its way' },
@@ -141,11 +141,27 @@ export function orderConfirmationBanner(
     }
   }
 
-  if (options?.returnedFromStripe && status === 'payment_pending') {
+  if (status === 'payment_pending') {
+    if (options?.returnedFromStripe) {
+      return {
+        tone: 'pending',
+        title: 'Payment received — confirming',
+        body: 'We are waiting for Stripe to confirm your payment. This page will update automatically.',
+      }
+    }
+
     return {
       tone: 'pending',
-      title: 'Payment received — confirming',
-      body: 'Your payment went through. This page will update in a few moments.',
+      title: 'Your order is being prepared',
+      body: 'We are reserving stock and setting up payment.',
+    }
+  }
+
+  if (status === 'created' || status === 'stock_reserved') {
+    return {
+      tone: 'pending',
+      title: 'Your order is being prepared',
+      body: 'We are reserving stock and setting up payment. This page will update automatically.',
     }
   }
 

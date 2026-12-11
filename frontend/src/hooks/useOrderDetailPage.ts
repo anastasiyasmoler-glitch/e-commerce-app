@@ -19,7 +19,12 @@ export function useOrderDetailPage() {
     enabled: session.data === true && validId,
     refetchInterval: (q) => {
       const status = q.state.data?.status
-      if (status === 'payment_pending' || status === 'paid') {
+      if (
+        status === 'created' ||
+        status === 'stock_reserved' ||
+        status === 'payment_pending' ||
+        status === 'paid'
+      ) {
         return 2000
       }
       return false
@@ -45,7 +50,7 @@ export function useOrderDetailPage() {
     order,
     needsAuth: session.isFetched && session.data === false,
     invalidId: !validId,
-    showPaymentForm: order?.status === 'payment_pending',
+    awaitingPayment: order?.status === 'payment_pending',
     canCancel: order ? canCancelOrder(order.status) : false,
     cancel,
   }

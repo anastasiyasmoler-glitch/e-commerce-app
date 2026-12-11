@@ -28,3 +28,15 @@ export function getOrCreateCheckoutIdempotencyKey(
 
   return created
 }
+
+export function rotateCheckoutIdempotencyKey(
+  cartFingerprint: string,
+  storage: Pick<Storage, 'setItem'> | null | undefined,
+  createId: () => string = () => crypto.randomUUID(),
+): string {
+  const created = createId()
+  if (storage !== null && storage !== undefined) {
+    storage.setItem(checkoutIdempotencyStorageKey(cartFingerprint), created)
+  }
+  return created
+}

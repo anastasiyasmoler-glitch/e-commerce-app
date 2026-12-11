@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   checkoutIdempotencyStorageKey,
   getOrCreateCheckoutIdempotencyKey,
+  rotateCheckoutIdempotencyKey,
 } from '@/lib/cart/checkoutIdempotencyKey'
 
 describe('checkoutIdempotencyKey', () => {
@@ -40,5 +41,21 @@ describe('checkoutIdempotencyKey', () => {
 
     expect(a).toBe('uuid-1')
     expect(b).toBe('uuid-2')
+  })
+
+  it('rotate replaces the stored idempotency key', () => {
+    const store = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+    }
+
+    getOrCreateCheckoutIdempotencyKey('9:1', storage, () => 'old-key')
+    const rotated = rotateCheckoutIdempotencyKey('9:1', storage, () => 'new-key')
+
+    expect(rotated).toBe('new-key')
+    expect(store.get(checkoutIdempotencyStorageKey('9:1'))).toBe('new-key')
   })
 })

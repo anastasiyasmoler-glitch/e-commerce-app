@@ -29,6 +29,11 @@ const OrderConfirmationPage = lazy(() =>
     default: module.OrderConfirmationPage,
   })),
 )
+const OrderPayPage = lazy(() =>
+  import('./pages/OrderPayPage').then((module) => ({
+    default: module.OrderPayPage,
+  })),
+)
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageLoading />}>{children}</Suspense>
 }
@@ -81,6 +86,14 @@ export const router = createBrowserRouter([
             element: (
               <LazyPage>
                 <OrderConfirmationPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'orders/:id/pay',
+            element: (
+              <LazyPage>
+                <OrderPayPage />
               </LazyPage>
             ),
           },
