@@ -58,6 +58,11 @@ class FakePaymentGateway implements PaymentGatewayInterface
         return 'cs_fake_'.$providerPaymentId;
     }
 
+    public function providerPaymentNotification(string $providerPaymentId): ?PaymentWebhookNotification
+    {
+        return null;
+    }
+
     public function refundPaymentIntent(string $providerPaymentId, ?string $idempotencyKey = null): void
     {
         $this->refundCallCount++;

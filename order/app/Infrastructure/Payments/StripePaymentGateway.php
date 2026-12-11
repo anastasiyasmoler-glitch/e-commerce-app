@@ -97,6 +97,62 @@ class StripePaymentGateway implements PaymentGatewayInterface
         return $secret;
     }
 
+    public function providerPaymentNotification(string $providerPaymentId): ?PaymentWebhookNotification
+    {
+        if ($providerPaymentId === '' || str_starts_with($providerPaymentId, 'creating:')) {
+            return null;
+        }
+
+        Stripe::setApiKey((string) config('services.stripe.secret'));
+
+        $intent = PaymentIntent::retrieve($providerPaymentId);
+        $status = (string) ($intent->status ?? '');
+        $amountCents = isset($intent->amount) ? (int) $intent->amount : null;
+        $currency = isset($intent->currency) ? strtoupper((string) $intent->currency) : null;
+        $metadataOrderId = $intent->metadata['order_id'] ?? null;
+        $orderIdFromMetadata = is_numeric($metadataOrderId) ? (int) $metadataOrderId : null;
+
+        if ($status === 'succeeded') {
+            return new PaymentWebhookNotification(
+                provider: $this->providerName(),
+                providerPaymentId: $providerPaymentId,
+                outcome: PaymentWebhookOutcome::Succeeded,
+                amountCents: $amountCents,
+                currency: $currency,
+                metadataOrderId: $orderIdFromMetadata,
+            );
+        }
+
+        if ($status === 'canceled') {
+            return new PaymentWebhookNotification(
+                provider: $this->providerName(),
+                providerPaymentId: $providerPaymentId,
+                outcome: PaymentWebhookOutcome::Failed,
+                failureReason: 'payment_canceled',
+                amountCents: $amountCents,
+                currency: $currency,
+                metadataOrderId: $orderIdFromMetadata,
+            );
+        }
+
+        $lastError = $intent->last_payment_error ?? null;
+        if ($status === 'requires_payment_method' && $lastError !== null) {
+            $message = (string) ($lastError->message ?? 'payment_failed');
+
+            return new PaymentWebhookNotification(
+                provider: $this->providerName(),
+                providerPaymentId: $providerPaymentId,
+                outcome: PaymentWebhookOutcome::Failed,
+                failureReason: $message,
+                amountCents: $amountCents,
+                currency: $currency,
+                metadataOrderId: $orderIdFromMetadata,
+            );
+        }
+
+        return null;
+    }
+
     /**
      * @param  array<string, string>  $headers
      */

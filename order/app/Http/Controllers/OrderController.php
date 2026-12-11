@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrderStatus;
 use App\Exceptions\Order\OrderNotFoundException;
 use App\Http\Concerns\ResolvesGatewayUser;
 use App\Http\Requests\ListOrdersRequest;
@@ -64,6 +65,15 @@ class OrderController extends Controller
 
         if ($model === null) {
             throw new OrderNotFoundException;
+        }
+
+        if ($model->status === OrderStatus::PaymentPending->value) {
+            $this->payments->syncPaymentStatusFromProvider($model);
+            $model = $this->orderRead->findForViewer(
+                $this->gatewayUserId($request),
+                $this->gatewayCanViewAllOrders($request),
+                $order,
+            ) ?? $model;
         }
 
         return response()->json(['data' => OrderResource::toArray($model)]);

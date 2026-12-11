@@ -23,6 +23,11 @@ interface PaymentGatewayInterface
 
     public function clientSecretForPayment(string $providerPaymentId): string;
 
+    /**
+     * Map provider payment state to a webhook-shaped notification (e.g. when Stripe webhooks are missing in dev).
+     */
+    public function providerPaymentNotification(string $providerPaymentId): ?PaymentWebhookNotification;
+
     public function refundPaymentIntent(string $providerPaymentId, ?string $idempotencyKey = null): void;
 
     public function cancelPaymentIntent(string $providerPaymentId): void;

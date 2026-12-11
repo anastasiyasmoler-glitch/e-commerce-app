@@ -128,11 +128,42 @@ class OrderPaymentService
         );
     }
 
-    /**
-     * @return array{publishable_key: string, client_secret: string}
-     */
+    public function syncPaymentStatusFromProvider(Order $order): void
+    {
+        if ($order->status !== OrderStatus::PaymentPending->value) {
+            return;
+        }
+
+        $provider = $this->paymentGateway->providerName();
+
+        $payment = Payment::query()
+            ->where('order_id', $order->id)
+            ->where('provider', $provider)
+            ->first();
+
+        if ($payment === null || ! $this->isUsableProviderPaymentId((string) $payment->provider_payment_id)) {
+            return;
+        }
+
+        $notification = $this->paymentGateway->providerPaymentNotification(
+            (string) $payment->provider_payment_id,
+        );
+
+        if ($notification !== null) {
+            $this->handleWebhookNotification($notification);
+        }
+    }
+
     public function paymentDetailsForOrder(Order $order): array
     {
+        if ($order->status !== OrderStatus::PaymentPending->value) {
+            throw new OrderNotAwaitingPaymentException;
+        }
+
+        $this->syncPaymentStatusFromProvider($order);
+
+        $order = $this->orders->findById((int) $order->id) ?? $order;
+
         if ($order->status !== OrderStatus::PaymentPending->value) {
             throw new OrderNotAwaitingPaymentException;
         }
