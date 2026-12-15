@@ -16,12 +16,26 @@ export type NotificationLog = {
   created_at: string | null
 }
 
+export type NotificationListMeta = {
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
+
+export type NotificationListResponse = {
+  data: NotificationLog[]
+  meta: NotificationListMeta
+}
+
 export type NotificationListFilters = {
   recipient?: string
   status?: string
   channel?: string
   from?: string
   to?: string
+  page?: number
+  per_page?: number
 }
 
 export const notificationKeys = {
@@ -32,7 +46,7 @@ export const notificationKeys = {
 
 export async function listNotifications(
   filters: NotificationListFilters = {},
-): Promise<NotificationLog[]> {
+): Promise<NotificationListResponse> {
   const params = new URLSearchParams()
   if (filters.recipient?.trim()) {
     params.set('recipient', filters.recipient.trim())
@@ -49,12 +63,18 @@ export async function listNotifications(
   if (filters.to) {
     params.set('to', filters.to)
   }
+  if (filters.page != null && filters.page >= 1) {
+    params.set('page', String(filters.page))
+  }
+  if (filters.per_page) {
+    params.set('per_page', String(filters.per_page))
+  }
 
   const query = params.toString()
   const url = query ? `/api/notifications?${query}` : '/api/notifications'
-  const { data } = await http.get<{ data: NotificationLog[] }>(url)
+  const { data } = await http.get<NotificationListResponse>(url)
 
-  return data.data
+  return data
 }
 
 export async function getNotification(id: string): Promise<NotificationLog> {

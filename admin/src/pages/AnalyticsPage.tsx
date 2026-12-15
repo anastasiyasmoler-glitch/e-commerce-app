@@ -325,15 +325,6 @@ export function AnalyticsPage() {
                   </div>
                 ))}
               </div>
-              <div className="chart-title">Searches with no results</div>
-              <div className="ranklist" style={{ marginTop: 'var(--space-3)' }}>
-                {(data?.emptySearches ?? []).map((item) => (
-                  <div key={item.term}>
-                    <span>{item.term}</span>
-                    <small>{item.count}</small>
-                  </div>
-                ))}
-              </div>
             </>
           )}
         </div>

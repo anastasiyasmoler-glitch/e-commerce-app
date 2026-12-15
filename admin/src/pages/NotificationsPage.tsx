@@ -1,4 +1,4 @@
-import { Eye } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye } from 'lucide-react'
 import { apiErrorMessage } from '@/api/http'
 import { formatNotificationWhen } from '@/lib/notifications/filters'
 import { useNotificationsPage } from '@/hooks/useNotificationsPage'
@@ -124,13 +124,40 @@ export function NotificationsPage() {
                     onClick={() => page.setSelectedId(item.id)}
                   >
                     <Eye size={14} aria-hidden />
-                    Details
                   </button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        <div className="table-footer">
+          <span>
+            {page.total} notification{page.total === 1 ? '' : 's'} total
+          </span>
+          <nav className="pagination" aria-label="Pagination">
+            <button
+              type="button"
+              className="table-action"
+              aria-label="Previous page"
+              disabled={page.currentPage <= 1 || page.list.isPending}
+              onClick={() => page.setPage((value) => Math.max(1, value - 1))}
+            >
+              <ChevronLeft size={16} aria-hidden />
+            </button>
+            <span>
+              Page {page.currentPage} of {page.lastPage}
+            </span>
+            <button
+              type="button"
+              className="table-action"
+              aria-label="Next page"
+              disabled={page.currentPage >= page.lastPage || page.list.isPending}
+              onClick={() => page.setPage((value) => value + 1)}
+            >
+              <ChevronRight size={16} aria-hidden />
+            </button>
+          </nav>
+        </div>
       </div>
       {page.selectedId ? (
         <div className="panel">

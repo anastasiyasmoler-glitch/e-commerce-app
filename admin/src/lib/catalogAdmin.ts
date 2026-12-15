@@ -10,10 +10,11 @@ export function buildCatalogAdminUrl(): string {
 }
 
 /**
- * Open Catalog Filament on the gateway. Uses Authorization (not ?token=) via a priming POST
- * so access tokens do not land in nginx access logs.
+ * Open Catalog Filament on the gateway. Top-level POST so the session cookie is first-party
+ * (fetch from :5174 cannot store a cookie for https://localhost). Gateway access logs use $uri
+ * without the query string.
  */
-export async function openCatalogAdmin(): Promise<void> {
+export function openCatalogAdmin(): void {
   const token = getAccessToken()
   if (!token) {
     window.location.assign(buildCatalogAdminUrl())
@@ -21,19 +22,10 @@ export async function openCatalogAdmin(): Promise<void> {
   }
 
   const bootstrap = `${gatewayUrl}/api/catalog/catalog-admin/gateway-login`
-  const response = await fetch(bootstrap, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-  })
-
-  if (response.ok || response.redirected) {
-    window.location.assign(buildCatalogAdminUrl())
-    return
-  }
-
-  window.location.assign(buildCatalogAdminUrl())
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = `${bootstrap}?token=${encodeURIComponent(token)}`
+  form.style.display = 'none'
+  document.body.appendChild(form)
+  form.submit()
 }
