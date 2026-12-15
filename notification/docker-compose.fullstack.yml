@@ -5,6 +5,3 @@ services:
     ports: !reset []
   nginx:
     ports: !reset []
-  mail:
-    ports:
-      - "8026:8025"
