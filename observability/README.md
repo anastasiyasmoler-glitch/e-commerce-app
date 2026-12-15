@@ -50,13 +50,15 @@ If Search is not running, the **search** scrape target stays down until `search-
 
 **Prometheus:** Status → Targets — three jobs: `prometheus`, `jaeger`, `search` (search needs Search service).
 
-**Jaeger:** empty trace list until services send OTLP to `jaeger:4317` / `:4318` (follow-up).
+**Jaeger:** traces appear after Laravel / Search services send OTLP to `jaeger:4317` / `:4318` (`OTEL_EXPORTER_OTLP_ENDPOINT` in service compose). Until exporters are enabled, the UI may look empty.
 
 **Search metrics directly:** from host (if Search nginx port mapped) or inside the network: `curl -s http://search-back:8080/metrics | head` from any container on `microservices-net`.
 
 ## Metrics from applications
 
-Prometheus scrapes itself, Jaeger, and **Search** (`GET /metrics` on `search-back:8080`). Other Laravel services can add `/metrics` later and new `scrape_configs` in `prometheus/prometheus.yml`.
+Prometheus scrapes itself, Jaeger, and **Search** (`GET /metrics` on `search-back:8080`). Search allows `/metrics` from private/loopback clients when `METRICS_BEARER_TOKEN` is empty; set the env var on `search-back` and add `authorization: Bearer: …` under that scrape config when scraping across untrusted networks.
+
+Laravel services with `ecommerce/observability` expose `GET /metrics` on the app (plain text Prometheus). Wired today: Auth, Catalog, Order, Notification, Analytics, Recommendation. Add `scrape_configs` in `observability/prometheus/prometheus.yml` when you want them in Grafana.
 
 ## Traces
 

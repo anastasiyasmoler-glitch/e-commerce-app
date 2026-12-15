@@ -1,0 +1,8 @@
+# Pre-built GHCR image (CI: ghcr.io/<org>/<repo>/recommendation).
+services:
+  back:
+    image: ${GHCR_IMAGE_RECOMMENDATION:?set GHCR_IMAGE_RECOMMENDATION}
+  consumer:
+    image: ${GHCR_IMAGE_RECOMMENDATION:?set GHCR_IMAGE_RECOMMENDATION}
+  scheduler:
+    image: ${GHCR_IMAGE_RECOMMENDATION:?set GHCR_IMAGE_RECOMMENDATION}

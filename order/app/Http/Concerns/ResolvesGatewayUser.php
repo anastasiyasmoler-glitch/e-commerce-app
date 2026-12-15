@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Concerns;
 
 use Illuminate\Http\Request;
@@ -30,6 +32,11 @@ trait ResolvesGatewayUser
         $roles = $this->gatewayRoles($request);
 
         return in_array('admin', $roles, true) || in_array('analyst', $roles, true);
+    }
+
+    protected function gatewayIsAdmin(Request $request): bool
+    {
+        return in_array('admin', $this->gatewayRoles($request), true);
     }
 
     protected function gatewayIsCustomer(Request $request): bool

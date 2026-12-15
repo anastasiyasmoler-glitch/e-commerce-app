@@ -15,8 +15,7 @@ export type CatalogCategory = {
 }
 
 export type CatalogStock = {
-  quantity: number
-  reserved: number
+  available: number
 }
 
 export type CatalogProduct = {
@@ -43,6 +42,9 @@ export const catalogKeys = {
     ['catalog', 'products', storeId, params ?? {}] as const,
   product: (storeId: number | undefined, id: number | undefined) =>
     ['catalog', 'product', storeId, id] as const,
+  categoryBySlug: (storeId: number | undefined, slug: string | undefined) =>
+    ['catalog', 'category-by-slug', storeId, slug ?? ''] as const,
+  categoryMap: (storeId: number | undefined) => ['catalog', 'category-map', storeId] as const,
 }
 
 export async function fetchStores(): Promise<CatalogStore[]> {
@@ -57,8 +59,20 @@ export async function fetchCategories(storeId: number, parentId?: number | null)
   return data.data
 }
 
+export async function fetchCategoryBySlug(
+  storeId: number,
+  slug: string,
+): Promise<CatalogCategory | null> {
+  const { data } = await http.get<{ data: CatalogCategory[] }>('/api/catalog/categories', {
+    params: { store_id: storeId, slug },
+  })
+
+  return data.data[0] ?? null
+}
+
 export type CatalogProductsParams = {
   category_id?: number
+  include_descendants?: boolean
   page?: number
   per_page?: number
 }

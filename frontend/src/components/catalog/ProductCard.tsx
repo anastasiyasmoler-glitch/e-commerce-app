@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom'
 import type { CatalogProduct } from '@/api/catalogApi'
 import { ProductImage } from '@/components/catalog/ProductImage'
 import { Button } from '@/components/ui/button'
+import { formatUsd } from '@/lib/money/formatUsd'
 import { productPath } from '@/paths'
 
 export function ProductCard({ product, storeName }: { product: CatalogProduct; storeName: string }) {
-  const inStock = product.stock.quantity > 0
+  const inStock = product.stock.available > 0
 
   return (
     <article className="group flex flex-col">
@@ -27,9 +28,7 @@ export function ProductCard({ product, storeName }: { product: CatalogProduct; s
         </Link>
         <div className="mt-2 flex items-baseline justify-between gap-2">
           {product.price > 0 ? (
-            <span className="text-[15px] font-semibold text-ink">
-              ${(product.price / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
+            <span className="text-[15px] font-semibold text-ink">{formatUsd(product.price)}</span>
           ) : null}
           <span
             className={`inline-flex items-center gap-1.5 text-[13px] ${

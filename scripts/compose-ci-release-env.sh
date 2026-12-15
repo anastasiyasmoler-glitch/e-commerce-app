@@ -1,0 +1,18 @@
+# Sourced by CI compose check scripts. Placeholders for ${VAR:?…} in docker-compose.release.yml.
+# shellcheck shell=sh
+export APP_URL="${APP_URL:-https://localhost}"
+export GATEWAY_URL="${GATEWAY_URL:-https://localhost}"
+export ADMIN_APP_URL="${ADMIN_APP_URL:-https://localhost:5174}"
+export GATEWAY_TRUST_SECRET="${GATEWAY_TRUST_SECRET:-ci-gateway-trust-secret}"
+export JWT_SECRET="${JWT_SECRET:-ci-jwt-secret-minimum-32-characters}"
+export KAFKA_SASL_PASSWORD="${KAFKA_SASL_PASSWORD:-ci-kafka-sasl-password}"
+export MAIL_HOST="${MAIL_HOST:-smtp.example.com}"
+export STRIPE_PUBLISHABLE="${STRIPE_PUBLISHABLE:-pk_test_ci}"
+export STRIPE_SECRET="${STRIPE_SECRET:-sk_test_ci}"
+export STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET:-whsec_ci}"
+export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-ci-minio-user}"
+export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-ci-minio-secret}"
+export AWS_URL="${AWS_URL:-https://localhost/product-images}"
+export CLICKHOUSE_PASSWORD="${CLICKHOUSE_PASSWORD:-ci-clickhouse-pass}"
+export GEMINI_API_KEY="${GEMINI_API_KEY:-ci-gemini-key}"
+export OPENSEARCH_URL="${OPENSEARCH_URL:-http://opensearch:9200}"

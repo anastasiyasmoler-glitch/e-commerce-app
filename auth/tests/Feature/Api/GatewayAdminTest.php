@@ -17,7 +17,7 @@ class GatewayAdminTest extends TestCase
 
         $token = (string) $this->postJson('/login', [
             'email' => 'gate-admin@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ])->json('access_token');
 
         $this->get('/_gateway/admin', [
@@ -36,7 +36,7 @@ class GatewayAdminTest extends TestCase
 
         $token = (string) $this->postJson('/login', [
             'email' => 'gate-analyst@example.com',
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ])->json('access_token');
 
         $this->get('/_gateway/admin', [
@@ -45,10 +45,10 @@ class GatewayAdminTest extends TestCase
         ])->assertForbidden();
     }
 
-    public function test_gateway_admin_without_bearer_returns_empty_no_content(): void
+    public function test_gateway_admin_without_bearer_returns_unauthorized(): void
     {
         $this->get('/_gateway/admin', ['Accept' => 'application/json'])
-            ->assertNoContent()
+            ->assertUnauthorized()
             ->assertHeaderMissing('X-Auth-User-Id');
     }
 }

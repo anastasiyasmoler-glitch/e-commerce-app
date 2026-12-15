@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,29 +21,37 @@ class StoreOrderRequest extends FormRequest
         return in_array('customer', $roleList, true);
     }
 
+    protected function prepareForValidation(): void
+    {
+        $header = $this->header('Idempotency-Key');
+
+        if (is_string($header)) {
+            $this->merge(['idempotency_key' => trim($header)]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
+        $maxLines = max(1, (int) config('order.limits.max_line_items'));
+        $maxQty = max(1, (int) config('order.limits.max_quantity_per_line'));
+
         return [
-            'items' => ['required', 'array', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'max:255'],
+            'currency' => ['prohibited'],
+            'items' => ['required', 'array', 'min:1', "max:{$maxLines}"],
             'items.*.product_id' => ['required', 'integer', 'min:1'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
-            'shipping_address' => ['sometimes', 'array'],
-            'currency' => ['sometimes', 'string', 'size:3'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', "max:{$maxQty}"],
+            'shipping_address' => ['sometimes', 'array', 'max:20'],
+            'shipping_address.*' => ['string', 'max:255'],
         ];
     }
 
     public function idempotencyKey(): string
     {
-        $key = $this->header('Idempotency-Key');
-
-        if (! is_string($key) || trim($key) === '') {
-            abort(422, 'Idempotency-Key header is required.');
-        }
-
-        return trim($key);
+        return (string) $this->validated('idempotency_key');
     }
 
     public function userId(): int
@@ -68,5 +78,18 @@ class StoreOrderRequest extends FormRequest
             ],
             $items,
         ));
+    }
+
+    public function requestFingerprint(): string
+    {
+        $items = $this->lineItems();
+        usort($items, fn (array $a, array $b): int => $a['product_id'] <=> $b['product_id']);
+
+        $body = [
+            'items' => $items,
+            'shipping_address' => $this->validated('shipping_address') ?? null,
+        ];
+
+        return hash('sha256', json_encode($body, JSON_THROW_ON_ERROR));
     }
 }

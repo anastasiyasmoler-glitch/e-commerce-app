@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { PageLoading } from '@/components/ui/loading-screen'
 import { useOrderConfirmationPage } from '@/hooks/useOrderConfirmationPage'
-import { formatOrderMoney, orderStatusLabel } from '@/lib/order/orderStatus'
+import { formatOrderMoney, orderConfirmationStatusLabel } from '@/lib/order/orderStatus'
+import { orderCancelHelperText } from '@/lib/order/orderTimeline'
 import { orderPath, paths } from '@/paths'
 import { apiErrorMessage } from '@/api/http'
 
@@ -44,11 +45,18 @@ export function OrderConfirmationPage() {
     )
   }
 
-  if (page.query.isLoading || !page.order || !page.banner || !page.timeline) {
+  if (
+    page.redirectingToPay ||
+    page.query.isLoading ||
+    !page.order ||
+    !page.banner ||
+    !page.timeline
+  ) {
     return <PageLoading />
   }
 
   const order = page.order
+  const statusLabel = orderConfirmationStatusLabel(order.status, page.returnedFromStripe)
   const placedLabel = order.created_at
     ? new Date(order.created_at).toLocaleDateString('en-US', {
         month: 'short',
@@ -97,7 +105,7 @@ export function OrderConfirmationPage() {
           </div>
           <div className="checkout-info-row border-line-strong">
             <span className="text-muted">Status</span>
-            <OrderStatusBadge status={order.status} />
+            <OrderStatusBadge status={order.status} label={statusLabel} />
           </div>
           <div className="checkout-info-row border-line-strong">
             <span className="text-muted">Payment</span>
@@ -119,16 +127,13 @@ export function OrderConfirmationPage() {
                 Cancel order
               </Button>
               <p className="mt-2 text-center text-[12px] text-muted">
-                You can cancel until the order is shipped.
+                {orderCancelHelperText()}
               </p>
             </>
           ) : null}
           <Button asChild variant="link" className="mt-4 w-full">
             <Link to={orderPath(order.id)}>View full order details</Link>
           </Button>
-          <p className="mt-2 text-center text-[12px] text-muted">
-            Status: {orderStatusLabel(order.status)}
-          </p>
         </aside>
       </div>
     </Container>

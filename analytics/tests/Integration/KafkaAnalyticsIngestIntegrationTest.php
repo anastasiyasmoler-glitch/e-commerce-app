@@ -55,17 +55,19 @@ class KafkaAnalyticsIngestIntegrationTest extends ClickHouseIntegrationTestCase
 
         $this->assertGreaterThanOrEqual(1, $report['total']);
 
+        $emailHash = hash('sha256', strtolower($email));
+
         $client = $this->app->make(ClickHouseClientFactory::class)->make();
         $rows = $client->select(
             <<<'SQL'
             SELECT count() AS total
             FROM events_raw
             WHERE topic = {topic:String}
-              AND JSONExtractString(payload, 'email') = {email:String}
+              AND JSONExtractString(payload, 'email_hash') = {email_hash:String}
             SQL,
             [
                 'topic' => $topic,
-                'email' => $email,
+                'email_hash' => $emailHash,
             ],
         )->fetchOne();
 

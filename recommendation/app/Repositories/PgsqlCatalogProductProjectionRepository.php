@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
@@ -24,6 +26,22 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
             return;
         }
 
+        $incomingVersion = (int) ($payload['catalog_version'] ?? 0);
+        if ($incomingVersion > 0) {
+            $existing = DB::table('catalog_product_projections')
+                ->where('product_id', $productId)
+                ->where('store_id', $storeId)
+                ->value('payload');
+
+            if (is_string($existing) && $existing !== '') {
+                $decoded = json_decode($existing, true);
+                $storedVersion = is_array($decoded) ? (int) ($decoded['catalog_version'] ?? 0) : 0;
+                if ($storedVersion > $incomingVersion) {
+                    return;
+                }
+            }
+        }
+
         $now = now();
 
         DB::table('catalog_product_projections')->upsert(
@@ -42,6 +60,26 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
         );
     }
 
+    public function findStoredPayload(int $productId, int $storeId): ?array
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql' || $productId < 1 || $storeId < 1) {
+            return null;
+        }
+
+        $row = DB::table('catalog_product_projections')
+            ->where('product_id', $productId)
+            ->where('store_id', $storeId)
+            ->value('payload');
+
+        if (! is_string($row) || $row === '') {
+            return null;
+        }
+
+        $decoded = json_decode($row, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
     public function deleteByProductAndStore(int $productId, int $storeId): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
@@ -58,7 +96,7 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
             ->delete();
     }
 
-    public function syncStockAvailability(int $productId, int $storeId, bool $inStock): ?array
+    public function syncStockAvailability(int $productId, int $storeId, bool $inStock, ?int $incomingVersion = null): ?array
     {
         if (DB::connection()->getDriverName() !== 'pgsql' || $productId < 1 || $storeId < 1) {
             return null;
@@ -78,7 +116,17 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
             $payload = [];
         }
 
+        if ($incomingVersion !== null && $incomingVersion > 0) {
+            $storedVersion = (int) ($payload['catalog_version'] ?? 0);
+            if ($storedVersion > $incomingVersion) {
+                return null;
+            }
+        }
+
         $payload['in_stock'] = $inStock;
+        if ($incomingVersion !== null && $incomingVersion > 0) {
+            $payload['catalog_version'] = $incomingVersion;
+        }
         $now = now();
 
         DB::table('catalog_product_projections')
@@ -96,7 +144,7 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
         ];
     }
 
-    public function syncPublicationFlag(int $productId, int $storeId, bool $isPublished): ?array
+    public function syncPublicationFlag(int $productId, int $storeId, bool $isPublished, ?int $incomingVersion = null): ?array
     {
         if (DB::connection()->getDriverName() !== 'pgsql' || $productId < 1 || $storeId < 1) {
             return null;
@@ -116,7 +164,17 @@ class PgsqlCatalogProductProjectionRepository implements CatalogProductProjectio
             $payload = [];
         }
 
+        if ($incomingVersion !== null && $incomingVersion > 0) {
+            $storedVersion = (int) ($payload['catalog_version'] ?? 0);
+            if ($storedVersion > $incomingVersion) {
+                return null;
+            }
+        }
+
         $payload['is_published'] = $isPublished;
+        if ($incomingVersion !== null && $incomingVersion > 0) {
+            $payload['catalog_version'] = $incomingVersion;
+        }
         $inStock = (bool) $row->in_stock;
         $now = now();
 

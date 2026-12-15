@@ -1,17 +1,24 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ReindexRequest;
-use App\Services\CatalogIndexIngestService;
+use App\Jobs\ReindexFromProjectionsJob;
 use Illuminate\Http\JsonResponse;
 
 class ReindexController extends Controller
 {
-    public function store(ReindexRequest $request, CatalogIndexIngestService $ingest): JsonResponse
+    public function store(ReindexRequest $request): JsonResponse
     {
-        $stats = $ingest->reindexFromProjections($request->storeId());
+        ReindexFromProjectionsJob::dispatch($request->storeId());
 
-        return response()->json(['data' => $stats]);
+        return response()->json([
+            'data' => [
+                'status' => 'queued',
+                'store_id' => $request->storeId(),
+            ],
+        ], 202);
     }
 }

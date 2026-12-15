@@ -9,7 +9,7 @@ use App\Contracts\LlmClient;
  */
 class FixedVectorLlmClient implements LlmClient
 {
-    public function embed(string $text): array
+    public function embed(string $text, string $taskType = 'RETRIEVAL_DOCUMENT'): array
     {
         $dimensions = (int) config('recommendation.embedding_dimensions', 8);
         $seed = crc32($text);
@@ -22,7 +22,7 @@ class FixedVectorLlmClient implements LlmClient
         return $vector;
     }
 
-    public function generate(string $prompt): string
+    public function generate(string $prompt, bool $isChat = true): string
     {
         return 'Integration test assistant reply.';
     }

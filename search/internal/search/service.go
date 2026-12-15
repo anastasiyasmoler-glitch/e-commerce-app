@@ -41,9 +41,13 @@ func (s *Service) Search(ctx context.Context, params Params) (Result, error) {
 			ResultCount: result.Pagination.Total,
 			Timestamp:   time.Now().UTC(),
 		}
-		if err := s.publisher.PublishSearchPerformed(ctx, event); err != nil {
-			slog.Error("publish search.performed failed", "err", err)
-		}
+		go func() {
+			publishCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			if err := s.publisher.PublishSearchPerformed(publishCtx, event); err != nil {
+				slog.Error("publish search.performed failed", "err", err)
+			}
+		}()
 	}
 
 	return result, nil

@@ -74,14 +74,23 @@ export function CategoryPage() {
               <BreadcrumbPage>Catalog</BreadcrumbPage>
             )}
           </BreadcrumbItem>
-          {catalog.current ? (
-            <>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>{catalog.current.name}</BreadcrumbPage>
-              </BreadcrumbItem>
-            </>
-          ) : null}
+          {catalog.breadcrumbTrail.map((item, index) => {
+            const isLast = index === catalog.breadcrumbTrail.length - 1
+            return (
+              <span key={item.id} className="contents">
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  {isLast ? (
+                    <BreadcrumbPage>{item.name}</BreadcrumbPage>
+                  ) : (
+                    <BreadcrumbLink asChild>
+                      <Link to={categoryPath(item.slug)}>{item.name}</Link>
+                    </BreadcrumbLink>
+                  )}
+                </BreadcrumbItem>
+              </span>
+            )
+          })}
         </BreadcrumbList>
       </Breadcrumb>
 

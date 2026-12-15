@@ -1,12 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
+use App\Enums\OrderStatus;
+use App\Exceptions\Order\OrderNotFoundException;
 use App\Http\Concerns\ResolvesGatewayUser;
 use App\Http\Requests\ListOrdersRequest;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
+use App\Policies\OrderPolicy;
 use App\Services\CancelOrderService;
 use App\Services\CreateOrderService;
 use App\Services\OrderFulfillmentService;
@@ -34,6 +39,7 @@ class OrderController extends Controller
             $this->gatewayCanViewAllOrders($request),
             $request->page(),
             $request->perPage(),
+            $request->statusFilter(),
         );
 
         return response()->json([
@@ -58,7 +64,16 @@ class OrderController extends Controller
         );
 
         if ($model === null) {
-            abort(404);
+            throw new OrderNotFoundException;
+        }
+
+        if ($model->status === OrderStatus::PaymentPending->value) {
+            $this->payments->syncPaymentStatusFromProvider($model);
+            $model = $this->orderRead->findForViewer(
+                $this->gatewayUserId($request),
+                $this->gatewayCanViewAllOrders($request),
+                $order,
+            ) ?? $model;
         }
 
         return response()->json(['data' => OrderResource::toArray($model)]);
@@ -66,14 +81,19 @@ class OrderController extends Controller
 
     public function payment(Request $request, int $order): JsonResponse
     {
+        $userId = $this->gatewayUserId($request);
         $model = $this->orderRead->findForViewer(
-            $this->gatewayUserId($request),
+            $userId,
             $this->gatewayCanViewAllOrders($request),
             $order,
         );
 
         if ($model === null) {
-            abort(404);
+            throw new OrderNotFoundException;
+        }
+
+        if (! OrderPolicy::canAccessPaymentCheckout($this->gatewayRoles($request), $userId, (int) $model->user_id)) {
+            abort(403, 'Payment checkout is only available to the order owner.');
         }
 
         return response()->json(['data' => $this->payments->paymentDetailsForOrder($model)]);
@@ -85,19 +105,33 @@ class OrderController extends Controller
             $request->userId(),
             $request->userEmail(),
             $request->idempotencyKey(),
+            $request->requestFingerprint(),
             $request->lineItems(),
             $request->validated('shipping_address'),
-            (string) ($request->validated('currency') ?? 'USD'),
+            (string) config('order.default_currency', 'USD'),
         );
 
-        return response()->json(['data' => OrderResource::toArray($order)], 201);
+        $status = $order->getAttribute('idempotent_replay') ? 200 : 201;
+
+        return response()->json(['data' => OrderResource::toArray($order)], $status);
     }
 
     public function cancel(Request $request, int $order): JsonResponse
     {
+        $request->validate([
+            'reason' => ['sometimes', 'string', 'max:255'],
+        ]);
+
+        $roles = $this->gatewayRoles($request);
+        $isAdmin = OrderPolicy::staffCanCancelAsStaff($roles);
+
+        if (! $isAdmin && ! OrderPolicy::customerMayCancel($roles)) {
+            abort(403, 'Only customers or admins can cancel orders.');
+        }
+
         $model = $this->cancelOrder->cancelForViewer(
             $this->gatewayUserId($request),
-            $this->gatewayCanViewAllOrders($request),
+            $isAdmin,
             $order,
             $request->input('reason') !== null ? (string) $request->input('reason') : null,
         );
@@ -107,8 +141,8 @@ class OrderController extends Controller
 
     public function ship(Request $request, int $order): JsonResponse
     {
-        if (! $this->gatewayCanViewAllOrders($request)) {
-            abort(403, 'Only staff can ship orders.');
+        if (! OrderPolicy::staffCanFulfill($this->gatewayRoles($request))) {
+            abort(403, 'Only admins can ship orders.');
         }
 
         $model = $this->fulfillment->shipForStaff($order);
@@ -118,8 +152,8 @@ class OrderController extends Controller
 
     public function complete(Request $request, int $order): JsonResponse
     {
-        if (! $this->gatewayCanViewAllOrders($request)) {
-            abort(403, 'Only staff can complete orders.');
+        if (! OrderPolicy::staffCanFulfill($this->gatewayRoles($request))) {
+            abort(403, 'Only admins can complete orders.');
         }
 
         $model = $this->fulfillment->completeForStaff($order);

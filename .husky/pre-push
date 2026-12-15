@@ -2,8 +2,8 @@
 npm run lint:all || exit 1
 npm run test:all || exit 1
 
-# Run ClickHouse-backed analytics tests when a local ClickHouse is available,
-# otherwise they self-skip via ANALYTICS_CLICKHOUSE_TESTS.
-if curl -sf http://localhost:8123/ping >/dev/null 2>&1; then
-  CLICKHOUSE_HOST=127.0.0.1 ANALYTICS_CLICKHOUSE_TESTS=1 composer --working-dir=analytics test || exit 1
+# ClickHouse integration tests TRUNCATE rollup tables — opt in only (TOOL-13).
+if [ "${ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE:-}" = "1" ] && curl -sf http://localhost:8123/ping >/dev/null 2>&1; then
+  CLICKHOUSE_HOST=127.0.0.1 ANALYTICS_CLICKHOUSE_TESTS=1 ANALYTICS_CLICKHOUSE_ALLOW_TRUNCATE=1 \
+    composer --working-dir=analytics test || exit 1
 fi

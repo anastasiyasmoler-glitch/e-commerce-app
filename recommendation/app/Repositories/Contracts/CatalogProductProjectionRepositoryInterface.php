@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories\Contracts;
 
 interface CatalogProductProjectionRepositoryInterface
@@ -11,17 +13,22 @@ interface CatalogProductProjectionRepositoryInterface
      */
     public function upsertFromCatalogEvent(array $payload): void;
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findStoredPayload(int $productId, int $storeId): ?array;
+
     public function deleteByProductAndStore(int $productId, int $storeId): void;
 
     /**
      * @return array{is_published: bool, in_stock: bool}|null
      */
-    public function syncStockAvailability(int $productId, int $storeId, bool $inStock): ?array;
+    public function syncStockAvailability(int $productId, int $storeId, bool $inStock, ?int $incomingVersion = null): ?array;
 
     /**
      * @return array{is_published: bool, in_stock: bool}|null
      */
-    public function syncPublicationFlag(int $productId, int $storeId, bool $isPublished): ?array;
+    public function syncPublicationFlag(int $productId, int $storeId, bool $isPublished, ?int $incomingVersion = null): ?array;
 
     /**
      * @param  list<int>  $productIds

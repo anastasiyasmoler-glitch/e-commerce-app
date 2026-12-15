@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories\Contracts;
 
 use App\Models\Order;
@@ -32,5 +34,5 @@ interface OrderRepositoryInterface
     /**
      * @return LengthAwarePaginator<int, Order>
      */
-    public function paginate(?int $userId, int $page, int $perPage): LengthAwarePaginator;
+    public function paginate(?int $userId, int $page, int $perPage, ?string $status = null): LengthAwarePaginator;
 }

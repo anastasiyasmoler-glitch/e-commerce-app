@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/cache"
@@ -26,19 +29,21 @@ func main() {
 
 	osClient := opensearch.NewClient(cfg.OpenSearchURL)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	if err := osClient.EnsureProductsIndex(ctx); err != nil {
-		slog.Error("opensearch products index bootstrap failed", "err", err)
+	bootstrapCtx, cancelBootstrap := context.WithTimeout(context.Background(), 30*time.Second)
+	if err := opensearch.BootstrapIndices(bootstrapCtx, osClient); err != nil {
+		cancelBootstrap()
+		slog.Error("opensearch index bootstrap failed", "err", err)
 		os.Exit(1)
 	}
-	if err := osClient.EnsureCategoriesIndex(ctx); err != nil {
-		slog.Error("opensearch categories index bootstrap failed", "err", err)
-		os.Exit(1)
-	}
+	cancelBootstrap()
 
 	publisher := kafka.NewPublisher(cfg.KafkaBrokers)
+	defer func() {
+		if err := publisher.Close(); err != nil {
+			slog.Warn("kafka publisher close failed", "err", err)
+		}
+	}()
+
 	facetKeys := config.FacetAttributeKeysFromEnv()
 	baseEngine := &search.OpenSearchEngine{
 		Client:             osClient,
@@ -65,17 +70,33 @@ func main() {
 	searchService := search.NewService(engine, publisher)
 
 	server := &http.Server{
-		Addr: cfg.HTTPAddr,
-		Handler: httpapi.NewRouter(httpapi.Dependencies{
-			Ready:  osClient,
-			Search: searchService,
-		}),
+		Addr:              cfg.HTTPAddr,
+		Handler:           httpapi.NewRouter(httpapi.Dependencies{Ready: osClient, Search: searchService}),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
-	slog.Info("search server listening", "addr", cfg.HTTPAddr, "index", "products")
-	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		slog.Error("server failed", "err", err)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		slog.Info("search server listening", "addr", cfg.HTTPAddr, "index", "products")
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("server failed", "err", err)
+			stop()
+		}
+	}()
+
+	<-ctx.Done()
+	slog.Info("search server shutting down")
+
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancelShutdown()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		slog.Error("server shutdown failed", "err", err)
 		os.Exit(1)
 	}
 }

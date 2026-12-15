@@ -2,6 +2,8 @@
 
 namespace Tests\Support;
 
+use App\Repositories\Contracts\ProductVectorIndexInterface;
+use App\Services\ProductEmbeddingTextBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -65,5 +67,20 @@ trait RequiresRecommendationIntegration
             'recommendation.embedding_dimensions' => 8,
             'recommendation.chat.similarity_threshold' => 0.0,
         ]);
+
+        if (isset($this->app) && $this->app->bound(ProductVectorIndexInterface::class)) {
+            $this->app->forgetInstance(ProductVectorIndexInterface::class);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $catalogPayload
+     * @return list<float>
+     */
+    protected function embedCatalogPayloadForQuery(array $catalogPayload): array
+    {
+        $text = app(ProductEmbeddingTextBuilder::class)->fromCatalogPayload($catalogPayload);
+
+        return (new FixedVectorLlmClient)->embed($text);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Contracts\Auth\RefreshTokenStore;
@@ -56,11 +58,9 @@ class ProfileService
         $this->refreshTokens->forgetAll((int) $user->id);
     }
 
-    public function delete(User $user, ?string $password): void
+    public function delete(User $user, string $password): void
     {
-        if ($user->password !== null) {
-            $this->assertCurrentPassword($user, (string) $password, 'password');
-        }
+        $this->assertCurrentPassword($user, $password, 'password');
 
         $this->users->delete($user);
     }
@@ -86,7 +86,7 @@ class ProfileService
 
         Cache::forget($key);
 
-        $user->email_verified_at = now();
+        $user->forceFill(['email_verified_at' => now()]);
         $this->users->save($user);
     }
 

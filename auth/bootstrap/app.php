@@ -1,8 +1,9 @@
 <?php
 
+use App\Exceptions\AuthTokenStoreUnavailableException;
 use App\Exceptions\InvalidRefreshTokenException;
-use App\Http\Middleware\RecordHttpMetrics;
 use App\Http\Middleware\RequireAccessToken;
+use Ecommerce\Observability\Http\Middleware\RecordHttpMetrics;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,9 +23,22 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
-        $middleware->append(RecordHttpMetrics::class);
+        $trusted = (string) env('TRUSTED_PROXIES', '');
+        $appEnv = (string) env('APP_ENV', 'production');
+        $at = match (true) {
+            $trusted === '*' => '*',
+            $trusted !== '' => array_values(array_filter(array_map('trim', explode(',', $trusted)))),
+            default => in_array($appEnv, ['local', 'testing'], true) ? '*' : [],
+        };
+        $middleware->trustProxies(
+            at: $at,
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
 
+        $middleware->append(RecordHttpMetrics::class);
         $middleware->alias([
             'auth.access' => RequireAccessToken::class,
             'role' => RoleMiddleware::class,
@@ -52,6 +66,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (InvalidRefreshTokenException $e) {
             return response()->json(['message' => $e->getMessage()], 401);
+        });
+
+        $exceptions->render(function (AuthTokenStoreUnavailableException $e, Request $request) use ($isJwtJson) {
+            if ($isJwtJson($request)) {
+                return response()->json(['message' => $e->getMessage()], 503);
+            }
         });
 
         $exceptions->render(function (AuthenticationException $e, Request $request) use ($isJwtJson) {

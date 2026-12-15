@@ -1,13 +1,24 @@
 name: Order
 
+permissions:
+  contents: read
+
 on:
   push:
     paths:
       - 'order/**'
+      - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-kafka-publish/**'
+      - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/order.yml'
   pull_request:
     paths:
       - 'order/**'
+      - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-kafka-publish/**'
+      - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/order.yml'
 
 concurrency:
@@ -29,36 +40,19 @@ jobs:
           php-version: '8.5'
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      - name: Laravel Pint
-        run: php vendor/bin/pint --test
-
-  static-analysis:
-    name: PHPStan
-    needs: lint
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: order
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: shivammathur/setup-php@v2
+      - uses: ./.github/actions/composer-install
         with:
-          php-version: '8.5'
-          coverage: none
+          working-directory: order
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Lint (Pint + PHPStan)
+        run: composer lint
 
-      - name: PHPStan
-        run: php vendor/bin/phpstan analyse --memory-limit=512M
+      - name: Composer audit
+        run: composer audit --locked --no-ansi --abandoned=ignore
 
   test:
     name: Unit and integration tests
-    needs: static-analysis
+    needs: lint
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,8 +66,9 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, bcmath, tokenizer
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: order
 
       - name: Prepare Laravel env
         run: |
@@ -115,8 +110,9 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, bcmath, tokenizer
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: order
 
       - name: Prepare Laravel env
         run: |
@@ -175,7 +171,7 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: order
+          context: .
           file: order/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}

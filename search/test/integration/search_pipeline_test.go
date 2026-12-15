@@ -23,7 +23,7 @@ func TestProductIndexingAndSearch(t *testing.T) {
 	require.NoError(t, client.EnsureCategoriesIndex(ctx))
 
 	productID := "99001"
-	require.NoError(t, client.DeleteProduct(ctx, productID))
+	require.NoError(t, client.DeleteProduct(ctx, productID, 0))
 
 	handler := indexing.NewHandler(client, client)
 	require.NoError(t, handler.Handle(ctx, "category.created", []byte(`{
@@ -39,7 +39,8 @@ func TestProductIndexingAndSearch(t *testing.T) {
 		"name": "Integration Oak Chair",
 		"slug": "integration-oak-chair",
 		"price": 4200,
-		"attributes": {"color":"oak"}
+		"attributes": {"color":"oak"},
+		"is_published": true
 	}`)))
 	require.NoError(t, client.Refresh(ctx))
 
@@ -95,7 +96,7 @@ func TestRepeatedProductUpdatedKeepsSingleIndexedDocument(t *testing.T) {
 	require.NoError(t, client.EnsureProductsIndex(ctx))
 
 	productID := "99002"
-	require.NoError(t, client.DeleteProduct(ctx, productID))
+	require.NoError(t, client.DeleteProduct(ctx, productID, 0))
 
 	handler := indexing.NewHandler(client, client)
 	first := []byte(`{
@@ -103,14 +104,16 @@ func TestRepeatedProductUpdatedKeepsSingleIndexedDocument(t *testing.T) {
 		"store_id": 10,
 		"category_id": 501,
 		"name": "First title",
-		"price": 1000
+		"price": 1000,
+		"is_published": true
 	}`)
 	second := []byte(`{
 		"id": 99002,
 		"store_id": 10,
 		"category_id": 501,
 		"name": "Second title",
-		"price": 2500
+		"price": 2500,
+		"is_published": true
 	}`)
 
 	require.NoError(t, handler.Handle(ctx, "product.updated", first))

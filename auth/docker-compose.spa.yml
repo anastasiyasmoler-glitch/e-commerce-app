@@ -1,0 +1,35 @@
+# Storefront + Admin SPA static builds (see frontend/Dockerfile, admin/Dockerfile).
+# Enable with COMPOSE_SPA=1 in scripts/fullstack.sh or:
+#   cd auth && docker compose -f docker-compose.yml -f docker-compose.spa.yml --profile spa up -d storefront admin-spa
+services:
+  storefront:
+    profiles: ["spa"]
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_AUTH_URL: ${VITE_AUTH_URL:-https://localhost}
+    image: ${GHCR_IMAGE_STOREFRONT:-ecommerce-storefront:local}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:80"
+    networks:
+      default: {}
+      microservices-net:
+        aliases: [storefront]
+
+  admin-spa:
+    profiles: ["spa"]
+    build:
+      context: ../admin
+      dockerfile: Dockerfile
+      args:
+        VITE_AUTH_URL: ${VITE_AUTH_URL:-https://localhost}
+    image: ${GHCR_IMAGE_ADMIN:-ecommerce-admin-spa:local}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5174:80"
+    networks:
+      default: {}
+      microservices-net:
+        aliases: [admin-spa]

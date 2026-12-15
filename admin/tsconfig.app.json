@@ -11,7 +11,8 @@
 
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@spa-shared/*": ["../packages/spa-shared/src/*"]
     },
 
     /* Bundler mode */
@@ -28,5 +29,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src", "../packages/spa-shared/src"]
 }

@@ -1,12 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
-use App\Contracts\LlmClient;
+use App\Jobs\EmbedProductJob;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class CatalogIndexIngestService
 {
@@ -14,7 +14,6 @@ class CatalogIndexIngestService
         private readonly CatalogProductProjectionRepositoryInterface $projections,
         private readonly ProductVectorIndexInterface $vectors,
         private readonly ProductEmbeddingTextBuilder $embeddingText,
-        private readonly LlmClient $llm,
     ) {}
 
     /**
@@ -66,7 +65,13 @@ class CatalogIndexIngestService
             return;
         }
 
-        $flags = $this->projections->syncPublicationFlag($productId, $storeId, $isPublished);
+        $incomingVersion = (int) ($payload['catalog_version'] ?? 0);
+        $flags = $this->projections->syncPublicationFlag(
+            $productId,
+            $storeId,
+            $isPublished,
+            $incomingVersion > 0 ? $incomingVersion : null,
+        );
         if ($flags === null) {
             return;
         }
@@ -89,7 +94,13 @@ class CatalogIndexIngestService
         $reserved = (int) ($payload['reserved'] ?? 0);
         $inStock = max(0, $quantity - $reserved) > 0;
 
-        $flags = $this->projections->syncStockAvailability($productId, $storeId, $inStock);
+        $incomingVersion = (int) ($payload['catalog_version'] ?? 0);
+        $flags = $this->projections->syncStockAvailability(
+            $productId,
+            $storeId,
+            $inStock,
+            $incomingVersion > 0 ? $incomingVersion : null,
+        );
         if ($flags === null) {
             return;
         }
@@ -102,20 +113,12 @@ class CatalogIndexIngestService
      */
     private function syncVectorMetadata(int $productId, int $storeId, array $flags): void
     {
-        try {
-            $this->vectors->updateProductVectorMetadata(
-                $productId,
-                $storeId,
-                $flags['is_published'],
-                $flags['in_stock'],
-            );
-        } catch (Throwable $exception) {
-            Log::warning('catalog_vector_metadata_failed', [
-                'product_id' => $productId,
-                'store_id' => $storeId,
-                'error' => $exception->getMessage(),
-            ]);
-        }
+        $this->vectors->updateProductVectorMetadata(
+            $productId,
+            $storeId,
+            $flags['is_published'],
+            $flags['in_stock'],
+        );
     }
 
     /**
@@ -156,39 +159,39 @@ class CatalogIndexIngestService
      */
     private function upsertFromCatalogEvent(array $payload): bool
     {
-        $this->projections->upsertFromCatalogEvent($payload);
-
         $productId = (int) ($payload['id'] ?? 0);
         $storeId = (int) ($payload['store_id'] ?? 0);
         if ($productId < 1 || $storeId < 1) {
             return false;
         }
 
-        try {
-            $text = $this->embeddingText->fromCatalogPayload($payload);
-            if ($text === '') {
-                return false;
-            }
-
-            $embedding = $this->llm->embed($text);
-            $this->vectors->upsertProductVector(
-                $productId,
-                $storeId,
-                $embedding,
-                (bool) ($payload['is_published'] ?? false),
-                (bool) ($payload['in_stock'] ?? true),
-            );
-
-            return true;
-        } catch (Throwable $exception) {
-            Log::warning('catalog_vector_index_failed', [
-                'product_id' => $productId,
-                'store_id' => $storeId,
-                'error' => $exception->getMessage(),
-            ]);
+        $text = $this->embeddingText->fromCatalogPayload($payload);
+        if ($text === '') {
+            $this->projections->upsertFromCatalogEvent($payload);
 
             return false;
         }
+
+        $newHash = hash('sha256', $text);
+        $storedPayload = $this->projections->findStoredPayload($productId, $storeId);
+        $previousHash = $storedPayload !== null
+            ? hash('sha256', $this->embeddingText->fromCatalogPayload($storedPayload))
+            : null;
+
+        $this->projections->upsertFromCatalogEvent($payload);
+
+        if ($previousHash !== null && $previousHash === $newHash) {
+            $this->syncVectorMetadata($productId, $storeId, [
+                'is_published' => (bool) ($payload['is_published'] ?? false),
+                'in_stock' => (bool) ($payload['in_stock'] ?? true),
+            ]);
+
+            return true;
+        }
+
+        EmbedProductJob::dispatch($productId, $storeId, $payload)->afterCommit();
+
+        return true;
     }
 
     /**
@@ -201,14 +204,6 @@ class CatalogIndexIngestService
 
         $this->projections->deleteByProductAndStore($productId, $storeId);
 
-        try {
-            $this->vectors->deleteProductVector($productId, $storeId);
-        } catch (Throwable $exception) {
-            Log::warning('catalog_vector_delete_failed', [
-                'product_id' => $productId,
-                'store_id' => $storeId,
-                'error' => $exception->getMessage(),
-            ]);
-        }
+        $this->vectors->deleteProductVector($productId, $storeId);
     }
 }

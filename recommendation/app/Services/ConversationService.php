@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Repositories\Contracts\ConversationRepositoryInterface;
@@ -119,13 +121,13 @@ class ConversationService
             array_shift($messages);
         }
 
-        return array_values(array_map(
+        return array_map(
             static fn (array $row): array => [
                 'role' => (string) $row['role'],
                 'content' => (string) $row['content'],
             ],
             $messages,
-        ));
+        );
     }
 
     /**
@@ -166,6 +168,6 @@ class ConversationService
             ? $lastActivity
             : Carbon::parse((string) $lastActivity);
 
-        return $now->diffInMinutes($last) > $idleMinutes;
+        return $last->lte($now->copy()->subMinutes($idleMinutes));
     }
 }

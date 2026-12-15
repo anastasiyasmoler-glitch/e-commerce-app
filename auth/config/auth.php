@@ -118,10 +118,23 @@ return [
 
     'refresh_cookie' => [
         'name' => env('JWT_REFRESH_COOKIE', 'refresh_token'),
-        'path' => env('JWT_REFRESH_COOKIE_PATH', '/'),
+        'path' => env('JWT_REFRESH_COOKIE_PATH', '/refresh'),
         'secure' => filter_var(env('JWT_REFRESH_COOKIE_SECURE', true), FILTER_VALIDATE_BOOLEAN),
         'same_site' => env('JWT_REFRESH_COOKIE_SAME_SITE', 'none'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Refresh rotation grace (multi-tab)
+    |--------------------------------------------------------------------------
+    |
+    | After a refresh token is consumed, parallel requests may still present the
+    | same cookie for a short window. Replay the issued token pair instead of
+    | treating the duplicate as reuse theft.
+    |
+    */
+
+    'refresh_rotation_grace_seconds' => (int) env('AUTH_REFRESH_ROTATION_GRACE_SECONDS', 30),
 
     /*
     |--------------------------------------------------------------------------

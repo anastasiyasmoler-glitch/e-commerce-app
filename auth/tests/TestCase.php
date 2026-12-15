@@ -9,6 +9,11 @@ use Spatie\Permission\Models\Role;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** @see AppServiceProvider::boot() Password::defaults() */
+    protected const VALID_PASSWORD = 'ValidP@ss1word';
+
+    protected const NEW_VALID_PASSWORD = 'NewValidP@ss2word';
+
     public function createApplication()
     {
         putenv('APP_ENV=testing');

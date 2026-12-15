@@ -22,7 +22,20 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY docker/entrypoint.sh /usr/local/bin/order-entrypoint
+COPY packages/ecommerce-kafka-consume /var/www/packages/ecommerce-kafka-consume
+COPY packages/ecommerce-kafka-publish /var/www/packages/ecommerce-kafka-publish
+COPY packages/ecommerce-gateway-trust /var/www/packages/ecommerce-gateway-trust
+COPY packages/ecommerce-observability /var/www/packages/ecommerce-observability
+COPY order/composer.json order/composer.lock ./
+RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
+
+COPY order/ .
+
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader \
+    && cp .env.example .env \
+    && php artisan key:generate --force --no-interaction
+
+COPY order/docker/entrypoint.sh /usr/local/bin/order-entrypoint
 RUN chmod +x /usr/local/bin/order-entrypoint
 
 ENTRYPOINT ["order-entrypoint"]

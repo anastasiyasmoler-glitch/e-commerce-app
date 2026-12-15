@@ -1,16 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Enums\OrderStatus;
 use App\Repositories\Contracts\OrderRepositoryInterface;
+use App\Support\OrderEventPayload;
+use App\Support\StockReservationFailure;
 use Illuminate\Support\Facades\DB;
 
 class OrderStockReservationHandler
 {
     public function __construct(
         private readonly OrderRepositoryInterface $orders,
+        private readonly OrderTransitionService $transitions,
         private readonly KafkaPublisherInterface $kafka,
         private readonly OrderPaymentService $payments,
     ) {}
@@ -42,7 +47,31 @@ class OrderStockReservationHandler
             return;
         }
 
-        $moved = $this->orders->transitionStatus(
+        $order = $this->orders->findById($orderId);
+
+        if ($order === null) {
+            return;
+        }
+
+        if ($order->status === OrderStatus::Cancelled->value) {
+            $this->kafka->publish('stock.release_requested', OrderEventPayload::stockInventoryMessage($order));
+
+            return;
+        }
+
+        if ($order->status === OrderStatus::PaymentPending->value) {
+            $this->payments->createPaymentIntentForOrder($orderId);
+
+            return;
+        }
+
+        if ($order->status === OrderStatus::StockReserved->value) {
+            $this->payments->beginAfterStockReserved($orderId);
+
+            return;
+        }
+
+        $moved = $this->transitions->transitionTo(
             $orderId,
             OrderStatus::Created->value,
             OrderStatus::StockReserved->value,
@@ -50,6 +79,30 @@ class OrderStockReservationHandler
 
         if ($moved) {
             $this->payments->beginAfterStockReserved($orderId);
+
+            return;
+        }
+
+        $fresh = $this->orders->findById($orderId);
+
+        if ($fresh === null) {
+            return;
+        }
+
+        if ($fresh->status === OrderStatus::Cancelled->value) {
+            $this->kafka->publish('stock.release_requested', OrderEventPayload::stockInventoryMessage($fresh));
+
+            return;
+        }
+
+        if ($fresh->status === OrderStatus::StockReserved->value) {
+            $this->payments->beginAfterStockReserved($orderId);
+
+            return;
+        }
+
+        if ($fresh->status === OrderStatus::PaymentPending->value) {
+            $this->payments->createPaymentIntentForOrder($orderId);
         }
     }
 
@@ -64,8 +117,18 @@ class OrderStockReservationHandler
             return;
         }
 
-        DB::transaction(function () use ($orderId, $payload): void {
-            $moved = $this->orders->transitionStatus(
+        $order = $this->orders->findById($orderId);
+
+        if ($order === null) {
+            return;
+        }
+
+        if (! StockReservationFailure::shouldCancelOrder($payload)) {
+            return;
+        }
+
+        DB::transaction(function () use ($order, $orderId, $payload): void {
+            $moved = $this->transitions->transitionTo(
                 $orderId,
                 OrderStatus::Created->value,
                 OrderStatus::Cancelled->value,
@@ -75,10 +138,12 @@ class OrderStockReservationHandler
                 return;
             }
 
-            $this->kafka->publish('order.cancelled', [
-                'order_id' => $orderId,
-                'reason' => (string) ($payload['reason'] ?? 'stock_reservation_failed'),
-            ]);
+            $this->kafka->publish(
+                'order.cancelled',
+                OrderEventPayload::notificationFields($order, [
+                    'reason' => (string) ($payload['reason'] ?? 'stock_reservation_failed'),
+                ]),
+            );
         });
     }
 

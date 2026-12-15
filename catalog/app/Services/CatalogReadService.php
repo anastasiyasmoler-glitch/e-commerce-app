@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Attribute;
@@ -19,9 +21,11 @@ class CatalogReadService
         private readonly CatalogReadRepositoryInterface $catalog,
     ) {}
 
-    /**
-     * @return Collection<int, Category>
-     */
+    public function categoryBySlug(int $storeId, string $slug): ?Category
+    {
+        return $this->catalog->findCategoryByStoreAndSlug($storeId, $slug);
+    }
+
     public function categories(int $storeId, ?int $parentId): Collection
     {
         $key = $this->categoriesKey($storeId, $parentId);
@@ -40,17 +44,47 @@ class CatalogReadService
     }
 
     /**
+     * @return array{products: Collection<int, Product>, meta: array{current_page: int, per_page: int, total: int, last_page: int}}
+     */
+    public function productsPage(
+        int $storeId,
+        ?int $categoryId,
+        int $page,
+        int $perPage,
+        bool $includeDescendants = true,
+    ): array {
+        $total = $this->catalog->countProductsForStore($storeId, $categoryId, $includeDescendants);
+        $perPage = max(1, $perPage);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        return [
+            'products' => $this->products($storeId, $categoryId, $page, $perPage, $includeDescendants),
+            'meta' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'last_page' => $lastPage,
+            ],
+        ];
+    }
+
+    /**
      * @return Collection<int, Product>
      */
-    public function products(int $storeId, ?int $categoryId, int $page, int $perPage): Collection
-    {
-        $key = $this->productsKey($storeId, $categoryId, $page, $perPage);
+    public function products(
+        int $storeId,
+        ?int $categoryId,
+        int $page,
+        int $perPage,
+        bool $includeDescendants = true,
+    ): Collection {
+        $key = $this->productsKey($storeId, $categoryId, $page, $perPage, $includeDescendants);
 
         /** @var list<array{product: array<string, mixed>, stock: ?array<string, mixed>, attribute_values: list<array{value: array<string, mixed>, attribute: ?array<string, mixed>}>}> $rows */
         $rows = Cache::remember(
             $key,
             self::TTL_SECONDS,
-            fn () => $this->catalog->productsForStore($storeId, $categoryId, $page, $perPage)
+            fn () => $this->catalog->productsForStore($storeId, $categoryId, $page, $perPage, $includeDescendants)
                 ->map(fn (Product $product) => $this->productToCacheRow($product))
                 ->values()
                 ->all(),
@@ -84,7 +118,16 @@ class CatalogReadService
 
     public function invalidateStore(int $storeId): void
     {
-        Cache::increment($this->versionKey($storeId));
+        $key = $this->versionKey($storeId);
+
+        // CATA-10: INCR on a missing Redis key yields 1, same as the default version read path.
+        if (! Cache::has($key)) {
+            Cache::put($key, 2);
+
+            return;
+        }
+
+        Cache::increment($key);
     }
 
     public function invalidateProduct(int $storeId, int $productId): void
@@ -111,12 +154,18 @@ class CatalogReadService
         return "catalog:store:{$storeId}:v{$v}:categories:{$parent}";
     }
 
-    private function productsKey(int $storeId, ?int $categoryId, int $page, int $perPage): string
-    {
+    private function productsKey(
+        int $storeId,
+        ?int $categoryId,
+        int $page,
+        int $perPage,
+        bool $includeDescendants,
+    ): string {
         $v = $this->version($storeId);
         $cat = $categoryId ?? 'all';
+        $desc = $includeDescendants ? 'subtree' : 'direct';
 
-        return "catalog:store:{$storeId}:v{$v}:products:{$cat}:p{$page}:n{$perPage}";
+        return "catalog:store:{$storeId}:v{$v}:products:{$cat}:{$desc}:p{$page}:n{$perPage}";
     }
 
     private function productKey(int $storeId, int $productId): string

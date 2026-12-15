@@ -26,8 +26,10 @@ flowchart LR
   ING --> PG[(Projection row)]
   ING --> EMB[Embed text]
   EMB --> GEM[Gemini embed]
-  GEM --> QD[(Qdrant upsert)]
+  GEM --> QD[(Qdrant upsert + payload indexes)]
 ```
+
+Qdrant filters use indexed payload fields: `store_id`, `is_published`, `in_stock`. Embeddings use Gemini task types `RETRIEVAL_DOCUMENT` (catalog ingest) and `RETRIEVAL_QUERY` (chat search).
 
 ## Chat path
 

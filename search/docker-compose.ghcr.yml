@@ -1,0 +1,6 @@
+# Pre-built GHCR image (CI: ghcr.io/<org>/<repo>/search).
+services:
+  back:
+    image: ${GHCR_IMAGE_SEARCH:?set GHCR_IMAGE_SEARCH}
+  consumer:
+    image: ${GHCR_IMAGE_SEARCH:?set GHCR_IMAGE_SEARCH}

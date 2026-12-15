@@ -1,9 +1,7 @@
 <?php
 
-use App\Http\Controllers\MetricsController;
+declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
-
-Route::get('/metrics', MetricsController::class);
 
 Route::get('/', fn () => redirect('/recommendations/health'));
 

@@ -3,11 +3,10 @@ import { AlertCircle, Lock, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { ProductImage } from '@/components/catalog/ProductImage'
-import { CheckoutPaymentPanel } from '@/components/checkout/CheckoutPaymentPanel'
 import { CheckoutSteps } from '@/components/checkout/CheckoutSteps'
 import { useCheckoutPage } from '@/hooks/useCheckoutPage'
 import { formatOrderMoney } from '@/lib/order/orderStatus'
-import { paths } from '@/paths'
+import { orderPayPath, paths } from '@/paths'
 
 export function CheckoutPage() {
   const checkout = useCheckoutPage()
@@ -24,7 +23,7 @@ export function CheckoutPage() {
     )
   }
 
-  if (checkout.lines.length === 0 && checkout.payOrderId === null) {
+  if (checkout.lines.length === 0 && checkout.pendingOrderId === null) {
     return (
       <Container className="py-16 text-center">
         <h1 className="font-display text-[32px] font-medium">Checkout</h1>
@@ -36,13 +35,13 @@ export function CheckoutPage() {
     )
   }
 
-  const totalCents = checkout.lines.reduce(
+  const cartTotalCents = checkout.lines.reduce(
     (sum, line) => sum + line.priceCents * line.quantity,
     0,
   )
+  const totalCents = cartTotalCents
   const currency = 'USD'
   const profile = checkout.profile
-  const showPaymentForm = checkout.payOrderId !== null
 
   return (
     <Container className="py-8 pb-16">
@@ -70,16 +69,33 @@ export function CheckoutPage() {
         </div>
       ) : null}
 
+      {checkout.resumingCheckout ? (
+        <p className="mb-6 text-[13px] text-muted" role="status">
+          Checking whether you have an order awaiting payment…
+        </p>
+      ) : null}
+
+      {checkout.pendingOrderId !== null ? (
+        <div className="checkout-notice mb-6" role="status">
+          <p className="text-[13px] leading-relaxed">
+            You have an order waiting for payment.
+          </p>
+          <Button asChild className="mt-3 rounded-[6px] bg-brand text-white hover:bg-brand-dark">
+            <Link to={orderPayPath(checkout.pendingOrderId)}>Pay for order</Link>
+          </Button>
+        </div>
+      ) : null}
+
       {checkout.checkoutError ? (
         <div className="mb-6 rounded-[6px] border border-danger bg-danger-soft px-4 py-3 text-[13px] leading-relaxed text-danger" role="alert">
           <p className="font-semibold">Checkout could not start</p>
           <p className="mt-1">{checkout.checkoutError}</p>
           <p className="mt-2 text-ink">
-            If a product is not available, it is missing from Order snapshots — remove it from the{' '}
+            If an item is no longer available, remove it from your{' '}
             <Link to={paths.cart} className="underline">
               cart
             </Link>{' '}
-            or wait for catalog events to sync.
+            and try again.
           </p>
         </div>
       ) : null}
@@ -120,16 +136,13 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          {showPaymentForm && checkout.payOrderId !== null ? (
-            <CheckoutPaymentPanel orderId={checkout.payOrderId} />
-          ) : (
-            <section className="checkout-panel">
-              <h2 className="checkout-panel-title">Payment</h2>
-              <p className="text-[13px] text-muted">
-                Place the order to reserve stock, then enter your card on this page.
-              </p>
-            </section>
-          )}
+          <section className="checkout-panel">
+            <h2 className="checkout-panel-title">Payment</h2>
+            <p className="text-[13px] text-muted">
+              After you place the order, you enter your card on the next step. Confirmation only
+              appears once payment is submitted.
+            </p>
+          </section>
         </div>
 
         <aside className="checkout-summary sticky top-24 h-fit">
@@ -153,25 +166,21 @@ export function CheckoutPage() {
             <span>Total</span>
             <span>{formatOrderMoney(totalCents, currency)}</span>
           </div>
-          {!showPaymentForm ? (
-            <>
-              <Button
-                type="button"
-                className="mt-6 h-12 w-full rounded-[6px] bg-brand text-[16px] font-semibold text-white hover:bg-brand-dark"
-                disabled={!checkout.canCheckout || checkout.isBusy}
-                onClick={() => checkout.startCheckout()}
-              >
-                <Lock aria-hidden className="size-[18px]" />
-                {checkout.isBusy
-                  ? 'Placing order…'
-                  : `Place order · ${formatOrderMoney(totalCents, currency)}`}
-              </Button>
-              <p className="checkout-secure-note">
-                <Lock aria-hidden className="size-[14px]" />
-                Payments are processed by Stripe
-              </p>
-            </>
-          ) : null}
+          <Button
+            type="button"
+            className="mt-6 h-12 w-full rounded-[6px] bg-brand text-[16px] font-semibold text-white hover:bg-brand-dark"
+            disabled={!checkout.canCheckout || checkout.isBusy}
+            onClick={() => checkout.startCheckout()}
+          >
+            <Lock aria-hidden className="size-[18px]" />
+            {checkout.isBusy
+              ? 'Placing order…'
+              : `Place order · ${formatOrderMoney(totalCents, currency)}`}
+          </Button>
+          <p className="checkout-secure-note">
+            <Lock aria-hidden className="size-[14px]" />
+            Payments are processed by Stripe
+          </p>
         </aside>
       </div>
     </Container>

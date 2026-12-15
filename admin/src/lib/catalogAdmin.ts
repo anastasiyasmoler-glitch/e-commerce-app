@@ -4,21 +4,28 @@ const gatewayUrl = (import.meta.env.VITE_AUTH_URL as string | undefined) ?? 'htt
 
 const catalogAdminPath = '/catalog-admin'
 
-/** Gateway URL for Catalog Filament (includes access JWT query param when logged in). */
+/** Gateway URL for Catalog Filament (no JWT in the query string). */
 export function buildCatalogAdminUrl(): string {
-  const url = new URL(`${gatewayUrl}${catalogAdminPath}`)
-  const token = getAccessToken()
-  if (token) {
-    url.searchParams.set('token', token)
-  }
-
-  return url.toString()
+  return `${gatewayUrl}${catalogAdminPath}`
 }
 
 /**
- * Open Catalog Filament on the gateway. Token is only needed on the first request;
- * Catalog TrustGatewayAdmin logs you in and redirects to the same path without ?token=.
+ * Open Catalog Filament on the gateway. Top-level POST so the session cookie is first-party
+ * (fetch from :5174 cannot store a cookie for https://localhost). Gateway access logs use $uri
+ * without the query string.
  */
 export function openCatalogAdmin(): void {
-  window.location.assign(buildCatalogAdminUrl())
+  const token = getAccessToken()
+  if (!token) {
+    window.location.assign(buildCatalogAdminUrl())
+    return
+  }
+
+  const bootstrap = `${gatewayUrl}/api/catalog/catalog-admin/gateway-login`
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = `${bootstrap}?token=${encodeURIComponent(token)}`
+  form.style.display = 'none'
+  document.body.appendChild(form)
+  form.submit()
 }

@@ -1,13 +1,24 @@
 name: Catalog
 
+permissions:
+  contents: read
+
 on:
   push:
     paths:
       - 'catalog/**'
+      - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-kafka-publish/**'
+      - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/catalog.yml'
   pull_request:
     paths:
       - 'catalog/**'
+      - 'packages/ecommerce-kafka-consume/**'
+      - 'packages/ecommerce-kafka-publish/**'
+      - 'packages/ecommerce-gateway-trust/**'
+      - 'packages/ecommerce-observability/**'
       - '.github/workflows/catalog.yml'
 
 concurrency:
@@ -29,11 +40,15 @@ jobs:
           php-version: '8.5'
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: catalog
 
-      - name: Laravel Pint
-        run: php vendor/bin/pint --test
+      - name: Lint (Pint + PHPStan)
+        run: composer lint
+
+      - name: Composer audit
+        run: composer audit --locked --no-ansi --abandoned=ignore
 
   static-analysis:
     name: PHPStan
@@ -50,8 +65,9 @@ jobs:
           php-version: '8.5'
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: catalog
 
       - name: PHPStan
         run: php vendor/bin/phpstan analyse --memory-limit=512M
@@ -72,8 +88,9 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, bcmath, tokenizer
           coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: ./.github/actions/composer-install
+        with:
+          working-directory: catalog
 
       - name: Prepare Laravel env
         run: |
@@ -114,7 +131,7 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: catalog
+          context: .
           file: catalog/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}

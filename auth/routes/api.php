@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\Api\AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProfileController;
@@ -15,8 +17,10 @@ Route::middleware(['auth:api', 'auth.access'])->group(function (): void {
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
     Route::put('/profile/password', [ProfileController::class, 'updatePassword']);
-    Route::post('/profile/email-verification', [ProfileController::class, 'sendEmailVerification']);
-    Route::post('/profile/verify-email', [ProfileController::class, 'verifyEmail']);
+    Route::post('/profile/email-verification', [ProfileController::class, 'sendEmailVerification'])
+        ->middleware('throttle:auth-email-verification');
+    Route::post('/profile/verify-email', [ProfileController::class, 'verifyEmail'])
+        ->middleware('throttle:auth-verify-email');
     Route::delete('/profile', [ProfileController::class, 'destroy']);
 
     Route::get('/admin/users', [AdminUserController::class, 'index']);

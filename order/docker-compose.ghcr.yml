@@ -1,0 +1,11 @@
+# Overlay for pre-built GHCR images (CI: ghcr.io/<org>/<repo>/order).
+# Use: COMPOSE_USE_GHCR=1 FULLSTACK_NO_BUILD=1 and set GHCR_IMAGE_ORDER.
+services:
+  back:
+    image: ${GHCR_IMAGE_ORDER:?set GHCR_IMAGE_ORDER to ghcr.io/OWNER/REPO/order:tag}
+  outbox-relay:
+    image: ${GHCR_IMAGE_ORDER:?set GHCR_IMAGE_ORDER}
+  consumer:
+    image: ${GHCR_IMAGE_ORDER:?set GHCR_IMAGE_ORDER}
+  scheduler:
+    image: ${GHCR_IMAGE_ORDER:?set GHCR_IMAGE_ORDER}

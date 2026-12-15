@@ -1,10 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Observers;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Models\Stock;
 use App\Services\CatalogReadService;
+use App\Support\StockEventPayload;
+use Illuminate\Support\Facades\DB;
 
 class StockObserver
 {
@@ -13,14 +17,15 @@ class StockObserver
         private readonly CatalogReadService $cache,
     ) {}
 
-    public function saved(Stock $stock): void
+    public function updated(Stock $stock): void
     {
-        $this->cache->invalidateProduct($stock->store_id, $stock->product_id);
-        $this->kafka->publish('stock.changed', [
-            'product_id' => $stock->product_id,
-            'store_id' => $stock->store_id,
-            'quantity' => $stock->quantity,
-            'reserved' => $stock->reserved,
-        ]);
+        if (! $stock->wasChanged(['quantity', 'reserved'])) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($stock): void {
+            $this->cache->invalidateProduct($stock->store_id, $stock->product_id);
+            $this->kafka->publish('stock.changed', StockEventPayload::changed($stock));
+        });
     }
 }

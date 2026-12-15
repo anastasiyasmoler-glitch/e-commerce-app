@@ -1,0 +1,6 @@
+# Pre-built GHCR image (CI: ghcr.io/<org>/<repo>/analytics).
+services:
+  back:
+    image: ${GHCR_IMAGE_ANALYTICS:?set GHCR_IMAGE_ANALYTICS}
+  consumer:
+    image: ${GHCR_IMAGE_ANALYTICS:?set GHCR_IMAGE_ANALYTICS}

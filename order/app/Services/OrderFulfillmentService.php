@@ -1,18 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Enums\OrderStatus;
+use App\Exceptions\Order\InvalidOrderTransitionException;
+use App\Exceptions\Order\OrderNotFoundException;
 use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryInterface;
+use App\Support\OrderEventPayload;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 class OrderFulfillmentService
 {
     public function __construct(
         private readonly OrderRepositoryInterface $orders,
+        private readonly OrderTransitionService $transitions,
         private readonly KafkaPublisherInterface $kafka,
     ) {}
 
@@ -46,24 +51,20 @@ class OrderFulfillmentService
             $order = $this->orders->findById($orderId);
 
             if ($order === null) {
-                abort(404);
+                throw new OrderNotFoundException;
             }
 
-            $moved = $this->orders->transitionStatus($orderId, $fromStatus, $toStatus);
+            $moved = $this->transitions->transitionTo($orderId, $fromStatus, $toStatus);
 
             if (! $moved) {
-                throw new UnprocessableEntityHttpException(
-                    "Order cannot move from {$fromStatus} to {$toStatus}.",
-                );
+                throw InvalidOrderTransitionException::between($fromStatus, $toStatus);
             }
 
-            $this->kafka->publish($topic, [
-                'order_id' => $orderId,
-                'total_cents' => (int) $order->total_cents,
-                'currency' => (string) $order->currency,
-            ]);
+            $fresh = $order->fresh() ?? $order;
 
-            return $order->fresh() ?? $order;
+            $this->kafka->publish($topic, OrderEventPayload::fulfillmentFields($fresh));
+
+            return $fresh;
         });
     }
 }

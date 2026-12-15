@@ -2,18 +2,21 @@
 
 namespace Tests\Unit;
 
-use App\Contracts\LlmClient;
+use App\Jobs\EmbedProductJob;
 use App\Repositories\Contracts\CatalogProductProjectionRepositoryInterface;
 use App\Repositories\Contracts\ProductVectorIndexInterface;
 use App\Services\CatalogIndexIngestService;
 use App\Services\ProductEmbeddingTextBuilder;
+use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Tests\TestCase;
 
 class CatalogIndexIngestServiceTest extends TestCase
 {
-    public function test_product_created_upserts_projection_and_vector(): void
+    public function test_product_created_upserts_projection_and_dispatches_embed_job(): void
     {
+        Queue::fake();
+
         $payload = [
             'id' => 42,
             'store_id' => 1,
@@ -22,23 +25,24 @@ class CatalogIndexIngestServiceTest extends TestCase
         ];
 
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
+        $projections->shouldReceive('findStoredPayload')->once()->with(42, 1)->andReturn(null);
         $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
-        $vectors->shouldReceive('upsertProductVector')
-            ->once()
-            ->with(42, 1, [0.1, 0.2], false, true);
-
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldReceive('embed')->once()->with("Pink sofa\nSoft fabric")->andReturn([0.1, 0.2]);
+        $vectors->shouldNotReceive('upsertProductVector');
 
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
         $service->handle('product.created', $payload);
+
+        Queue::assertPushed(EmbedProductJob::class, function (EmbedProductJob $job) use ($payload): bool {
+            return $job->productId === 42
+                && $job->storeId === 1
+                && $job->catalogPayload === $payload;
+        });
     }
 
     public function test_product_deleted_removes_projection_and_vector(): void
@@ -49,14 +53,10 @@ class CatalogIndexIngestServiceTest extends TestCase
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
         $vectors->shouldReceive('deleteProductVector')->once()->with(42, 1);
 
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldNotReceive('embed');
-
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
         $service->handle('product.deleted', [
             'id' => 42,
@@ -69,7 +69,7 @@ class CatalogIndexIngestServiceTest extends TestCase
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
         $projections->shouldReceive('syncStockAvailability')
             ->once()
-            ->with(42, 1, false)
+            ->with(42, 1, false, null)
             ->andReturn(['is_published' => true, 'in_stock' => false]);
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
@@ -78,14 +78,10 @@ class CatalogIndexIngestServiceTest extends TestCase
             ->with(42, 1, true, false);
         $vectors->shouldNotReceive('upsertProductVector');
 
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldNotReceive('embed');
-
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
         $service->handle('stock.changed', [
             'product_id' => 42,
@@ -100,7 +96,7 @@ class CatalogIndexIngestServiceTest extends TestCase
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
         $projections->shouldReceive('syncPublicationFlag')
             ->once()
-            ->with(42, 1, false)
+            ->with(42, 1, false, null)
             ->andReturn(['is_published' => false, 'in_stock' => true]);
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
@@ -108,14 +104,10 @@ class CatalogIndexIngestServiceTest extends TestCase
             ->once()
             ->with(42, 1, false, true);
 
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldNotReceive('embed');
-
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
         $service->handle('product.unpublished', [
             'id' => 42,
@@ -124,8 +116,10 @@ class CatalogIndexIngestServiceTest extends TestCase
         ]);
     }
 
-    public function test_product_published_with_full_payload_reindexes(): void
+    public function test_product_published_with_full_payload_dispatches_embed_job(): void
     {
+        Queue::fake();
+
         $payload = [
             'id' => 42,
             'store_id' => 1,
@@ -135,25 +129,26 @@ class CatalogIndexIngestServiceTest extends TestCase
         ];
 
         $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
+        $projections->shouldReceive('findStoredPayload')->once()->with(42, 1)->andReturn(null);
         $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
-        $vectors->shouldReceive('upsertProductVector')->once();
-
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldReceive('embed')->once()->andReturn([0.1]);
+        $vectors->shouldNotReceive('upsertProductVector');
 
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
         $service->handle('product.published', $payload);
+
+        Queue::assertPushed(EmbedProductJob::class);
     }
 
-    public function test_reindex_from_projections_re_embeds_each_row(): void
+    public function test_reindex_from_projections_dispatches_embed_jobs(): void
     {
+        Queue::fake();
+
         $rows = [
             [
                 'product_id' => 10,
@@ -182,24 +177,16 @@ class CatalogIndexIngestServiceTest extends TestCase
             ->once()
             ->with(2)
             ->andReturn($rows);
+        $projections->shouldReceive('findStoredPayload')->twice()->andReturn(null);
         $projections->shouldReceive('upsertFromCatalogEvent')->twice();
 
         $vectors = Mockery::mock(ProductVectorIndexInterface::class);
-        $vectors->shouldReceive('upsertProductVector')
-            ->once()
-            ->with(10, 2, [0.5, 0.6], true, true);
-        $vectors->shouldReceive('upsertProductVector')
-            ->once()
-            ->with(11, 2, [0.1, 0.2], false, false);
-
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldReceive('embed')->twice()->andReturn([0.5, 0.6], [0.1, 0.2]);
+        $vectors->shouldNotReceive('upsertProductVector');
 
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
 
         $stats = $service->reindexFromProjections(2);
@@ -209,6 +196,45 @@ class CatalogIndexIngestServiceTest extends TestCase
             'vectors_indexed' => 2,
             'vector_failures' => 0,
         ], $stats);
+        Queue::assertPushed(EmbedProductJob::class, 2);
+    }
+
+    public function test_product_updated_skips_embed_when_embedding_text_unchanged(): void
+    {
+        Queue::fake();
+
+        $payload = [
+            'id' => 42,
+            'store_id' => 1,
+            'name' => 'Pink sofa',
+            'description' => 'Soft fabric',
+            'is_published' => true,
+            'in_stock' => true,
+        ];
+
+        $projections = Mockery::mock(CatalogProductProjectionRepositoryInterface::class);
+        $projections->shouldReceive('findStoredPayload')->once()->with(42, 1)->andReturn([
+            'id' => 42,
+            'store_id' => 1,
+            'name' => 'Pink sofa',
+            'description' => 'Soft fabric',
+            'is_published' => true,
+            'in_stock' => true,
+        ]);
+        $projections->shouldReceive('upsertFromCatalogEvent')->once()->with($payload);
+
+        $vectors = Mockery::mock(ProductVectorIndexInterface::class);
+        $vectors->shouldReceive('updateProductVectorMetadata')->once()->with(42, 1, true, true);
+        $vectors->shouldNotReceive('upsertProductVector');
+
+        $service = new CatalogIndexIngestService(
+            $projections,
+            $vectors,
+            new ProductEmbeddingTextBuilder,
+        );
+        $service->handle('product.updated', $payload);
+
+        Queue::assertNothingPushed();
     }
 
     public function test_unknown_topic_is_ignored(): void
@@ -224,14 +250,10 @@ class CatalogIndexIngestServiceTest extends TestCase
         $vectors->shouldNotReceive('deleteProductVector');
         $vectors->shouldNotReceive('updateProductVectorMetadata');
 
-        $llm = Mockery::mock(LlmClient::class);
-        $llm->shouldNotReceive('embed');
-
         $service = new CatalogIndexIngestService(
             $projections,
             $vectors,
             new ProductEmbeddingTextBuilder,
-            $llm,
         );
         $service->handle('category.updated', [
             'id' => 42,

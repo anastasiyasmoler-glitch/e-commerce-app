@@ -7,7 +7,9 @@ if [ ! -f .env ]; then
     cp .env.example .env
 fi
 
-composer install --no-interaction --prefer-dist --no-progress
+if [ "${APP_ENV:-local}" != "production" ]; then
+    composer install --no-interaction --prefer-dist --no-progress
+fi
 
 if ! grep -qE '^APP_KEY=base64:' .env; then
     php artisan key:generate --force --no-interaction
@@ -37,6 +39,11 @@ try {
 done
 
 php artisan migrate --force --no-interaction --isolated
-php artisan db:seed --force --no-interaction
+
+case "${APP_ENV:-local}" in
+  local|testing)
+    php artisan db:seed --force --no-interaction
+    ;;
+esac
 
 exec docker-php-entrypoint "$@"

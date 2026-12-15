@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { orderPayPath } from '@/paths'
 import toast from 'react-hot-toast'
 import { cancelOrder, getOrder, orderKeys } from '@/api/orderApi'
 import { apiErrorMessage } from '@/api/http'
@@ -9,7 +10,8 @@ import {
   orderConfirmationBanner,
   orderTimelineProgress,
 } from '@/lib/order/orderTimeline'
-import { useCart } from '@/lib/cart/CartContext'
+import { clearCheckoutSessionStorage } from '@/lib/cart/clearCheckoutSessionStorage'
+import { useCart } from '@/lib/cart/useCart'
 import { useProfile } from '@/hooks/useProfile'
 import { useSession } from '@/hooks/useSession'
 
@@ -21,6 +23,7 @@ const POLL_STATUSES = new Set([
 ])
 
 export function useOrderConfirmationPage() {
+  const navigate = useNavigate()
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const returnedFromStripe = searchParams.get('from_stripe') === '1'
@@ -28,14 +31,16 @@ export function useOrderConfirmationPage() {
   const validId = Number.isFinite(orderId) && orderId > 0
   const session = useSession()
   const profile = useProfile()
-  const cart = useCart()
+  const { clear: clearCart } = useCart()
   const queryClient = useQueryClient()
 
   useEffect(() => {
-    if (returnedFromStripe) {
-      cart.clear()
+    if (!returnedFromStripe) {
+      return
     }
-  }, [returnedFromStripe, cart.clear])
+    clearCart()
+    clearCheckoutSessionStorage()
+  }, [returnedFromStripe, clearCart])
 
   const query = useQuery({
     queryKey: orderKeys.detail(validId ? orderId : 0),
@@ -62,6 +67,16 @@ export function useOrderConfirmationPage() {
   })
 
   const order = query.data
+  const unpaidOnConfirmation =
+    order?.status === 'payment_pending' && !returnedFromStripe
+
+  useEffect(() => {
+    if (!validId || !query.isSuccess || !order || !unpaidOnConfirmation) {
+      return
+    }
+    navigate(orderPayPath(orderId), { replace: true })
+  }, [validId, query.isSuccess, order, unpaidOnConfirmation, navigate, orderId])
+
   const banner = order
     ? orderConfirmationBanner(order.status, { returnedFromStripe })
     : null
@@ -76,7 +91,12 @@ export function useOrderConfirmationPage() {
     invalidId: !validId,
     banner,
     timeline,
-    canCancel: order ? canCancelOrder(order.status) : false,
+    canCancel:
+      order && !(returnedFromStripe && order.status === 'payment_pending')
+        ? canCancelOrder(order.status)
+        : false,
+    returnedFromStripe,
+    redirectingToPay: unpaidOnConfirmation,
     cancel,
   }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { listOrders, orderKeys } from '@/api/orderApi'
 import { useSession } from '@/hooks/useSession'
 
@@ -11,6 +11,7 @@ export function useOrdersPage() {
     queryKey: orderKeys.list(page),
     queryFn: () => listOrders(page),
     enabled: session.data === true,
+    placeholderData: keepPreviousData,
   })
 
   return {

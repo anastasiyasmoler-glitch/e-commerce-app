@@ -1,7 +1,7 @@
 services:
   postgres:
-    ports: []
+    ports: !reset []
   qdrant:
-    ports: []
+    ports: !reset []
   nginx:
-    ports: []
+    ports: !reset []

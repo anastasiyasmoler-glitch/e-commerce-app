@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Models\Attribute;
@@ -8,6 +10,7 @@ use App\Models\OutboxMessage;
 use App\Models\Product;
 use App\Models\ProductAttributeValue;
 use App\Models\Stock;
+use App\Models\StockReservation;
 use App\Models\Store;
 use Database\Seeders\Concerns\SeedsCatalogDemo;
 use Database\Seeders\Stores\CozyStorageStoreSeeder;
@@ -34,6 +37,7 @@ class CatalogSeeder extends Seeder
         $this->wipeSeedProductImages();
 
         ProductAttributeValue::query()->delete();
+        StockReservation::query()->delete();
         Stock::query()->delete();
         Product::query()->delete();
         Attribute::query()->delete();

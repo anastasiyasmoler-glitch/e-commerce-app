@@ -24,9 +24,15 @@ type Publisher struct {
 func NewPublisher(brokers string) *Publisher {
 	return &Publisher{
 		writer: &kafka.Writer{
-			Addr:     kafka.TCP(splitBrokers(brokers)...),
-			Topic:    TopicSearchPerformed,
-			Balancer: &kafka.LeastBytes{},
+			Addr:         kafka.TCP(splitBrokers(brokers)...),
+			Topic:        TopicSearchPerformed,
+			Balancer:     &kafka.LeastBytes{},
+			Transport:    kafkaTransport(),
+			Async:        true,
+			BatchSize:    1,
+			RequiredAcks: kafka.RequireOne,
+			BatchTimeout: 10 * time.Millisecond,
+			WriteTimeout: 2 * time.Second,
 		},
 	}
 }

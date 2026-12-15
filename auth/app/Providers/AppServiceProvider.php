@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use App\Contracts\Auth\RefreshTokenStore;
@@ -19,11 +21,13 @@ use App\Repositories\EloquentAdminUserRepository;
 use App\Repositories\EloquentSocialUserRepository;
 use App\Repositories\EloquentUserRepository;
 use App\Socialite\GoogleOidcProvider;
+use Ecommerce\GatewayTrust\ProductionConfigGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Socialite\Facades\Socialite;
 
 class AppServiceProvider extends ServiceProvider
@@ -54,6 +58,30 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Password::defaults(function (): Password {
+            return Password::min(8)
+                ->letters()
+                ->mixedCase()
+                ->numbers();
+        });
+
+        if (ProductionConfigGuard::shouldEnforceSecrets($this->app)) {
+            ProductionConfigGuard::requireExplicitTrustedProxies(
+                $this->app,
+                config('trusted_proxies.at'),
+            );
+            ProductionConfigGuard::requireDebugDisabled($this->app);
+
+            ProductionConfigGuard::requireJwtSecret($this->app, config('jwt.secret'));
+            ProductionConfigGuard::requireNoMockOidcIssuer($this->app, config('services.google.issuer'));
+
+            $gatewaySecret = (string) config('gateway.trust_secret');
+
+            if ($gatewaySecret === '' || str_contains($gatewaySecret, 'local-gateway-trust-secret')) {
+                throw new \RuntimeException('Set GATEWAY_TRUST_SECRET to a unique value in production.');
+            }
+        }
+
         RateLimiter::for('auth-login', function (Request $request): Limit {
             return Limit::perMinute((int) config('auth.rate_limits.login_per_minute'))
                 ->by($request->ip());
@@ -67,6 +95,18 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth-refresh', function (Request $request): Limit {
             return Limit::perMinute((int) config('auth.rate_limits.refresh_per_minute'))
                 ->by($request->ip());
+        });
+
+        RateLimiter::for('auth-email-verification', function (Request $request): Limit {
+            $user = $request->user();
+
+            return Limit::perMinute(3)->by($user !== null ? (string) $user->getAuthIdentifier() : $request->ip());
+        });
+
+        RateLimiter::for('auth-verify-email', function (Request $request): Limit {
+            $user = $request->user();
+
+            return Limit::perMinute(10)->by($user !== null ? (string) $user->getAuthIdentifier() : $request->ip());
         });
 
         Gate::policy(User::class, UserPolicy::class);

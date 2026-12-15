@@ -29,6 +29,7 @@ func TestHealthz(t *testing.T) {
 
 func TestMetrics(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
 	rec := httptest.NewRecorder()
 
 	NewRouter(Dependencies{}).ServeHTTP(rec, req)
@@ -36,6 +37,7 @@ func TestMetrics(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/plain")
 	require.Contains(t, rec.Body.String(), "go_goroutines")
+	require.Contains(t, rec.Body.String(), "search_http_requests_total")
 }
 
 func TestSearchRequiresService(t *testing.T) {
@@ -45,6 +47,16 @@ func TestSearchRequiresService(t *testing.T) {
 	NewRouter(Dependencies{}).ServeHTTP(rec, req)
 
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+}
+
+func TestReadyzNotConfigured(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
+	rec := httptest.NewRecorder()
+
+	NewRouter(Dependencies{}).ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Equal(t, "not ready", rec.Body.String())
 }
 
 func TestReadyzOk(t *testing.T) {
@@ -85,4 +97,7 @@ func TestReadyzFailsWhenOpenSearchDown(t *testing.T) {
 
 	NewRouter(Dependencies{Ready: stubReady{err: context.DeadlineExceeded}}).ServeHTTP(rec, req)
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Contains(t, rec.Body.String(), "opensearch not ready")
+	require.NotContains(t, rec.Body.String(), "DeadlineExceeded")
+	require.NotContains(t, rec.Body.String(), "deadline")
 }

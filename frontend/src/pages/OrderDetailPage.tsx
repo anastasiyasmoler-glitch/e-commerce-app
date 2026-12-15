@@ -12,8 +12,10 @@ import { Container } from '@/components/ui/container'
 import { PageLoading } from '@/components/ui/loading-screen'
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge'
 import { useOrderDetailPage } from '@/hooks/useOrderDetailPage'
+import { orderCancelHelperText } from '@/lib/order/orderTimeline'
+import { formatDateTime } from '@/lib/datetime/formatDateTime'
 import { formatOrderMoney } from '@/lib/order/orderStatus'
-import { paths } from '@/paths'
+import { orderPayPath, paths } from '@/paths'
 import { apiErrorMessage } from '@/api/http'
 
 export function OrderDetailPage() {
@@ -86,8 +88,16 @@ export function OrderDetailPage() {
 
       <p className="mb-8 text-[15px] text-muted">
         Placed{' '}
-        {order.created_at ? new Date(order.created_at).toLocaleString() : '—'}
+        {formatDateTime(order.created_at)}
       </p>
+
+      {detail.awaitingPayment ? (
+        <div className="mb-8">
+          <Button asChild className="rounded-[6px] bg-brand text-white hover:bg-brand-dark">
+            <Link to={orderPayPath(order.id)}>Pay for this order</Link>
+          </Button>
+        </div>
+      ) : null}
 
       <table className="mb-8 w-full border-collapse rounded-[12px] border border-line">
         <thead>
@@ -113,6 +123,21 @@ export function OrderDetailPage() {
       <div className="flex justify-end text-[18px] font-semibold">
         Total {formatOrderMoney(order.total_cents, order.currency)}
       </div>
+
+      {detail.canCancel ? (
+        <div className="mt-8 max-w-md">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full border-danger text-danger hover:bg-danger-soft"
+            disabled={detail.cancel.isPending}
+            onClick={() => detail.cancel.mutate()}
+          >
+            Cancel order
+          </Button>
+          <p className="mt-2 text-center text-[12px] text-muted">{orderCancelHelperText()}</p>
+        </div>
+      ) : null}
     </Container>
   )
 }

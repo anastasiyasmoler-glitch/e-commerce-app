@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Models\User;
@@ -11,6 +13,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            return;
+        }
+
         foreach (['admin', 'customer', 'analyst'] as $role) {
             Role::findOrCreate($role, 'web');
         }
@@ -20,7 +26,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin',
                 'phone' => '+10000000000',
-                'password' => Hash::make('password'),
+                'password' => Hash::make('ValidP@ss1word'),
                 'email_verified_at' => now(),
             ],
         );

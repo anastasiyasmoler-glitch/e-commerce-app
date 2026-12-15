@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Order;
@@ -15,11 +17,16 @@ class OrderReadService
     /**
      * @return LengthAwarePaginator<int, Order>
      */
-    public function listForViewer(int $viewerUserId, bool $canViewAll, int $page, int $perPage): LengthAwarePaginator
-    {
+    public function listForViewer(
+        int $viewerUserId,
+        bool $canViewAll,
+        int $page,
+        int $perPage,
+        ?string $status = null,
+    ): LengthAwarePaginator {
         $scopeUserId = $canViewAll ? null : $viewerUserId;
 
-        return $this->orders->paginate($scopeUserId, $page, $perPage);
+        return $this->orders->paginate($scopeUserId, $page, $perPage, $status);
     }
 
     public function findForViewer(int $viewerUserId, bool $canViewAll, int $orderId): ?Order
@@ -31,7 +38,7 @@ class OrderReadService
         }
 
         if (! $canViewAll && $order->user_id !== $viewerUserId) {
-            abort(403, 'You cannot view this order.');
+            return null;
         }
 
         return $order;

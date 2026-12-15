@@ -1,0 +1,22 @@
+x-search-prod-env: &search-prod-env
+  KAFKA_SASL_ENABLED: ${KAFKA_SASL_ENABLED:-true}
+  KAFKA_SASL_USERNAME: ${KAFKA_SASL_USERNAME:-ecommerce}
+  KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:?Set KAFKA_SASL_PASSWORD in search/.env}
+  OPENSEARCH_URL: ${OPENSEARCH_URL:?Set OPENSEARCH_URL in search/.env}
+
+services:
+  back:
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+    environment:
+      <<: *search-prod-env
+  consumer:
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+    environment:
+      <<: *search-prod-env
+  nginx:
+    volumes: !override
+      - ./docker/nginx/certs:/etc/nginx/certs

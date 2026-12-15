@@ -39,7 +39,7 @@ func (c *Client) Refresh(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeResponseBody(resp.Body)
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -59,7 +59,7 @@ func (c *Client) Ready(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeResponseBody(resp.Body)
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -92,7 +92,7 @@ func (c *Client) SearchIndex(ctx context.Context, body []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeResponseBody(resp.Body)
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
@@ -116,10 +116,10 @@ func (c *Client) EnsureProductsIndex(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	headResp.Body.Close()
+	closeResponseBody(headResp.Body)
 
 	if headResp.StatusCode == http.StatusOK {
-		return nil
+		return c.ensureProductsMapping(ctx)
 	}
 
 	if headResp.StatusCode != http.StatusNotFound {
@@ -136,11 +136,39 @@ func (c *Client) EnsureProductsIndex(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeResponseBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 		return fmt.Errorf("create index: status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+
+	return c.ensureProductsMapping(ctx)
+}
+
+func (c *Client) ensureProductsMapping(ctx context.Context) error {
+	const patch = `{
+  "properties": {
+    "catalog_version": { "type": "long" },
+    "deleted": { "type": "boolean" }
+  }
+}`
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.baseURL+"/"+productsIndex+"/_mapping", strings.NewReader(patch))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer closeResponseBody(resp.Body)
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return fmt.Errorf("patch products mapping: status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 
 	return nil
@@ -175,7 +203,9 @@ const productsIndexMapping = `{
       "price": { "type": "integer" },
       "attributes": { "type": "object" },
       "image": { "type": "keyword" },
-      "available": { "type": "boolean" }
+      "available": { "type": "boolean" },
+      "catalog_version": { "type": "long" },
+      "deleted": { "type": "boolean" }
     }
   }
 }`

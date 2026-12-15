@@ -1,8 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
+use App\Contracts\KafkaPublisherInterface;
 use App\Models\Product;
+use App\Support\ProductEventPayload;
 use Illuminate\Console\Command;
 
 class RepublishProductUpdatesCommand extends Command
@@ -11,18 +15,25 @@ class RepublishProductUpdatesCommand extends Command
 
     protected $description = 'Emit product.updated for every product (Kafka outbox) to refresh downstream projections';
 
-    public function handle(): int
+    public function handle(KafkaPublisherInterface $kafka): int
     {
         $count = 0;
 
-        Product::query()->orderBy('id')->chunkById(100, function ($products) use (&$count): void {
-            foreach ($products as $product) {
-                $product->touch();
-                $count++;
-            }
-        });
+        Product::query()
+            ->with(['stock', 'attributeValues.attribute'])
+            ->orderBy('id')
+            ->chunkById(100, function ($products) use (&$count, $kafka): void {
+                foreach ($products as $product) {
+                    if (! $product->is_published) {
+                        continue;
+                    }
 
-        $this->info("Touched {$count} product(s). Ensure outbox and Recommendation consumer are running.");
+                    $kafka->publish('product.updated', ProductEventPayload::full($product));
+                    $count++;
+                }
+            });
+
+        $this->info("Queued {$count} product.updated outbox row(s). Ensure the catalog outbox relay is running.");
 
         return self::SUCCESS;
     }

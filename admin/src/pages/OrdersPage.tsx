@@ -1,12 +1,18 @@
 import { ChevronLeft, ChevronRight, Eye } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { apiErrorMessage } from '@/api/http'
 import { useOrdersPage } from '@/hooks/useOrdersPage'
 import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { paths } from '@/paths'
 
 export function OrdersPage() {
   const ordersPage = useOrdersPage()
+  const meta = ordersPage.meta
+  const currentPage = meta?.current_page ?? ordersPage.page
+  const lastPage = meta?.last_page ?? 1
+  const total = meta?.total ?? ordersPage.rows.length
 
   return (
     <>
@@ -75,10 +81,14 @@ export function OrdersPage() {
                   <StatusBadge label={order.status} />
                 </td>
                 <td>
-                  <button type="button" className="table-action">
+                  <Link
+                    to={paths.orderDetail(order.numericId)}
+                    className="table-action"
+                    aria-label={`View order ${order.id}`}
+                  >
                     <Eye size={14} aria-hidden />
                     View
-                  </button>
+                  </Link>
                 </td>
               </tr>
             ))}
@@ -86,28 +96,30 @@ export function OrdersPage() {
         </table>
         <div className="table-footer">
           <span>
-            Showing {ordersPage.rows.length} order{ordersPage.rows.length === 1 ? '' : 's'}
+            {total} order{total === 1 ? '' : 's'} total
           </span>
           <nav className="pagination" aria-label="Pagination">
-            <a href="#" aria-label="Previous" onClick={(event) => event.preventDefault()}>
+            <button
+              type="button"
+              className="table-action"
+              aria-label="Previous page"
+              disabled={currentPage <= 1 || ordersPage.orders.isPending}
+              onClick={() => ordersPage.setPage((value) => Math.max(1, value - 1))}
+            >
               <ChevronLeft size={16} aria-hidden />
-            </a>
-            <a href="#" className="on" onClick={(event) => event.preventDefault()}>
-              1
-            </a>
-            <a href="#" onClick={(event) => event.preventDefault()}>
-              2
-            </a>
-            <a href="#" onClick={(event) => event.preventDefault()}>
-              3
-            </a>
-            <span>…</span>
-            <a href="#" onClick={(event) => event.preventDefault()}>
-              9
-            </a>
-            <a href="#" aria-label="Next" onClick={(event) => event.preventDefault()}>
+            </button>
+            <span>
+              Page {currentPage} of {lastPage}
+            </span>
+            <button
+              type="button"
+              className="table-action"
+              aria-label="Next page"
+              disabled={currentPage >= lastPage || ordersPage.orders.isPending}
+              onClick={() => ordersPage.setPage((value) => value + 1)}
+            >
               <ChevronRight size={16} aria-hidden />
-            </a>
+            </button>
           </nav>
         </div>
       </div>

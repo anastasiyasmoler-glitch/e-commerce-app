@@ -9,6 +9,7 @@ return [
         'embedding_model' => env('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-001'),
         'timeout_seconds' => (int) env('GEMINI_TIMEOUT_SECONDS', 25),
         'retry_times' => (int) env('GEMINI_RETRY_TIMES', 2),
+        'chat_retry_times' => (int) env('GEMINI_CHAT_RETRY_TIMES', 0),
         'retry_sleep_ms' => (int) env('GEMINI_RETRY_SLEEP_MS', 300),
         'http_proxy' => env('GEMINI_HTTP_PROXY', env('HTTPS_PROXY')),
     ],
@@ -29,5 +30,10 @@ return [
         'rate_limit_per_minute' => (int) env('RECOMMENDATION_CHAT_RATE_LIMIT_PER_MINUTE', 20),
         'prompt_max_history_messages' => (int) env('RECOMMENDATION_PROMPT_MAX_HISTORY_MESSAGES', 10),
         'prompt_max_history_chars' => (int) env('RECOMMENDATION_PROMPT_MAX_HISTORY_CHARS', 4000),
+        'search_overscan_multiplier' => (int) env('RECOMMENDATION_SEARCH_OVERSCAN_MULTIPLIER', 5),
+        'search_overscan_max' => (int) env('RECOMMENDATION_SEARCH_OVERSCAN_MAX', 50),
+    ],
+    'reindex' => [
+        'chunk_size' => (int) env('RECOMMENDATION_REINDEX_CHUNK_SIZE', 100),
     ],
 ];

@@ -6,15 +6,19 @@ Order lifecycle, payments, and checkout orchestration.
 
 Manages customer orders, local product snapshots, Stripe payments, and saga steps over Kafka. Uses PostgreSQL with an outbox for reliable event publishing. Checkout UI is in the monorepo Frontend application.
 
+REST clients reach this service through the **Auth gateway** (`/api/orders*`), which validates JWT and forwards signed `X-Gateway-*` identity headers — Order does not call Auth `GET /me` per request.
+
 ## Stack
 
 | Component | Technology |
 | --- | --- |
 | Runtime | PHP 8.5, Laravel 13 |
 | Database | PostgreSQL 16 |
-| Cache | Redis (idempotency keys) |
+| Cache | Redis (Laravel cache only) |
+| Idempotency | PostgreSQL (`order_idempotency_keys`, same DB transaction as the order — not Redis) |
 | Payments | Stripe (test mode) |
 | Messaging | Kafka, outbox relay |
+| Observability | `ecommerce/observability` package — HTTP Prometheus metrics (`RecordHttpMetrics`), `/healthz`, `/readyz`, `/metrics`, OTLP tracing (`TRACING_*` in `.env.example`) |
 | Edge | Nginx TLS, host port **8445** |
 
 ## Getting started
@@ -43,6 +47,7 @@ Optional: `docker compose --profile stripe up` for Stripe CLI forwarding.
 | [docs/openapi.yaml](docs/openapi.yaml) | REST API |
 | [docs/events.md](docs/events.md) | Kafka topics |
 | [docs/architecture.md](docs/architecture.md) | Architecture diagrams |
+| [docs/state-transitions.md](docs/state-transitions.md) | Allowed order status edges |
 
 ## REST API
 
@@ -59,10 +64,11 @@ Optional: `docker compose --profile stripe up` for Stripe CLI forwarding.
 
 | Service | Purpose |
 | --- | --- |
-| `sql`, `redis` | State and idempotency |
+| `sql`, `redis` | PostgreSQL state + idempotency keys; Redis cache only |
 | `back` | Laravel API |
 | `consumer` | Kafka consumer |
 | `outbox-relay` | Publish outbox to Kafka |
+| `scheduler` | Runs `saga:expire-stale-orders` every five minutes (`schedule:work`) |
 | `nginx` | TLS |
 
 ## Testing

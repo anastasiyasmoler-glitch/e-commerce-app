@@ -1,13 +1,9 @@
 <?php
 
-use App\Http\Controllers\MetricsController;
+declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 
-Route::get('/metrics', MetricsController::class);
-
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/docs');
 
 Route::get('/docs', function () {
     return response()->file(public_path('docs/index.html'));

@@ -16,6 +16,8 @@ export type AdminOrder = AdminOrderRow
 export const adminKeys = {
   users: ['admin', 'users'] as const,
   orders: ['admin', 'orders'] as const,
+  ordersList: (page: number, status: string) => ['admin', 'orders', 'list', page, status] as const,
+  orderDetail: (id: number) => ['admin', 'orders', 'detail', id] as const,
 }
 
 type AuthAdminUserRow = {
@@ -68,7 +70,11 @@ export async function setUserAnalyst(id: number, analyst: boolean): Promise<void
   await http.patch(`/admin/users/${id}/analyst`, { analyst })
 }
 
-export async function fetchOrders(page = 1): Promise<AdminOrder[]> {
-  const response = await listOrders(page, 50)
-  return response.data.map(mapOrderRow)
+export async function fetchOrders(page = 1, perPage = 20, status?: string) {
+  const response = await listOrders(page, perPage, status)
+
+  return {
+    rows: response.data.map(mapOrderRow),
+    meta: response.meta,
+  }
 }

@@ -1,34 +1,48 @@
 import { useQuery } from '@tanstack/react-query'
-import { catalogKeys, fetchCategories } from '@/api/catalogApi'
+import { catalogKeys, fetchCategories, fetchCategoryBySlug } from '@/api/catalogApi'
+import {
+  categoryNameMap,
+  fetchCategoryMap,
+  type CategoryMap,
+} from '@/lib/catalog/categoryTree'
 
-export function useCategories(storeId: number | undefined, parentId?: number | null) {
+export function useCategories(
+  storeId: number | undefined,
+  parentId?: number | null,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: catalogKeys.categories(storeId, parentId),
-    queryFn: () => fetchCategories(storeId!, parentId),
-    enabled: storeId !== undefined,
+    queryFn: () => fetchCategories(storeId!, parentId ?? null),
+    enabled: (options?.enabled ?? true) && storeId !== undefined,
   })
 }
 
-/** id → name for search category facets (roots + one level of children). */
-export function useStoreCategoryNames(storeId: number | undefined) {
+export function useCategoryBySlug(storeId: number | undefined, slug: string | undefined) {
   return useQuery({
-    queryKey: ['catalog', 'category-names', storeId],
-    enabled: storeId !== undefined,
-    queryFn: async () => {
-      const roots = await fetchCategories(storeId!)
-      const names: Record<string, string> = {}
-      for (const category of roots) {
-        names[String(category.id)] = category.name
-      }
-      await Promise.all(
-        roots.map(async (root) => {
-          const children = await fetchCategories(storeId!, root.id)
-          for (const category of children) {
-            names[String(category.id)] = category.name
-          }
-        }),
-      )
-      return names
-    },
+    queryKey: catalogKeys.categoryBySlug(storeId, slug),
+    queryFn: () => fetchCategoryBySlug(storeId!, slug!),
+    enabled: storeId !== undefined && slug !== undefined && slug.length > 0,
   })
 }
+
+export function useCategoryMap(storeId: number | undefined) {
+  return useQuery({
+    queryKey: catalogKeys.categoryMap(storeId),
+    queryFn: () => fetchCategoryMap(storeId!),
+    enabled: storeId !== undefined,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** id → name for search category facets (full tree, parallel per depth). */
+export function useStoreCategoryNames(storeId: number | undefined) {
+  const mapQuery = useCategoryMap(storeId)
+
+  return {
+    ...mapQuery,
+    data: mapQuery.data ? categoryNameMap(mapQuery.data) : undefined,
+  }
+}
+
+export type { CategoryMap }

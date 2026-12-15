@@ -67,14 +67,16 @@ stateDiagram-v2
 ```
 
 - Access JWT: short TTL, sent in `Authorization` header.
-- Refresh JWT: long TTL, HttpOnly cookie, Redis-backed rotation.
+- Refresh JWT: long TTL, HttpOnly cookie, Redis-backed rotation with a short replay grace window for multi-tab refresh (`AUTH_REFRESH_ROTATION_GRACE_SECONDS`).
 - Logout: blacklist access JTI, remove refresh keys from Redis.
+
+Gateway hardening (CORS allow-list, MinIO GET-only proxy, Filament login flow) is documented in [gateway-security.md](gateway-security.md).
 
 ## Registration event
 
 ```mermaid
 flowchart LR
-  A[Register / OAuth signup] --> B[Registered]
+  A[POST /register] --> B[Registered]
   B --> C[Publish to Kafka]
   C --> D[user.registered]
 ```

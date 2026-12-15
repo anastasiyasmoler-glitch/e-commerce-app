@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
+      '@spa-shared': path.resolve(import.meta.dirname, '../packages/spa-shared/src'),
     },
   },
   server: {

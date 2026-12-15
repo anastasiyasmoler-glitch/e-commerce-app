@@ -25,11 +25,7 @@ class SocialAuthTest extends TestCase
     {
         $this->fakeGoogleUser('Ada Lovelace', 'ada@example.com', 'sub-ada', true);
 
-        $this->getJson('/auth/google/callback')
-            ->assertOk()
-            ->assertJsonStructure(['access_token', 'token_type', 'expires_in'])
-            ->assertJsonMissingPath('refresh_token')
-            ->assertCookie((string) config('auth.refresh_cookie.name'));
+        $this->assertOAuthRedirectToFrontend();
 
         $this->assertGuest();
 
@@ -51,15 +47,32 @@ class SocialAuthTest extends TestCase
 
         $this->fakeGoogleUser('Ada', 'ada@example.com', 'sub-ada', true);
 
-        $this->getJson('/auth/google/callback')
-            ->assertOk()
-            ->assertJsonStructure(['access_token']);
+        $this->assertOAuthRedirectToFrontend();
 
         $this->assertSame(1, User::query()->where('email', 'ada@example.com')->count());
         $linked = $existing->fresh();
         $this->assertTrue($linked->hasRole('customer'));
         $this->assertSame('google', $linked->provider);
         $this->assertSame('sub-ada', $linked->provider_id);
+    }
+
+    public function test_callback_does_not_link_unverified_local_account_even_when_google_email_is_verified(): void
+    {
+        $existing = User::factory()->unverified()->create([
+            'email' => 'ada@example.com',
+        ]);
+
+        $this->fakeGoogleUser('Ada', 'ada@example.com', 'sub-ada', true);
+
+        $this->assertOAuthRedirectToFrontend();
+
+        $this->assertNull($existing->fresh()->provider);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'google-sub-ada@oauth.local',
+            'provider' => 'google',
+            'provider_id' => 'sub-ada',
+        ]);
     }
 
     public function test_callback_creates_separate_user_when_email_is_not_verified(): void
@@ -70,7 +83,7 @@ class SocialAuthTest extends TestCase
 
         $this->fakeGoogleUser('Ada', 'ada@example.com', 'sub-ada', false);
 
-        $this->getJson('/auth/google/callback')->assertOk();
+        $this->assertOAuthRedirectToFrontend();
 
         $this->assertTrue($existing->fresh()->provider === null);
 
@@ -85,7 +98,7 @@ class SocialAuthTest extends TestCase
     {
         $this->fakeGoogleUser('Ada', '', 'sub-ada', true);
 
-        $this->getJson('/auth/google/callback')->assertOk();
+        $this->assertOAuthRedirectToFrontend();
 
         $this->assertDatabaseHas('users', [
             'email' => 'google-sub-ada@oauth.local',
@@ -99,8 +112,10 @@ class SocialAuthTest extends TestCase
         $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
-        $this->getJson('/auth/google/callback')
-            ->assertStatus(400);
+        $frontend = rtrim((string) config('auth_urls.frontend_url'), '/');
+
+        $this->get('/auth/google/callback')
+            ->assertRedirect("{$frontend}/auth/google/callback?error=cancelled");
     }
 
     public function test_callback_publishes_user_registered_for_a_new_google_user(): void
@@ -109,7 +124,7 @@ class SocialAuthTest extends TestCase
 
         $this->fakeGoogleUser('Ada Lovelace', 'ada@example.com', 'sub-ada', true);
 
-        $this->getJson('/auth/google/callback')->assertOk();
+        $this->assertOAuthRedirectToFrontend();
 
         $this->assertCount(1, $publisher->messages);
         $this->assertSame('user.registered', $publisher->messages[0]['topic']);
@@ -128,9 +143,22 @@ class SocialAuthTest extends TestCase
 
         $this->fakeGoogleUser('Ada', 'ada@example.com', 'sub-ada', true);
 
-        $this->getJson('/auth/google/callback')->assertOk();
+        $this->assertOAuthRedirectToFrontend();
 
         $this->assertSame([], $publisher->messages);
+    }
+
+    private function assertOAuthRedirectToFrontend(): void
+    {
+        $frontend = rtrim((string) config('auth_urls.frontend_url'), '/');
+
+        $response = $this->get('/auth/google/callback');
+        $response->assertRedirect();
+        $response->assertCookie((string) config('auth.refresh_cookie.name'));
+
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringStartsWith("{$frontend}/auth/google/callback#", $location);
+        $this->assertStringContainsString('access_token=', $location);
     }
 
     private function fakeGoogleUser(string $name, string $email, string $id, bool $emailVerified): void

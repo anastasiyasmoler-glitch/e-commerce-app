@@ -1,6 +1,7 @@
 services:
   sql:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: marketplace
       POSTGRES_PASSWORD: marketplace
@@ -8,7 +9,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U marketplace -d orders"]
       interval: 5s
@@ -17,6 +18,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -25,11 +27,11 @@ services:
 
   back:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: order/Dockerfile
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8445
       DB_CONNECTION: pgsql
       DB_HOST: sql
@@ -42,17 +44,19 @@ services:
       REDIS_CLIENT: predis
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      QUEUE_CONNECTION: sync
+      QUEUE_CONNECTION: redis
       KAFKA_BROKERS: kafka:9092
       KAFKA_CONSUMER_GROUP: order-service-group
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-      OTEL_SERVICE_NAME: order
       STRIPE_PUBLISHABLE: ${STRIPE_PUBLISHABLE:-pk_test_placeholder}
       STRIPE_SECRET: ${STRIPE_SECRET:-sk_test_placeholder}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      GATEWAY_TRUST_SECRET: ${GATEWAY_TRUST_SECRET:-local-gateway-trust-secret}
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);\""]
       interval: 5s
@@ -71,13 +75,13 @@ services:
 
   outbox-relay:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: order/Dockerfile
     command: ["php", "artisan", "order:outbox-relay"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8445
       DB_CONNECTION: pgsql
       DB_HOST: sql
@@ -93,10 +97,11 @@ services:
       QUEUE_CONNECTION: sync
       KAFKA_BROKERS: kafka:9092
       KAFKA_CONSUMER_GROUP: order-service-group
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-      OTEL_SERVICE_NAME: order
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
       sql:
         condition: service_healthy
@@ -106,13 +111,92 @@ services:
 
   consumer:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: order/Dockerfile
     command: ["php", "artisan", "kafka:consume-orders"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: https://localhost:8445
+      DB_CONNECTION: pgsql
+      DB_HOST: sql
+      DB_PORT: "5432"
+      DB_DATABASE: orders
+      DB_USERNAME: marketplace
+      DB_PASSWORD: marketplace
+      SESSION_DRIVER: file
+      CACHE_STORE: redis
+      REDIS_CLIENT: predis
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      QUEUE_CONNECTION: redis
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CONSUMER_GROUP: order-service-group
+      STRIPE_PUBLISHABLE: ${STRIPE_PUBLISHABLE:-pk_test_placeholder}
+      STRIPE_SECRET: ${STRIPE_SECRET:-sk_test_placeholder}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}
+    volumes:
+      - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
+    depends_on:
+      sql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [default, microservices-net]
+
+  queue:
+    build:
+      context: ..
+      dockerfile: order/Dockerfile
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=1", "--tries=5", "--max-time=3600"]
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: https://localhost:8445
+      DB_CONNECTION: pgsql
+      DB_HOST: sql
+      DB_PORT: "5432"
+      DB_DATABASE: orders
+      DB_USERNAME: marketplace
+      DB_PASSWORD: marketplace
+      SESSION_DRIVER: file
+      CACHE_STORE: redis
+      REDIS_CLIENT: predis
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      QUEUE_CONNECTION: redis
+      KAFKA_BROKERS: kafka:9092
+      STRIPE_PUBLISHABLE: ${STRIPE_PUBLISHABLE:-pk_test_placeholder}
+      STRIPE_SECRET: ${STRIPE_SECRET:-sk_test_placeholder}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}
+    volumes:
+      - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
+    depends_on:
+      sql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      back:
+        condition: service_healthy
+    networks: [default, microservices-net]
+
+  scheduler:
+    build:
+      context: ..
+      dockerfile: order/Dockerfile
+    command: ["php", "artisan", "schedule:work"]
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8445
       DB_CONNECTION: pgsql
       DB_HOST: sql
@@ -128,14 +212,21 @@ services:
       QUEUE_CONNECTION: sync
       KAFKA_BROKERS: kafka:9092
       KAFKA_CONSUMER_GROUP: order-service-group
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-      OTEL_SERVICE_NAME: order
+      STRIPE_PUBLISHABLE: ${STRIPE_PUBLISHABLE:-pk_test_placeholder}
+      STRIPE_SECRET: ${STRIPE_SECRET:-sk_test_placeholder}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      - ../packages/ecommerce-kafka-publish:/var/www/packages/ecommerce-kafka-publish:ro
     depends_on:
       sql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      back:
         condition: service_healthy
     networks: [default, microservices-net]
 
@@ -143,9 +234,10 @@ services:
     build:
       context: ./docker/nginx
       dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
-      - "8085:80"
-      - "8445:443"
+      - "127.0.0.1:8085:80"
+      - "127.0.0.1:8445:443"
     volumes:
       - ./public:/var/www/html/public
       - ./docker/nginx/certs:/etc/nginx/certs

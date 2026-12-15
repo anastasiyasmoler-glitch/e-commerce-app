@@ -1,6 +1,14 @@
-<p>Your order@if(! empty($payload['order_id'])) {{ $payload['order_id'] }}@endif was cancelled.</p>
-@if(($payload['reason'] ?? '') === 'out_of_stock')
-    <p>The item is out of stock.</p>
-@elseif(! empty($payload['reason']))
-    <p>{{ $payload['reason'] }}</p>
-@endif
+@extends('emails.layout')
+
+@section('content')
+    <h1 style="font-size: 1.25rem; margin: 0 0 0.75rem;">Order cancelled</h1>
+    <p>
+        Your order
+        @if(! empty($payload['order_id']))
+            <strong>#{{ $payload['order_id'] }}</strong>
+        @endif
+        was cancelled.
+    </p>
+    @include('emails.partials.cancellation-reason')
+    @include('emails.partials.order-total')
+@endsection

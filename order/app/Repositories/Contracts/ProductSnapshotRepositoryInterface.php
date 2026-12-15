@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories\Contracts;
 
 use App\Models\ProductSnapshot;
@@ -17,4 +19,6 @@ interface ProductSnapshotRepositoryInterface
      * @param  array<string, mixed>  $payload
      */
     public function upsertFromCatalogEvent(array $payload): void;
+
+    public function deleteByProductId(int $productId): void;
 }

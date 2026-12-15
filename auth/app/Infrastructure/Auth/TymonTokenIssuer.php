@@ -1,11 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Infrastructure\Auth;
 
 use App\Contracts\Auth\RefreshTokenStore;
 use App\Contracts\Auth\TokenIssuer;
+use App\Exceptions\AuthTokenStoreUnavailableException;
 use App\Exceptions\InvalidRefreshTokenException;
 use App\Models\User;
+use Illuminate\Database\QueryException;
+use RedisException;
+use Throwable;
 use Tymon\JWTAuth\Exceptions\JWTException;
 use Tymon\JWTAuth\JWTAuth;
 use Tymon\JWTAuth\JWTGuard;
@@ -66,11 +72,32 @@ class TymonTokenIssuer implements TokenIssuer
 
             /** @var User|null $user */
             $user = $guard->setToken($token)->user();
-        } catch (\Throwable) {
+        } catch (JWTException $e) {
+            if ($this->isAuthStoreFailure($e)) {
+                throw new AuthTokenStoreUnavailableException(previous: $e);
+            }
+
             return null;
+        } catch (Throwable $e) {
+            if ($this->isAuthStoreFailure($e)) {
+                throw new AuthTokenStoreUnavailableException(previous: $e);
+            }
+
+            throw $e;
         }
 
         return $user;
+    }
+
+    private function isAuthStoreFailure(Throwable $exception): bool
+    {
+        for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof QueryException || $current instanceof RedisException) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -1,33 +1,64 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use App\Data\NotificationHistoryFilters;
 use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use MongoDB\Driver\Exception\BulkWriteException;
 
 class MongoNotificationLogRepository implements NotificationLogRepositoryInterface
 {
-    public function createPending(string $event, string $channel, string $recipient, array $payload): NotificationLog
+    public function createPending(string $event, string $channel, string $recipient, array $payload, string $dedupeKey): NotificationLog
     {
-        return NotificationLog::query()->create([
-            'event' => $event,
-            'channel' => $channel,
-            'recipient' => $recipient,
-            'payload' => $payload,
-            'status' => NotificationLog::STATUS_PENDING,
-            'attempts' => 0,
-            'error_message' => null,
-            'is_dlq' => false,
-            'sent_at' => null,
-        ]);
+        $existing = $this->findInFlightOrSentByDedupeKey($dedupeKey);
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        try {
+            return NotificationLog::query()->create([
+                'event' => $event,
+                'channel' => $channel,
+                'recipient' => $recipient,
+                'payload' => $payload,
+                'dedupe_key' => $dedupeKey,
+                'status' => NotificationLog::STATUS_PENDING,
+                'attempts' => 0,
+                'error_message' => null,
+                'is_dlq' => false,
+                'sent_at' => null,
+            ]);
+        } catch (BulkWriteException $exception) {
+            if ($exception->getCode() === 11000) {
+                $existing = $this->findInFlightOrSentByDedupeKey($dedupeKey);
+                if ($existing !== null) {
+                    return $existing;
+                }
+            }
+
+            throw $exception;
+        }
     }
 
     public function findById(string $id): ?NotificationLog
     {
         return NotificationLog::query()->find($id);
+    }
+
+    public function findInFlightOrSentByDedupeKey(string $dedupeKey): ?NotificationLog
+    {
+        return NotificationLog::query()
+            ->where('dedupe_key', $dedupeKey)
+            ->whereIn('status', [NotificationLog::STATUS_PENDING, NotificationLog::STATUS_SENT])
+            ->orderByDesc('created_at')
+            ->first();
     }
 
     public function listLatest(): Collection
@@ -37,8 +68,27 @@ class MongoNotificationLogRepository implements NotificationLogRepositoryInterfa
 
     public function listFiltered(NotificationHistoryFilters $filters): Collection
     {
-        $query = NotificationLog::query()->orderByDesc('created_at');
+        return $this->applyHistoryFilters(NotificationLog::query(), $filters)
+            ->orderByDesc('created_at')
+            ->get();
+    }
 
+    public function paginateFiltered(NotificationHistoryFilters $filters): LengthAwarePaginator
+    {
+        $page = max(1, $filters->page);
+        $perPage = min(100, max(1, $filters->perPage));
+
+        return $this->applyHistoryFilters(NotificationLog::query(), $filters)
+            ->orderByDesc('created_at')
+            ->paginate(perPage: $perPage, page: $page);
+    }
+
+    /**
+     * @param  Builder<NotificationLog>  $query
+     * @return Builder<NotificationLog>
+     */
+    private function applyHistoryFilters(Builder $query, NotificationHistoryFilters $filters): Builder
+    {
         if ($filters->status !== null) {
             $query->where('status', $filters->status);
         }
@@ -60,7 +110,7 @@ class MongoNotificationLogRepository implements NotificationLogRepositoryInterfa
             $query->where('created_at', '<=', Carbon::parse($filters->to)->endOfDay());
         }
 
-        return $query->get();
+        return $query;
     }
 
     public function markSent(NotificationLog $log): NotificationLog
@@ -88,6 +138,14 @@ class MongoNotificationLogRepository implements NotificationLogRepositoryInterfa
     {
         $log->status = NotificationLog::STATUS_FAILED;
         $log->is_dlq = true;
+        $log->save();
+
+        return $log;
+    }
+
+    public function noteDlqPublishFailure(NotificationLog $log, string $errorMessage): NotificationLog
+    {
+        $log->error_message = $errorMessage;
         $log->save();
 
         return $log;

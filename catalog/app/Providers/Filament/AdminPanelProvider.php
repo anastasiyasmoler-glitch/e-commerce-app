@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\RecheckFilamentGatewayAdmin;
 use App\Http\Middleware\TrustGatewayAdmin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -28,6 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('catalog-admin')
             ->brandName('Domo Catalog')
+            ->databaseTransactions()
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -46,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
                 StartSession::class,
                 TrustGatewayAdmin::class,
                 AuthenticateSession::class,
+                RecheckFilamentGatewayAdmin::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 SubstituteBindings::class,

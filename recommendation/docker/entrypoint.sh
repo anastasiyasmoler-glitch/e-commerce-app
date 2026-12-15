@@ -7,7 +7,7 @@ if [ ! -f .env ]; then
     cp .env.example .env
 fi
 
-if [ "$1" = "php-fpm" ]; then
+if [ "$1" = "php-fpm" ] && [ ! -f vendor/autoload.php ]; then
     composer install --no-interaction --prefer-dist --no-progress
 fi
 

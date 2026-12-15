@@ -1,15 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Jobs\SendNotificationEmailJob;
 use App\Mail\OrderCancelledMail;
+use App\Mail\OrderCompletedMail;
 use App\Mail\OrderConfirmedMail;
-use App\Mail\OrderPaidMail;
+use App\Mail\OrderPaymentFailedMail;
+use App\Mail\OrderShippedMail;
 use App\Mail\UserRegisteredMail;
 use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
+use App\Support\NotificationDedupeKey;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Mail\Mailable;
 use InvalidArgumentException;
@@ -31,41 +36,25 @@ class NotificationDispatchService
     {
         $this->assertKnownEvent($event);
 
-        $log = $this->logs->createPending($event, 'email', $recipient, $payload);
+        if ($event === 'order.paid') {
+            throw new InvalidArgumentException('order.paid is acknowledged by the consumer; use order.confirmed for receipt email.');
+        }
 
-        SendNotificationEmailJob::dispatch((string) $log->getKey(), $skipDlqPublish);
+        $dedupeKey = NotificationDedupeKey::forEvent($event, $recipient, $payload);
+        $existing = $this->logs->findInFlightOrSentByDedupeKey($dedupeKey);
 
-        return $log;
-    }
+        if ($existing !== null) {
+            return $existing;
+        }
 
-    /**
-     * @param  array<string, mixed>  $payload
-     *
-     * @deprecated Prefer enqueue(); kept for unit tests that assert sync mail attempts.
-     */
-    public function dispatch(string $event, string $recipient, array $payload): NotificationLog
-    {
-        $this->assertKnownEvent($event);
+        $log = $this->logs->createPending($event, 'email', $recipient, $payload, $dedupeKey);
 
-        $log = $this->logs->createPending($event, 'email', $recipient, $payload);
-        $maxAttempts = max(1, (int) config('kafka.max_attempts'));
+        try {
+            SendNotificationEmailJob::dispatch((string) $log->getKey(), $skipDlqPublish)->afterCommit();
+        } catch (Throwable $exception) {
+            $this->logs->markFailed($log, 'Failed to enqueue email job: '.$exception->getMessage());
 
-        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
-            try {
-                $this->sendMailable($event, $recipient, $payload);
-
-                return $this->logs->markSent($log);
-            } catch (Throwable $exception) {
-                $log = $this->logs->markFailed($log, $exception->getMessage());
-
-                if ($attempt === $maxAttempts) {
-                    $this->publishDlq($event, $recipient, $payload, $log);
-
-                    return $this->logs->markDlq($log);
-                }
-
-                usleep($this->backoffMicroseconds($attempt));
-            }
+            throw $exception;
         }
 
         return $log;
@@ -101,19 +90,18 @@ class NotificationDispatchService
             return;
         }
 
-        if ($skipDlqPublish) {
-            $this->logs->markDlq($log);
+        $log = $this->logs->markDlq($log);
 
+        if ($skipDlqPublish) {
             return;
         }
 
-        $this->publishDlq(
+        $this->tryPublishDlq(
             (string) $log->event,
             (string) $log->recipient,
             (array) $log->payload,
             $log,
         );
-        $this->logs->markDlq($log);
     }
 
     public function replayNotificationLog(string $notificationLogId): NotificationLog
@@ -163,14 +151,21 @@ class NotificationDispatchService
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function publishDlq(string $event, string $recipient, array $payload, NotificationLog $log): void
+    private function tryPublishDlq(string $event, string $recipient, array $payload, NotificationLog $log): void
     {
-        $this->kafka->publish((string) config('kafka.dlq_topic'), [
-            'event' => $event,
-            'recipient' => $recipient,
-            'payload' => $payload,
-            'notification_log_id' => (string) $log->getKey(),
-        ]);
+        try {
+            $this->kafka->publish((string) config('kafka.dlq.topic'), [
+                'event' => $event,
+                'recipient' => $recipient,
+                'payload' => $payload,
+                'notification_log_id' => (string) $log->getKey(),
+            ]);
+        } catch (Throwable $exception) {
+            $this->logs->noteDlqPublishFailure(
+                $log,
+                'Delivery exhausted; DLQ publish failed: '.$exception->getMessage(),
+            );
+        }
     }
 
     /**
@@ -197,17 +192,13 @@ class NotificationDispatchService
     {
         return match ($event) {
             'user.registered' => new UserRegisteredMail($payload),
-            'order.paid' => new OrderPaidMail($payload),
+            'order.paid' => new OrderConfirmedMail($payload),
             'order.confirmed' => new OrderConfirmedMail($payload),
             'order.cancelled' => new OrderCancelledMail($payload),
+            'order.payment_failed' => new OrderPaymentFailedMail($payload),
+            'order.shipped' => new OrderShippedMail($payload),
+            'order.completed' => new OrderCompletedMail($payload),
             default => throw new InvalidArgumentException("Unknown notification event [{$event}]."),
         };
-    }
-
-    private function backoffMicroseconds(int $failedAttempt): int
-    {
-        $baseMs = max(0, (int) config('kafka.backoff_base_ms'));
-
-        return $baseMs * (2 ** ($failedAttempt - 1)) * 1000;
     }
 }

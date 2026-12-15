@@ -25,8 +25,8 @@ class AuthRouteThrottleTest extends TestCase
             'name' => 'Throttle User '.$index,
             'email' => "throttle-{$index}@example.com",
             'phone' => '37529'.str_pad((string) $index, 7, '0', STR_PAD_LEFT),
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => static::VALID_PASSWORD,
+            'password_confirmation' => static::VALID_PASSWORD,
         ];
 
         $this->postJson('/register', $payload(1))->assertCreated();

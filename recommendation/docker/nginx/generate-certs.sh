@@ -1,17 +1,11 @@
 #!/bin/sh
 set -eu
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-CERT_DIR="${SCRIPT_DIR}/certs"
+mkdir -p /etc/nginx/certs
 
-mkdir -p "${CERT_DIR}"
-
-if [ ! -f "${CERT_DIR}/localhost.pem" ] || [ ! -f "${CERT_DIR}/localhost.key" ]; then
+if [ ! -f /etc/nginx/certs/localhost.pem ] || [ ! -f /etc/nginx/certs/localhost.key ]; then
     openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
-        -keyout "${CERT_DIR}/localhost.key" \
-        -out "${CERT_DIR}/localhost.pem" \
+        -keyout /etc/nginx/certs/localhost.key \
+        -out /etc/nginx/certs/localhost.pem \
         -subj "/CN=localhost"
-    echo "Created ${CERT_DIR}/localhost.pem and localhost.key"
-else
-    echo "Certs already exist in ${CERT_DIR}"
 fi

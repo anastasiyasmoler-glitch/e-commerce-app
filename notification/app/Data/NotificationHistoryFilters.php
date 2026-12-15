@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Data;
 
 readonly class NotificationHistoryFilters
@@ -10,6 +12,8 @@ readonly class NotificationHistoryFilters
         public ?string $recipient = null,
         public ?string $from = null,
         public ?string $to = null,
+        public int $page = 1,
+        public int $perPage = 25,
     ) {}
 
     public function isEmpty(): bool

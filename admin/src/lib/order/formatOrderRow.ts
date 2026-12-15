@@ -1,4 +1,5 @@
 import type { OrderApiRecord } from '@/api/orderApi'
+import { formatMoney } from '@/lib/money/formatMoney'
 
 export type AdminOrderRow = {
   id: string
@@ -27,15 +28,7 @@ export function orderStatusLabel(status: string): string {
 }
 
 export function formatOrderMoney(cents: number, currency: string): string {
-  const amount = cents / 100
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency || 'USD',
-    }).format(amount)
-  } catch {
-    return `$${amount.toFixed(2)}`
-  }
+  return formatMoney(cents, currency)
 }
 
 export function formatOrderDate(iso: string | null): string {
@@ -54,7 +47,7 @@ export function mapOrderRow(order: OrderApiRecord): AdminOrderRow {
   return {
     id: `#${order.id}`,
     numericId: order.id,
-    customer: `User ${order.user_id}`,
+    customer: order.user_email?.trim() || `User ${order.user_id}`,
     date: formatOrderDate(order.created_at),
     total: formatOrderMoney(order.total_cents, order.currency),
     status: orderStatusLabel(order.status),

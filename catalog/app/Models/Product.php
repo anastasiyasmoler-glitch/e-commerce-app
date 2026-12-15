@@ -1,12 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
+use App\Support\ProductEventPayload;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property-read Stock|null $stock
@@ -14,6 +18,23 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable(['store_id', 'category_id', 'name', 'slug', 'description', 'sku', 'price', 'image', 'is_published'])]
 class Product extends Model
 {
+    protected static function booted(): void
+    {
+        static::updating(function (Product $product): void {
+            if (! $product->isDirty('store_id')) {
+                return;
+            }
+
+            $product->loadMissing('stock');
+
+            if ($product->stock !== null && (int) $product->stock->reserved > 0) {
+                throw ValidationException::withMessages([
+                    'store_id' => 'Cannot change store while units are reserved for open orders.',
+                ]);
+            }
+        });
+    }
+
     /**
      * @return array<string, string>
      */
@@ -73,20 +94,7 @@ class Product extends Model
      */
     public function toEventPayload(): array
     {
-        return [
-            'id' => $this->id,
-            'store_id' => $this->store_id,
-            'category_id' => $this->category_id,
-            'name' => $this->name,
-            'slug' => $this->slug,
-            'description' => $this->description,
-            'sku' => $this->sku,
-            'price' => $this->price,
-            'attributes' => $this->attributesMap(),
-            'image' => $this->image,
-            'is_published' => (bool) $this->is_published,
-            'in_stock' => $this->isInStock(),
-        ];
+        return ProductEventPayload::full($this);
     }
 
     public function isInStock(): bool

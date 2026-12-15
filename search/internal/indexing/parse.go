@@ -77,3 +77,30 @@ func optionalInt(raw map[string]json.RawMessage, key string) int {
 
 	return 0
 }
+
+func optionalPrice(raw map[string]json.RawMessage, key string) (int, error) {
+	field, ok := raw[key]
+	if !ok || len(field) == 0 || string(field) == "null" {
+		return 0, nil
+	}
+
+	var asInt int
+	if err := json.Unmarshal(field, &asInt); err == nil {
+		if asInt < 0 {
+			return 0, fmt.Errorf("%s must be non-negative", key)
+		}
+
+		return asInt, nil
+	}
+
+	var asFloat float64
+	if err := json.Unmarshal(field, &asFloat); err == nil {
+		if asFloat < 0 {
+			return 0, fmt.Errorf("%s must be non-negative", key)
+		}
+
+		return int(asFloat), nil
+	}
+
+	return 0, fmt.Errorf("%s must be a number", key)
+}

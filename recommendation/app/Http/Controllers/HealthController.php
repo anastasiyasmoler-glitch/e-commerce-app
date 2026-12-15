@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Infrastructure\QdrantProductVectorRepository;
@@ -18,12 +20,10 @@ class HealthController extends Controller
         try {
             DB::connection()->getPdo();
             $checks['database'] = 'ok';
-        } catch (Throwable $exception) {
+        } catch (Throwable) {
             return response()->json([
                 'status' => 'degraded',
-                'checks' => $checks,
-                'message' => 'database not ready',
-                'error' => $exception->getMessage(),
+                'checks' => array_merge($checks, ['database' => 'unavailable']),
             ], 503);
         }
 

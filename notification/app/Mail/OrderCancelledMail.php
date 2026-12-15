@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
 use Illuminate\Mail\Mailable;
@@ -24,6 +26,7 @@ class OrderCancelledMail extends Mailable
     {
         return new Content(
             view: 'emails.order-cancelled',
+            text: 'emails.text.order-cancelled',
         );
     }
 }

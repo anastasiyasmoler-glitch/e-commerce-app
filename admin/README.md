@@ -61,3 +61,5 @@ Catalog CRUD uses Filament at gateway `/catalog-admin` (separate app in Catalog 
 npm run lint
 npm run build
 ```
+
+**npm audit:** run `npm audit fix` after dependency changes. Last safe fix pass reported **0** vulnerabilities in this package (shadcn CLI dev chain). CI mirrors the storefront workflow with `npm audit --omit=dev --audit-level=high` when admin is included in [frontend.yml](../.github/workflows/frontend.yml).

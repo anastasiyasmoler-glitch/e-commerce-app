@@ -3,6 +3,7 @@ import type { RecommendedProduct } from '@/api/recommendationApi'
 import { ProductImage } from '@/components/catalog/ProductImage'
 import { Button } from '@/components/ui/button'
 import { useRecommendedProductImage } from '@/hooks/useRecommendedProductImage'
+import { formatUsd } from '@/lib/money/formatUsd'
 import { productPath } from '@/paths'
 
 type ChatRecommendedProductProps = {
@@ -33,13 +34,7 @@ export function ChatRecommendedProduct({ product, storeName }: ChatRecommendedPr
           {product.name}
         </Link>
         {price !== null && price > 0 ? (
-          <div className="text-[14px] font-semibold text-ink">
-            $
-            {(price / 100).toLocaleString(undefined, {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-          </div>
+          <div className="text-[14px] font-semibold text-ink">{formatUsd(price)}</div>
         ) : null}
         <Button
           variant="outline"

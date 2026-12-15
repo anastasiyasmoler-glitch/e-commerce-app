@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Api;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,7 +19,7 @@ class DeleteProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['sometimes', 'string'],
+            'password' => ['required', 'string'],
         ];
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Infrastructure\ClickHouseClientFactory;
@@ -18,11 +20,8 @@ class HealthController extends Controller
     {
         try {
             $clickHouse->make()->ping(true);
-        } catch (Throwable $exception) {
-            return response()->json([
-                'message' => 'clickhouse not ready',
-                'error' => $exception->getMessage(),
-            ], 503);
+        } catch (Throwable) {
+            return response()->json(['message' => 'clickhouse not ready'], 503);
         }
 
         return response('ok', 200)->header('Content-Type', 'text/plain; charset=UTF-8');

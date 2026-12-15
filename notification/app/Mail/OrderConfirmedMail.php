@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
 use Illuminate\Mail\Mailable;
@@ -24,6 +26,7 @@ class OrderConfirmedMail extends Mailable
     {
         return new Content(
             view: 'emails.order-confirmed',
+            text: 'emails.text.order-confirmed',
         );
     }
 }

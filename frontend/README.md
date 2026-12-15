@@ -23,6 +23,7 @@ React and TypeScript storefront: catalog browsing, search, authentication, profi
 cd frontend
 npm install
 npm run dev
+npm run test   # Vitest: checkout order polling (waitForOrderStatus)
 ```
 
 | URL | Description |
@@ -65,6 +66,9 @@ Auth must allow CORS from the dev origin. Refresh token uses HttpOnly cookie on 
 ```bash
 npm run lint
 npm run build
+npm run test   # Vitest (see package.json)
 ```
 
-CI: frontend job in monorepo workflows when configured.
+CI: [.github/workflows/frontend.yml](../.github/workflows/frontend.yml) — oxlint, production build, and Vitest on push/PR when `frontend/` changes.
+
+**npm audit (dev):** run `npm audit fix` after dependency changes. Residual **dev-only** findings (as of last fix pass): `vitest` / `tinypool` / `@vitest/mocker` — resolving them requires `npm audit fix --force` (Vitest major bump). CI uses `npm audit --omit=dev --audit-level=high` on production deps only.

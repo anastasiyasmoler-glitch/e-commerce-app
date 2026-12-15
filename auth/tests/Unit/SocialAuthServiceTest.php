@@ -48,7 +48,10 @@ class SocialAuthServiceTest extends TestCase
     public function test_returns_user_found_by_email_when_provider_email_is_verified(): void
     {
         $existing = new User;
-        $existing->id = 4;
+        $existing->setRawAttributes([
+            'id' => 4,
+            'email_verified_at' => '2026-01-01 00:00:00',
+        ]);
 
         $users = Mockery::mock(SocialUserRepositoryInterface::class);
         $users->shouldReceive('findByProvider')->once()->andReturn(null);
@@ -69,6 +72,41 @@ class SocialAuthServiceTest extends TestCase
         );
 
         $this->assertSame($existing, $result);
+    }
+
+    public function test_does_not_link_when_local_account_email_is_unverified(): void
+    {
+        $existing = new User;
+        $existing->setRawAttributes([
+            'id' => 11,
+            'email_verified_at' => null,
+        ]);
+
+        $created = new User;
+        $created->id = 12;
+
+        $users = Mockery::mock(SocialUserRepositoryInterface::class);
+        $users->shouldReceive('findByProvider')->once()->andReturn(null);
+        $users->shouldReceive('findByEmail')->once()->with('ada@example.com')->andReturn($existing);
+        $users->shouldNotReceive('linkProvider');
+        $users->shouldReceive('createOAuthUser')
+            ->once()
+            ->with('Ada', 'ada@example.com', 'google', 'sub-1')
+            ->andReturn($created);
+        $users->shouldReceive('assignRole')->once()->with(12, 'customer');
+
+        $events = Mockery::mock(Dispatcher::class);
+        $events->shouldReceive('dispatch')->once();
+
+        $result = (new SocialAuthService($users, $events))->findOrCreateFromOAuth(
+            'Ada',
+            'ada@example.com',
+            'google',
+            'sub-1',
+            true,
+        );
+
+        $this->assertSame($created, $result);
     }
 
     public function test_does_not_link_by_email_when_provider_email_is_unverified(): void

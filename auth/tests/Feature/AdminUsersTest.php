@@ -102,8 +102,8 @@ class AdminUsersTest extends TestCase
             'name' => 'New User',
             'email' => 'new-user@example.com',
             'phone' => '375291111111',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => static::VALID_PASSWORD,
+            'password_confirmation' => static::VALID_PASSWORD,
         ])->assertCreated();
 
         $user = User::query()->where('email', 'new-user@example.com')->firstOrFail();
@@ -117,7 +117,7 @@ class AdminUsersTest extends TestCase
     {
         $login = $this->postJson('/login', [
             'email' => $user->email,
-            'password' => 'password',
+            'password' => static::VALID_PASSWORD,
         ]);
 
         $login->assertOk();

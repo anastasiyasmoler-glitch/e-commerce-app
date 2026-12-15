@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/search"
@@ -16,6 +17,7 @@ func handleSearch(w http.ResponseWriter, r *http.Request, svc *search.Service) {
 
 	result, err := svc.Search(r.Context(), params)
 	if err != nil {
+		slog.Error("search request failed", "err", err, "query", params.Query)
 		writeJSONError(w, http.StatusInternalServerError, "search failed")
 		return
 	}

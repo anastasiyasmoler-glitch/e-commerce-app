@@ -13,7 +13,7 @@ Consumer group: `recommendation-service-group`. Command: `php artisan kafka:cons
 | `product.unpublished` | Update publication metadata |
 | `stock.changed` | Update stock flags in projection |
 
-Payload fields align with Catalog Kafka contract (`product_id`, `store_id`, `name`, `description`, `category_id`, `attributes`, `price`, `is_published`, `in_stock`, etc.).
+Payload fields align with Catalog Kafka contract (`id` as product id, `store_id`, `name`, `description`, `category_id`, `attributes`, `price_cents`, `is_published`, `in_stock`, `catalog_version`, etc.).
 
 ## Published topics
 

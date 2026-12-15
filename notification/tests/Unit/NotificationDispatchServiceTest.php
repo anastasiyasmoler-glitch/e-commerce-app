@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Contracts\KafkaPublisherInterface;
 use App\Jobs\SendNotificationEmailJob;
+use App\Mail\OrderConfirmedMail;
 use App\Mail\UserRegisteredMail;
 use App\Models\NotificationLog;
 use App\Repositories\Contracts\NotificationLogRepositoryInterface;
@@ -22,8 +23,41 @@ class NotificationDispatchServiceTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_unknown_event_is_rejected(): void
+    public function test_deliver_uses_confirmed_template_for_legacy_order_paid_logs(): void
     {
+        $this->expectNotToPerformAssertions();
+
+        $log = $this->pendingLog();
+        $log->forceFill([
+            'event' => 'order.paid',
+            'recipient' => 'buyer@example.com',
+            'payload' => [
+                'order_id' => 42,
+                'total_cents' => 5000,
+                'currency' => 'USD',
+                'email' => 'buyer@example.com',
+            ],
+        ]);
+
+        $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
+        $logs->shouldReceive('findById')->once()->with('507f1f77bcf86cd799439011')->andReturn($log);
+        $logs->shouldReceive('markSent')->once()->with($log)->andReturn($log);
+
+        $mailer = Mockery::mock(Mailer::class);
+        $mailer->shouldReceive('send')->once()->with(Mockery::type(OrderConfirmedMail::class));
+
+        $service = new NotificationDispatchService(
+            $logs,
+            $mailer,
+            Mockery::mock(KafkaPublisherInterface::class),
+        );
+        $service->deliver('507f1f77bcf86cd799439011');
+    }
+
+    public function test_enqueue_rejects_order_paid_events(): void
+    {
+        Bus::fake();
+
         $service = new NotificationDispatchService(
             Mockery::mock(NotificationLogRepositoryInterface::class),
             Mockery::mock(Mailer::class),
@@ -32,55 +66,7 @@ class NotificationDispatchServiceTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
-        $service->dispatch('not.a.topic', 'a@b.c', []);
-    }
-
-    public function test_successful_send_marks_log_sent(): void
-    {
-        $log = $this->pendingLog();
-        $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
-        $logs->shouldReceive('createPending')->once()->andReturn($log);
-        $logs->shouldReceive('markSent')->once()->with($log)->andReturn($log);
-
-        $mailer = Mockery::mock(Mailer::class);
-        $mailer->shouldReceive('send')->once()->with(Mockery::type(UserRegisteredMail::class));
-
-        $kafka = Mockery::mock(KafkaPublisherInterface::class);
-        $kafka->shouldNotReceive('publish');
-
-        $service = new NotificationDispatchService($logs, $mailer, $kafka);
-        $result = $service->dispatch('user.registered', 'user@example.com', ['email' => 'user@example.com']);
-
-        $this->assertSame($log, $result);
-    }
-
-    public function test_retries_then_publishes_dlq(): void
-    {
-        $this->expectNotToPerformAssertions();
-
-        config(['kafka.max_attempts' => 3, 'kafka.backoff_base_ms' => 0]);
-
-        $log = $this->pendingLog();
-        $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
-        $logs->shouldReceive('createPending')->once()->andReturn($log);
-        $logs->shouldReceive('markFailed')->times(3)->andReturn($log);
-        $logs->shouldReceive('markDlq')->once()->with($log)->andReturn($log);
-
-        $mailer = Mockery::mock(Mailer::class);
-        $mailer->shouldReceive('send')->times(3)->andThrow(new RuntimeException('smtp down'));
-
-        $kafka = Mockery::mock(KafkaPublisherInterface::class);
-        $kafka->shouldReceive('publish')->once()->with(
-            'notifications.dlq',
-            Mockery::on(function (array $body) use ($log): bool {
-                return $body['event'] === 'user.registered'
-                    && $body['recipient'] === 'user@example.com'
-                    && $body['notification_log_id'] === (string) $log->getKey();
-            }),
-        );
-
-        $service = new NotificationDispatchService($logs, $mailer, $kafka);
-        $service->dispatch('user.registered', 'user@example.com', []);
+        $service->enqueue('order.paid', 'buyer@example.com', ['order_id' => 5, 'email' => 'buyer@example.com']);
     }
 
     public function test_enqueue_creates_pending_log_and_dispatches_job(): void
@@ -89,9 +75,10 @@ class NotificationDispatchServiceTest extends TestCase
 
         $log = $this->pendingLog();
         $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
+        $logs->shouldReceive('findInFlightOrSentByDedupeKey')->once()->andReturn(null);
         $logs->shouldReceive('createPending')
             ->once()
-            ->with('user.registered', 'email', 'user@example.com', ['name' => 'Ada'])
+            ->with('user.registered', 'email', 'user@example.com', ['name' => 'Ada'], Mockery::type('string'))
             ->andReturn($log);
 
         $mailer = Mockery::mock(Mailer::class);
@@ -145,6 +132,25 @@ class NotificationDispatchServiceTest extends TestCase
         $service->deliver('507f1f77bcf86cd799439011');
     }
 
+    public function test_after_delivery_failed_keeps_dlq_when_kafka_publish_fails(): void
+    {
+        $log = $this->deliverableLog();
+        $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
+        $logs->shouldReceive('findById')->once()->with('507f1f77bcf86cd799439011')->andReturn($log);
+        $logs->shouldReceive('markDlq')->once()->with($log)->andReturn($log);
+        $logs->shouldNotReceive('markFailed');
+        $logs->shouldReceive('noteDlqPublishFailure')->once()->with(
+            $log,
+            Mockery::on(fn (string $message): bool => str_contains($message, 'DLQ publish failed')),
+        )->andReturn($log);
+
+        $kafka = Mockery::mock(KafkaPublisherInterface::class);
+        $kafka->shouldReceive('publish')->once()->andThrow(new RuntimeException('kafka down'));
+
+        $service = new NotificationDispatchService($logs, Mockery::mock(Mailer::class), $kafka);
+        $service->afterDeliveryFailed('507f1f77bcf86cd799439011', skipDlqPublish: false);
+    }
+
     public function test_after_delivery_failed_publishes_dlq_when_not_replay(): void
     {
         $this->expectNotToPerformAssertions();
@@ -153,6 +159,7 @@ class NotificationDispatchServiceTest extends TestCase
         $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
         $logs->shouldReceive('findById')->once()->with('507f1f77bcf86cd799439011')->andReturn($log);
         $logs->shouldReceive('markDlq')->once()->with($log)->andReturn($log);
+        $logs->shouldNotReceive('noteDlqPublishFailure');
 
         $kafka = Mockery::mock(KafkaPublisherInterface::class);
         $kafka->shouldReceive('publish')->once()->with(
@@ -280,9 +287,10 @@ class NotificationDispatchServiceTest extends TestCase
         $log = $this->pendingLog();
         $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
         $logs->shouldReceive('findById')->once()->with('missing')->andReturn(null);
+        $logs->shouldReceive('findInFlightOrSentByDedupeKey')->once()->andReturn(null);
         $logs->shouldReceive('createPending')
             ->once()
-            ->with('user.registered', 'email', 'user@example.com', ['email' => 'user@example.com'])
+            ->with('user.registered', 'email', 'user@example.com', ['email' => 'user@example.com'], Mockery::type('string'))
             ->andReturn($log);
 
         $service = new NotificationDispatchService(
@@ -302,6 +310,29 @@ class NotificationDispatchServiceTest extends TestCase
             SendNotificationEmailJob::class,
             fn (SendNotificationEmailJob $job): bool => $job->skipDlqPublish === true,
         );
+    }
+
+    public function test_enqueue_returns_existing_log_when_dedupe_key_matches(): void
+    {
+        Bus::fake();
+
+        $existing = $this->deliverableLog();
+        $existing->forceFill(['status' => NotificationLog::STATUS_SENT]);
+
+        $logs = Mockery::mock(NotificationLogRepositoryInterface::class);
+        $logs->shouldReceive('findInFlightOrSentByDedupeKey')->once()->andReturn($existing);
+        $logs->shouldNotReceive('createPending');
+
+        $service = new NotificationDispatchService(
+            $logs,
+            Mockery::mock(Mailer::class),
+            Mockery::mock(KafkaPublisherInterface::class),
+        );
+
+        $result = $service->enqueue('user.registered', 'user@example.com', ['email' => 'user@example.com']);
+
+        $this->assertSame($existing, $result);
+        Bus::assertNothingDispatched();
     }
 
     public function test_unknown_event_is_rejected_on_enqueue(): void

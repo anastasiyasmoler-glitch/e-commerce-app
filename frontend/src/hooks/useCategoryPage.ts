@@ -7,6 +7,8 @@ import {
   parseCatalogListingParams,
   type CatalogPerPage,
 } from '@/lib/catalog/catalogListingParams'
+import { useCategoryMap } from '@/hooks/useCategories'
+import { categoryAncestors } from '@/lib/catalog/categoryTree'
 import { useCategoryListing } from '@/hooks/useProducts'
 
 export type CategoryPageStatus = 'loading' | 'no-store' | 'error' | 'ready' | 'unknown-category'
@@ -26,12 +28,16 @@ export function useCategoryPage() {
     [searchParams],
   )
 
+  const categoryMap = useCategoryMap(selectedStore?.id)
+
   const { roots, current, children, categoryBySlug, products, pageSize } = useCategoryListing(
     selectedStore?.id,
     slug,
     page,
     perPage,
   )
+
+  const breadcrumbTrail = categoryAncestors(current, categoryMap.data ?? new Map())
 
   const updateListingParams = useCallback(
     (mutator: (params: URLSearchParams) => void, resetPage = true) => {
@@ -127,5 +133,6 @@ export function useCategoryPage() {
     pageSize,
     facetLinks,
     subcategoryLinks,
+    breadcrumbTrail,
   }
 }

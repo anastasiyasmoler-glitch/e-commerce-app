@@ -1,10 +1,11 @@
 services:
   mongo:
     image: mongo:7
+    restart: unless-stopped
     volumes:
       - mongo_data:/data/db
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 5s
@@ -15,29 +16,40 @@ services:
   mail:
     image: mailhog/mailhog:v1.0.1
     ports:
-      - "8026:8025"
+      - "127.0.0.1:8026:8025"
     networks: [default]
 
   kafka:
     image: apache/kafka:3.9.1
+    restart: unless-stopped
     hostname: kafka
+    entrypoint: ["/bin/sh", "/opt/kafka-sasl-config/entrypoint-wrapper.sh"]
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENERS: SASL_PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: SASL_PLAINTEXT://kafka:9092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: SASL_PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:-local-kafka-sasl-password}
+      KAFKA_SASL_CONFIG_DIR: /opt/kafka-sasl-config
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+      - ./docker/kafka:/opt/kafka-sasl-config:ro
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 --command-config /tmp/kafka_client.properties >/dev/null 2>&1"]
       interval: 5s
       timeout: 10s
       retries: 20
@@ -46,11 +58,11 @@ services:
 
   back:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: notification/Dockerfile
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8443
       DB_CONNECTION: mongodb
       MONGODB_DSN: mongodb://mongo:27017
@@ -72,6 +84,9 @@ services:
       CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
+      # Dev-only named vendor cache; release overlay (COMPOSE_RELEASE=1) drops this mount — rebuild image after composer updates.
       - vendor:/var/www/html/vendor
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);\""]
@@ -93,13 +108,13 @@ services:
 
   consumer:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: notification/Dockerfile
     command: ["php", "artisan", "kafka:consume-notifications"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8443
       DB_CONNECTION: mongodb
       MONGODB_DSN: mongodb://mongo:27017
@@ -118,6 +133,8 @@ services:
       KAFKA_BROKERS: kafka:9092
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     depends_on:
       mongo:
@@ -130,13 +147,13 @@ services:
 
   queue:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: notification/Dockerfile
     command: ["php", "artisan", "queue:work", "database", "--sleep=1", "--max-time=3600"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8443
       DB_CONNECTION: mongodb
       MONGODB_DSN: mongodb://mongo:27017
@@ -155,6 +172,8 @@ services:
       KAFKA_BROKERS: kafka:9092
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     depends_on:
       mongo:
@@ -167,13 +186,13 @@ services:
 
   dlq-consumer:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: notification/Dockerfile
     command: ["php", "artisan", "kafka:consume-notifications-dlq"]
     restart: unless-stopped
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: https://localhost:8443
       DB_CONNECTION: mongodb
       MONGODB_DSN: mongodb://mongo:27017
@@ -192,6 +211,8 @@ services:
       KAFKA_BROKERS: kafka:9092
     volumes:
       - .:/var/www/html
+      - ../packages:/var/www/packages:ro
+      - ../packages/ecommerce-kafka-consume:/var/www/packages/ecommerce-kafka-consume:ro
       - vendor:/var/www/html/vendor
     depends_on:
       mongo:
@@ -214,9 +235,10 @@ services:
     build:
       context: ./docker/nginx
       dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
-      - "8081:80"
-      - "8443:443"
+      - "127.0.0.1:8081:80"
+      - "127.0.0.1:8443:443"
     volumes:
       - ./public:/var/www/html/public
       - ./docker/nginx/certs:/etc/nginx/certs
@@ -237,3 +259,4 @@ networks:
 volumes:
   vendor:
   mongo_data:
+  kafka_data:

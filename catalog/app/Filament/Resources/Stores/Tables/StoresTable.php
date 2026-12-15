@@ -1,12 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Stores\Tables;
 
+use App\Models\Store;
+use App\Services\DeleteStoreService;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 
 class StoresTable
 {
@@ -35,7 +40,11 @@ class StoresTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->action(function (Collection $records): void {
+                            $service = app(DeleteStoreService::class);
+                            $records->each(fn (Store $store) => $service->delete($store));
+                        }),
                 ]),
             ]);
     }

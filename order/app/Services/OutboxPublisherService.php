@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Kafka\LonglangKafkaPublisher;
@@ -38,13 +40,27 @@ class OutboxPublisherService
                 $sent++;
             } catch (Throwable $exception) {
                 $this->outbox->markFailed($message, $exception->getMessage());
+                $message->refresh();
 
-                Log::warning('Order outbox publish failed', [
-                    'outbox_id' => $message->id,
-                    'topic' => $message->topic,
-                    'attempts' => $message->attempts,
-                    'error' => $exception->getMessage(),
-                ]);
+                if ($message->dead_at !== null) {
+                    Log::error('Order outbox message marked dead', [
+                        'outbox_id' => $message->id,
+                        'topic' => $message->topic,
+                        'attempts' => $message->attempts,
+                        'error' => $exception->getMessage(),
+                    ]);
+                } else {
+                    Log::warning('Order outbox publish failed', [
+                        'outbox_id' => $message->id,
+                        'topic' => $message->topic,
+                        'attempts' => $message->attempts,
+                        'error' => $exception->getMessage(),
+                        'retry_after' => $message->locked_until?->toIso8601String(),
+                        'backoff_seconds' => $message->locked_until !== null
+                            ? max(0, now()->diffInSeconds($message->locked_until, false))
+                            : null,
+                    ]);
+                }
             }
         }
 

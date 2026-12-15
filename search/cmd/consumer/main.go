@@ -3,15 +3,20 @@ package main
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/config"
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/indexing"
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/kafka"
 	"github.com/anastasiyasmoler-glitch/e-commerce-app/search/internal/opensearch"
+	kafkago "github.com/segmentio/kafka-go"
 )
 
 func main() {
@@ -27,17 +32,33 @@ func main() {
 	bootstrapCtx, cancelBootstrap := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancelBootstrap()
 
-	if err := osClient.EnsureProductsIndex(bootstrapCtx); err != nil {
-		slog.Error("opensearch products index bootstrap failed", "err", err)
-		os.Exit(1)
-	}
-	if err := osClient.EnsureCategoriesIndex(bootstrapCtx); err != nil {
-		slog.Error("opensearch categories index bootstrap failed", "err", err)
+	if err := opensearch.BootstrapIndices(bootstrapCtx, osClient); err != nil {
+		slog.Error("opensearch index bootstrap failed", "err", err)
 		os.Exit(1)
 	}
 
 	handler := indexing.NewHandler(osClient, osClient)
-	consumer := kafka.NewConsumer(cfg.KafkaBrokers, cfg.KafkaConsumerGroup, config.KafkaConsumeTopicsFromEnv())
+	startOffset := kafkago.FirstOffset
+	if cfg.KafkaStartOffset == "last" {
+		startOffset = kafkago.LastOffset
+	}
+	consumer := kafka.NewConsumerWithOffset(
+		cfg.KafkaBrokers,
+		cfg.KafkaConsumerGroup,
+		config.KafkaConsumeTopicsFromEnv(),
+		startOffset,
+	)
+
+	if metricsAddr := strings.TrimSpace(os.Getenv("METRICS_ADDR")); metricsAddr != "" {
+		go func() {
+			mux := http.NewServeMux()
+			mux.Handle("/metrics", promhttp.Handler())
+			slog.Info("consumer metrics listening", "addr", metricsAddr)
+			if err := http.ListenAndServe(metricsAddr, mux); err != nil && err != http.ErrServerClosed {
+				slog.Error("consumer metrics server failed", "err", err)
+			}
+		}()
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

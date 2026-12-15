@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use Database\Seeders\CatalogSeeder;
@@ -14,6 +16,12 @@ class ResetDemoCatalogCommand extends Command
 
     public function handle(): int
     {
+        if (app()->environment('production') || config('catalog.allow_demo_reset') === false) {
+            $this->error('catalog:reset-demo-catalog is disabled in production and release builds.');
+
+            return self::FAILURE;
+        }
+
         $this->warn('This deletes all catalog stores, products, and related rows.');
 
         $this->call('db:seed', [

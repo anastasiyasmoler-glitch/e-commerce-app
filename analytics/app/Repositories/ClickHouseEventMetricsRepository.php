@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use App\Contracts\Repositories\EventMetricsRepositoryInterface;
@@ -89,7 +91,9 @@ class ClickHouseEventMetricsRepository implements EventMetricsRepositoryInterfac
         $shipped = (int) ($row['shipped'] ?? 0);
         $completed = (int) ($row['completed'] ?? 0);
         $cancelled = (int) ($row['cancelled'] ?? 0);
-        $revenueCents = (int) ($row['revenue_cents'] ?? 0);
+        $netRevenue = $this->netRevenueTotals($from, $to);
+        $revenueCents = $netRevenue['revenue_cents'];
+        $netPaid = $netRevenue['net_paid'];
 
         $currencyRow = $this->clickHouse->make()->select(
             <<<'SQL'
@@ -99,6 +103,13 @@ class ClickHouseEventMetricsRepository implements EventMetricsRepositoryInterfac
               AND occurred_at >= {from:DateTime64(3)}
               AND occurred_at <= {to:DateTime64(3)}
               AND JSONExtractString(payload, 'currency') != ''
+              AND JSONExtractUInt(payload, 'order_id') NOT IN (
+                SELECT JSONExtractUInt(payload, 'order_id')
+                FROM events_raw
+                WHERE topic = 'order.cancelled'
+                  AND occurred_at >= {from:DateTime64(3)}
+                  AND occurred_at <= {to:DateTime64(3)}
+              )
             SQL,
             [
                 'from' => $this->formatDateTime($from),
@@ -112,7 +123,43 @@ class ClickHouseEventMetricsRepository implements EventMetricsRepositoryInterfac
 
         $revenueByDayRows = $this->clickHouse->make()->select(
             <<<'SQL'
-            SELECT day, sum(revenue_cents) AS revenue_cents
+            SELECT
+                toDate(occurred_at) AS day,
+                sum(JSONExtractInt(payload, 'total_cents')) AS revenue_cents
+            FROM events_raw
+            WHERE topic = 'order.paid'
+              AND occurred_at >= {from:DateTime64(3)}
+              AND occurred_at <= {to:DateTime64(3)}
+              AND JSONExtractUInt(payload, 'order_id') NOT IN (
+                SELECT JSONExtractUInt(payload, 'order_id')
+                FROM events_raw
+                WHERE topic = 'order.cancelled'
+                  AND occurred_at >= {from:DateTime64(3)}
+                  AND occurred_at <= {to:DateTime64(3)}
+              )
+            GROUP BY day
+            ORDER BY day
+            SQL,
+            [
+                'from' => $this->formatDateTime($from),
+                'to' => $this->formatDateTime($to),
+            ],
+        )->rows();
+
+        $revenueByDay = [];
+        foreach ($revenueByDayRows as $dayRow) {
+            $revenueByDay[] = [
+                'date' => (string) $dayRow['day'],
+                'revenue_cents' => (int) $dayRow['revenue_cents'],
+            ];
+        }
+
+        $ordersByDayRows = $this->clickHouse->make()->select(
+            <<<'SQL'
+            SELECT
+                day,
+                sum(created) AS created,
+                sum(paid) AS paid
             FROM orders_daily
             WHERE day >= {from:Date}
               AND day <= {to:Date}
@@ -125,11 +172,12 @@ class ClickHouseEventMetricsRepository implements EventMetricsRepositoryInterfac
             ],
         )->rows();
 
-        $revenueByDay = [];
-        foreach ($revenueByDayRows as $dayRow) {
-            $revenueByDay[] = [
+        $ordersByDay = [];
+        foreach ($ordersByDayRows as $dayRow) {
+            $ordersByDay[] = [
                 'date' => (string) $dayRow['day'],
-                'revenue_cents' => (int) $dayRow['revenue_cents'],
+                'created' => (int) $dayRow['created'],
+                'paid' => (int) $dayRow['paid'],
             ];
         }
 
@@ -142,9 +190,10 @@ class ClickHouseEventMetricsRepository implements EventMetricsRepositoryInterfac
             'conversion_rate' => $created > 0 ? round($paid / $created, 4) : null,
             'completion_rate' => $created > 0 ? round($completed / $created, 4) : null,
             'revenue_cents' => $revenueCents,
-            'average_order_value_cents' => $paid > 0 ? (int) round($revenueCents / $paid) : null,
+            'average_order_value_cents' => $netPaid > 0 ? (int) round($revenueCents / $netPaid) : null,
             'currency' => $currency,
             'revenue_by_day' => $revenueByDay,
+            'orders_by_day' => $ordersByDay,
         ];
     }
 
@@ -238,6 +287,40 @@ class ClickHouseEventMetricsRepository implements EventMetricsRepositoryInterfac
             'top_queries' => $topQueries,
             'zero_result_total' => (int) ($zeroRow['zero_result_total'] ?? 0),
             'zero_result_queries' => $zeroResultQueries,
+        ];
+    }
+
+    /**
+     * @return array{revenue_cents: int, net_paid: int}
+     */
+    private function netRevenueTotals(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $row = $this->clickHouse->make()->select(
+            <<<'SQL'
+            SELECT
+                sum(JSONExtractInt(payload, 'total_cents')) AS revenue_cents,
+                count() AS net_paid
+            FROM events_raw
+            WHERE topic = 'order.paid'
+              AND occurred_at >= {from:DateTime64(3)}
+              AND occurred_at <= {to:DateTime64(3)}
+              AND JSONExtractUInt(payload, 'order_id') NOT IN (
+                SELECT JSONExtractUInt(payload, 'order_id')
+                FROM events_raw
+                WHERE topic = 'order.cancelled'
+                  AND occurred_at >= {from:DateTime64(3)}
+                  AND occurred_at <= {to:DateTime64(3)}
+              )
+            SQL,
+            [
+                'from' => $this->formatDateTime($from),
+                'to' => $this->formatDateTime($to),
+            ],
+        )->fetchOne();
+
+        return [
+            'revenue_cents' => (int) ($row['revenue_cents'] ?? 0),
+            'net_paid' => (int) ($row['net_paid'] ?? 0),
         ];
     }
 

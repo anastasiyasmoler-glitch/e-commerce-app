@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
 use App\Contracts\Auth\TokenIssuer;
+use App\Exceptions\InvalidRefreshTokenException;
 use App\Http\Controllers\Controller;
 use App\Http\Cookies\RefreshTokenCookie;
 use App\Http\Requests\Api\LoginRequest;
@@ -10,6 +13,7 @@ use App\Http\Requests\Api\RegisterRequest;
 use App\Http\Responses\TokenResponse;
 use App\Models\User;
 use App\Services\AuthService;
+use Ecommerce\GatewayTrust\GatewayIdentityHmac;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -43,6 +47,10 @@ class AuthController extends Controller
     {
         $refreshToken = (string) $request->cookie($this->refreshCookie->name(), '');
 
+        if ($refreshToken === '') {
+            throw new InvalidRefreshTokenException;
+        }
+
         return $this->tokenResponse->make($this->auth->refresh($refreshToken));
     }
 
@@ -73,7 +81,7 @@ class AuthController extends Controller
         $bearer = $request->bearerToken();
 
         if ($bearer === null || $bearer === '') {
-            return response()->noContent();
+            abort(401);
         }
 
         $user = $this->issuer->userFromAccessToken($bearer);
@@ -131,10 +139,23 @@ class AuthController extends Controller
     {
         $roles = $user->getRoleNames()->values()->all();
 
-        return response()->noContent()
+        $email = (string) $user->email;
+        $roleCsv = implode(',', $roles);
+        $secret = (string) config('gateway.trust_secret');
+
+        $response = response()->noContent()
             ->header('X-Auth-User-Id', (string) $user->id)
-            ->header('X-Auth-User-Email', (string) $user->email)
+            ->header('X-Auth-User-Email', $email)
             ->header('X-Auth-User-Name', (string) $user->name)
-            ->header('X-Auth-User-Roles', implode(',', $roles));
+            ->header('X-Auth-User-Roles', $roleCsv);
+
+        if ($secret !== '') {
+            $response->header(
+                'X-Gateway-Trust',
+                GatewayIdentityHmac::sign($secret, (int) $user->id, $email, $roleCsv),
+            );
+        }
+
+        return $response;
     }
 }

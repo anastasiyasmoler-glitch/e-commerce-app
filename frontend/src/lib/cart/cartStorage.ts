@@ -1,6 +1,10 @@
 import type { CartLine } from '@/lib/cart/types'
 
-const STORAGE_KEY = 'domo-storefront-cart-v1'
+const STORAGE_PREFIX = 'domo-storefront-cart-v1'
+
+export function cartStorageKey(ownerKey: string): string {
+  return `${STORAGE_PREFIX}:${ownerKey}`
+}
 
 function isCartLine(value: unknown): value is CartLine {
   if (!value || typeof value !== 'object') {
@@ -27,13 +31,13 @@ function isCartLine(value: unknown): value is CartLine {
   )
 }
 
-export function readCartLinesFromStorage(): CartLine[] {
+export function readCartLinesFromStorage(ownerKey: string): CartLine[] {
   if (typeof window === 'undefined') {
     return []
   }
 
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = window.localStorage.getItem(cartStorageKey(ownerKey))
     if (!raw) {
       return []
     }
@@ -49,13 +53,13 @@ export function readCartLinesFromStorage(): CartLine[] {
   }
 }
 
-export function writeCartLinesToStorage(lines: CartLine[]): void {
+export function writeCartLinesToStorage(ownerKey: string, lines: CartLine[]): void {
   if (typeof window === 'undefined') {
     return
   }
 
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
+    window.localStorage.setItem(cartStorageKey(ownerKey), JSON.stringify(lines))
   } catch {
     // Quota or private mode — ignore; in-memory cart still works this session.
   }

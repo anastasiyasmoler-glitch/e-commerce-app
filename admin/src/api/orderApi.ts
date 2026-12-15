@@ -12,6 +12,7 @@ export type OrderApiItem = {
 export type OrderApiRecord = {
   id: number
   user_id: number
+  user_email: string | null
   status: string
   total_cents: number
   currency: string
@@ -38,9 +39,17 @@ export const orderKeys = {
   detail: (id: number) => ['orders', 'detail', id] as const,
 }
 
-export async function listOrders(page = 1, perPage = 20): Promise<OrderListResponse> {
+export async function listOrders(
+  page = 1,
+  perPage = 20,
+  status?: string,
+): Promise<OrderListResponse> {
   const { data } = await http.get<OrderListResponse>('/api/orders', {
-    params: { page, per_page: perPage },
+    params: {
+      page,
+      per_page: perPage,
+      ...(status && status !== 'all' ? { status } : {}),
+    },
   })
 
   return data
@@ -77,5 +86,15 @@ export async function cancelOrder(id: number, reason?: string): Promise<OrderApi
     reason,
   })
 
+  return data.data
+}
+
+export async function shipOrder(id: number): Promise<OrderApiRecord> {
+  const { data } = await http.post<{ data: OrderApiRecord }>(`/api/orders/${id}/ship`)
+  return data.data
+}
+
+export async function completeOrder(id: number): Promise<OrderApiRecord> {
+  const { data } = await http.post<{ data: OrderApiRecord }>(`/api/orders/${id}/complete`)
   return data.data
 }

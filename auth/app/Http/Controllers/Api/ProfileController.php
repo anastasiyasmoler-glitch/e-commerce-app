@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -8,11 +10,13 @@ use App\Http\Requests\Api\DeleteProfileRequest;
 use App\Http\Requests\Api\UpdatePasswordRequest;
 use App\Http\Requests\Api\UpdateProfileRequest;
 use App\Http\Requests\Api\VerifyEmailRequest;
+use App\Mail\EmailVerificationMail;
 use App\Models\User;
 use App\Services\AuthService;
 use App\Services\ProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class ProfileController extends Controller
 {
@@ -62,7 +66,8 @@ class ProfileController extends Controller
         /** @var User $user */
         $user = $request->user('api');
 
-        $this->profiles->createEmailVerificationToken($user);
+        $token = $this->profiles->createEmailVerificationToken($user);
+        Mail::to($user->email)->send(new EmailVerificationMail($token));
 
         return response()->json(['message' => 'Verification code sent.']);
     }

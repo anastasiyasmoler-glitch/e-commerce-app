@@ -18,6 +18,7 @@ Thumbs.db
 *.log
 .phpunit.result.cache
 .phpunit.cache
+.go-path/
 
 catalog/docker/nginx/certs/*.pem
 catalog/docker/nginx/certs/*.key
@@ -26,3 +27,21 @@ catalog/docker/nginx/certs/*.key
 auth/docker/nginx/certs/*.pem
 auth/docker/nginx/certs/*.key
 !auth/docker/nginx/certs/.gitkeep
+order/docker/nginx/certs/*.pem
+order/docker/nginx/certs/*.key
+!order/docker/nginx/certs/.gitkeep
+analytics/docker/nginx/certs/*.pem
+analytics/docker/nginx/certs/*.key
+!analytics/docker/nginx/certs/.gitkeep
+notification/docker/nginx/certs/*.pem
+notification/docker/nginx/certs/*.key
+!notification/docker/nginx/certs/.gitkeep
+search/docker/nginx/certs/*.pem
+search/docker/nginx/certs/*.key
+!search/docker/nginx/certs/.gitkeep
+recommendation/docker/nginx/certs/*.pem
+recommendation/docker/nginx/certs/*.key
+!recommendation/docker/nginx/certs/.gitkeep
+
+# Monorepo-internal notes (review checklists); not for GitHub. Service OpenAPI stays in */docs/.
+/docs/

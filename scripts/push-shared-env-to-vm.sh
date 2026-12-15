@@ -29,8 +29,12 @@ echo "Creating shared dirs on $USER@$HOST ..."
 ssh "$USER@$HOST" "mkdir -p $(printf '%s ' "${SERVICES[@]/#/$REMOTE_ROOT/shared/}")"
 
 for svc in "${SERVICES[@]}"; do
+  src="$ROOT/$svc/.env"
+  if [ -n "$(tail -c1 "$src" 2>/dev/null || true)" ]; then
+    printf '\n' >>"$src"
+  fi
   echo "scp $svc/.env -> $REMOTE_ROOT/shared/$svc/.env"
-  scp "$ROOT/$svc/.env" "$USER@$HOST:$REMOTE_ROOT/shared/$svc/.env"
+  scp "$src" "$USER@$HOST:$REMOTE_ROOT/shared/$svc/.env"
 done
 
 echo "Patching APP_URL / OAuth redirect for gateway $GATEWAY ..."
@@ -41,14 +45,20 @@ for f in "$REMOTE_ROOT"/shared/{auth,notification,catalog,order,analytics,recomm
   if grep -q '^APP_URL=' "$f"; then
     sed -i "s|^APP_URL=.*|APP_URL=${GATEWAY}|" "$f"
   fi
+  if grep -q '^APP_ENV=' "$f"; then
+    sed -i 's/^APP_ENV=.*/APP_ENV=production/' "$f"
+  else
+    echo 'APP_ENV=production' >>"$f"
+  fi
+  if grep -q '^APP_DEBUG=' "$f"; then
+    sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' "$f"
+  else
+    echo 'APP_DEBUG=false' >>"$f"
+  fi
 done
 catalog_env="$REMOTE_ROOT/shared/catalog/.env"
 if [ -f "$catalog_env" ] && grep -q '^AWS_URL=' "$catalog_env"; then
   sed -i "s|^AWS_URL=.*|AWS_URL=${GATEWAY}/product-images|" "$catalog_env"
-fi
-auth_env="$REMOTE_ROOT/shared/auth/.env"
-if [ -f "$auth_env" ] && grep -q '^GOOGLE_REDIRECT_URI=' "$auth_env"; then
-  sed -i "s|^GOOGLE_REDIRECT_URI=.*|GOOGLE_REDIRECT_URI=${GATEWAY}/auth/google/callback|" "$auth_env"
 fi
 REMOTE
 

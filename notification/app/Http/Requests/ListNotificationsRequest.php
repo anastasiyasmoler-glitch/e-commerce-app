@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Data\NotificationHistoryFilters;
@@ -11,7 +13,15 @@ class ListNotificationsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $raw = $this->attributes->get('auth_user_roles');
+
+        if (! is_string($raw) || trim($raw) === '') {
+            return false;
+        }
+
+        $roles = array_values(array_filter(array_map('trim', explode(',', $raw))));
+
+        return in_array('admin', $roles, true) || in_array('analyst', $roles, true);
     }
 
     /**
@@ -29,6 +39,8 @@ class ListNotificationsRequest extends FormRequest
             'recipient' => ['sometimes', 'nullable', 'string', 'max:255'],
             'from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'to' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
         ];
     }
 
@@ -42,6 +54,8 @@ class ListNotificationsRequest extends FormRequest
             recipient: isset($validated['recipient']) ? trim((string) $validated['recipient']) : null,
             from: isset($validated['from']) ? (string) $validated['from'] : null,
             to: isset($validated['to']) ? (string) $validated['to'] : null,
+            page: isset($validated['page']) ? (int) $validated['page'] : 1,
+            perPage: isset($validated['per_page']) ? (int) $validated['per_page'] : 25,
         );
     }
 }

@@ -1,16 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Kafka;
 
+use Ecommerce\KafkaConsume\SharedKafkaProducer;
+use Ecommerce\KafkaPublish\KafkaEventPartitionKey;
 use JsonException;
-use longlang\phpkafka\Producer\Producer;
-use longlang\phpkafka\Producer\ProducerConfig;
 
 /**
  * Publishes to Kafka topics (topic column = Kafka topic name in this monorepo).
  */
 class LonglangKafkaPublisher
 {
+    private ?SharedKafkaProducer $producer = null;
+
     /**
      * @param  array<string, mixed>  $body
      *
@@ -18,18 +22,21 @@ class LonglangKafkaPublisher
      */
     public function publish(string $topic, array $body, ?string $key = null): void
     {
-        $config = new ProducerConfig;
-        $config->setBootstrapServer((string) config('kafka.brokers'));
-        $config->setUpdateBrokers(true);
-        $config->setAcks(-1);
+        $messageKey = $key ?? KafkaEventPartitionKey::for($topic, $body) ?? $topic;
+        $this->producer()->send($topic, json_encode($body, JSON_THROW_ON_ERROR), $messageKey);
+    }
 
-        $producer = new Producer($config);
+    public function close(): void
+    {
+        $this->producer = null;
+    }
 
-        try {
-            $messageKey = $key ?? (string) ($body['order_id'] ?? $body['product_id'] ?? $topic);
-            $producer->send($topic, json_encode($body, JSON_THROW_ON_ERROR), $messageKey);
-        } finally {
-            $producer->close();
+    private function producer(): SharedKafkaProducer
+    {
+        if ($this->producer === null) {
+            $this->producer = new SharedKafkaProducer(config('kafka'));
         }
+
+        return $this->producer;
     }
 }

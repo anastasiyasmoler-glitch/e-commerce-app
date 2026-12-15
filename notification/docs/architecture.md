@@ -30,17 +30,17 @@ flowchart TB
 ```mermaid
 sequenceDiagram
   participant Client
-  participant Nginx
+  participant GW as Auth gateway
   participant API as Notification API
-  participant Auth
 
-  Client->>Nginx: GET /api/notifications + JWT
-  Nginx->>Auth: auth_request
-  Auth-->>Nginx: identity headers
-  Nginx->>API: Forward request
-  API->>Auth: GET /me (HTTP client)
+  Client->>GW: GET /api/notifications + JWT
+  GW->>GW: Validate JWT
+  GW->>API: Forward with X-Auth-User-* headers
+  API->>API: TrustGatewayUser middleware
   API-->>Client: JSON history
 ```
+
+Notification does not call Auth `GET /me` per history request; staff identity arrives from gateway-injected headers (`TrustGatewayUser`).
 
 ## Runtime
 

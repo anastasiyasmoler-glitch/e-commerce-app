@@ -1,7 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { catalogKeys, fetchProducts, type CatalogProductsParams } from '@/api/catalogApi'
-import { findCategoryBySlug } from '@/lib/catalog/categoryBySlug'
-import { useCategories } from './useCategories'
+import {
+  catalogKeys,
+  fetchProducts,
+  type CatalogProductsParams,
+} from '@/api/catalogApi'
+import { useCategories, useCategoryBySlug } from './useCategories'
 
 export function useProducts(
   storeId: number | undefined,
@@ -23,15 +26,19 @@ export function useCategoryListing(
   perPage: number,
 ) {
   const roots = useCategories(storeId)
+  const slugCategory = useCategoryBySlug(storeId, slug)
 
-  const categoryBySlug = useQuery({
-    queryKey: ['catalog', 'category-by-slug', storeId, slug ?? ''],
-    queryFn: () => findCategoryBySlug(storeId!, slug!),
-    enabled: storeId !== undefined && Boolean(slug),
+  const current = slug === undefined ? null : (slugCategory.data ?? null)
+
+  const categoryBySlug = {
+    isLoading: Boolean(slug) && slugCategory.isLoading,
+    isSuccess: !slug || slugCategory.isSuccess,
+    data: slug && slugCategory.isSuccess ? current : undefined,
+  }
+
+  const children = useCategories(storeId, slug === undefined ? null : current?.id ?? null, {
+    enabled: storeId !== undefined && (slug === undefined || current != null),
   })
-
-  const current = slug ? (categoryBySlug.data ?? null) : null
-  const children = useCategories(storeId, current?.id ?? null)
 
   const categoryId = current?.id
 
@@ -44,6 +51,7 @@ export function useCategoryListing(
     queryFn: () =>
       fetchProducts(storeId!, {
         category_id: categoryId,
+        include_descendants: true,
         page,
         per_page: perPage,
       }),

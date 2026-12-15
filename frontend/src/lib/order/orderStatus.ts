@@ -1,3 +1,5 @@
+import { formatMoney } from '@/lib/money/formatMoney'
+
 const STATUS_LABELS: Record<string, string> = {
   created: 'Created',
   stock_reserved: 'Stock reserved',
@@ -14,14 +16,18 @@ export function orderStatusLabel(status: string): string {
   return STATUS_LABELS[status] ?? status
 }
 
-export function formatOrderMoney(cents: number, currency: string): string {
-  const amount = cents / 100
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency || 'USD',
-    }).format(amount)
-  } catch {
-    return `$${amount.toFixed(2)}`
+/** Softer copy on order confirmation (avoids duplicating the pay CTA). */
+export function orderConfirmationStatusLabel(
+  status: string,
+  returnedFromStripe: boolean,
+): string {
+  if (status === 'payment_pending') {
+    return returnedFromStripe ? 'Confirming payment' : 'Awaiting payment'
   }
+
+  return orderStatusLabel(status)
+}
+
+export function formatOrderMoney(cents: number, currency: string): string {
+  return formatMoney(cents, currency)
 }
