@@ -66,12 +66,16 @@ trait SeedsCatalogDemo
             $attributeMap = $item['attributes'] ?? $this->defaultAttributesForCategory($item['cat'], $item['slug']);
             $this->syncProductAttributes($store, $product, $attributeMap);
 
-            Stock::query()->create([
-                'product_id' => $product->id,
-                'store_id' => $store->id,
-                'quantity' => $item['qty'],
-                'reserved' => $item['res'],
-            ]);
+            Stock::query()->updateOrCreate(
+                [
+                    'product_id' => $product->id,
+                    'store_id' => $store->id,
+                ],
+                [
+                    'quantity' => $item['qty'],
+                    'reserved' => $item['res'],
+                ],
+            );
         }
     }
 

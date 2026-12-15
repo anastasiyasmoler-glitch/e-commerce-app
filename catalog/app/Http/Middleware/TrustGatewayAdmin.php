@@ -55,7 +55,8 @@ class TrustGatewayAdmin
 
         Auth::login($user);
         $request->session()->put('filament_gateway_admin', true);
-        $request->session()->put('filament_gateway_user_id', (int) $userId);
+        // Catalog User id (not Auth-service id) — gateway user ids do not match Filament users.
+        $request->session()->put('filament_gateway_user_id', $user->id);
 
         if ($request->query->has('token')) {
             $cleanQuery = $request->query->all();
@@ -74,7 +75,7 @@ class TrustGatewayAdmin
 
         return Auth::check()
             && $request->session()->get('filament_gateway_admin') === true
-            && is_int($gatewayUserId)
-            && Auth::id() === $gatewayUserId;
+            && is_numeric($gatewayUserId)
+            && (int) Auth::id() === (int) $gatewayUserId;
     }
 }

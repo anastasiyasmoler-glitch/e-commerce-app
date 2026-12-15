@@ -42,7 +42,10 @@ class RecheckFilamentGatewayAdmin
 
     private function requestHasGatewayIdentityHeaders(Request $request): bool
     {
-        return $request->headers->has('X-Auth-User-Id')
-            || $request->headers->has('X-Gateway-Trust');
+        $userId = trim((string) $request->header('X-Auth-User-Id', ''));
+        $trust = trim((string) $request->header('X-Gateway-Trust', ''));
+
+        // Gateway nginx clears identity on GET /catalog-admin by sending empty headers.
+        return $userId !== '' || $trust !== '';
     }
 }

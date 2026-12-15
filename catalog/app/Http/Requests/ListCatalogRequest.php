@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ListCatalogRequest extends FormRequest
 {
@@ -44,11 +45,25 @@ class ListCatalogRequest extends FormRequest
      */
     public function rules(): array
     {
+        $storeId = $this->input('store_id');
+
         return [
             'store_id' => ['required', 'integer', 'exists:stores,id'],
-            'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'parent_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('categories', 'id')->where(
+                    fn ($query) => $query->where('store_id', $storeId),
+                ),
+            ],
             'slug' => ['nullable', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'category_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('categories', 'id')->where(
+                    fn ($query) => $query->where('store_id', $storeId),
+                ),
+            ],
             'include_descendants' => ['sometimes', 'boolean'],
             'page' => ['nullable', 'integer', 'min:1', 'max:500'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],

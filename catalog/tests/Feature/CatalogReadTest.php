@@ -285,6 +285,21 @@ class CatalogReadTest extends TestCase
             ->assertJsonPath('data.0.id', $straight->id);
     }
 
+    public function test_categories_rejects_parent_id_from_another_store(): void
+    {
+        $first = Store::query()->create(['name' => 'Nordic Home', 'slug' => 'nordic-home']);
+        $second = Store::query()->create(['name' => 'Cozy Storage', 'slug' => 'cozy-storage']);
+        $sofas = Category::query()->create([
+            'store_id' => $first->id,
+            'name' => 'Sofas',
+            'slug' => 'sofas',
+        ]);
+
+        $this->getJson('/categories?store_id='.$second->id.'&parent_id='.$sofas->id)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['parent_id']);
+    }
+
     public function test_products_list_requires_store_id(): void
     {
         $this->getJson('/products')->assertUnprocessable();
