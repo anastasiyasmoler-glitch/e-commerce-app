@@ -1,16 +1,28 @@
 import { useQuery } from '@tanstack/react-query'
-import { catalogKeys, fetchCategories } from '@/api/catalogApi'
+import { catalogKeys, fetchCategories, fetchCategoryBySlug } from '@/api/catalogApi'
 import {
   categoryNameMap,
   fetchCategoryMap,
   type CategoryMap,
 } from '@/lib/catalog/categoryTree'
 
-export function useCategories(storeId: number | undefined, parentId?: number | null) {
+export function useCategories(
+  storeId: number | undefined,
+  parentId?: number | null,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: catalogKeys.categories(storeId, parentId),
-    queryFn: () => fetchCategories(storeId!, parentId),
-    enabled: storeId !== undefined,
+    queryFn: () => fetchCategories(storeId!, parentId ?? null),
+    enabled: (options?.enabled ?? true) && storeId !== undefined,
+  })
+}
+
+export function useCategoryBySlug(storeId: number | undefined, slug: string | undefined) {
+  return useQuery({
+    queryKey: catalogKeys.categoryBySlug(storeId, slug),
+    queryFn: () => fetchCategoryBySlug(storeId!, slug!),
+    enabled: storeId !== undefined && slug !== undefined && slug.length > 0,
   })
 }
 

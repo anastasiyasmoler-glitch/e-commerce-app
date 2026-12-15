@@ -1,7 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { ContentLoader } from '@/components/ui/loading-screen'
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge'
 import { useOrdersPage } from '@/hooks/useOrdersPage'
 import { formatDateTime } from '@/lib/datetime/formatDateTime'
@@ -10,31 +9,48 @@ import { orderPath } from '@/paths'
 import { apiErrorMessage } from '@/api/http'
 import { cn } from '@/lib/utils'
 
+function OrderListSkeleton() {
+  return (
+    <ul className="divide-y divide-line rounded-[12px] border border-line" aria-hidden>
+      {[1, 2, 3].map((row) => (
+        <li key={row} className="flex flex-wrap items-center justify-between gap-4 p-4">
+          <div className="space-y-2">
+            <div className="h-4 w-24 animate-pulse rounded bg-line" />
+            <div className="h-3 w-36 animate-pulse rounded bg-line" />
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="h-6 w-20 animate-pulse rounded bg-line" />
+            <div className="h-4 w-16 animate-pulse rounded bg-line" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function ProfileOrdersPage() {
   const orders = useOrdersPage()
   const initialLoading =
     orders.query.isLoading || (orders.query.isPending && orders.orders.length === 0)
   const pageRefetching = orders.query.isFetching && !initialLoading
 
-  if (initialLoading) {
-    return <ContentLoader label="Loading orders…" />
-  }
-
-  if (orders.query.isError) {
-    return <p className="text-danger">{apiErrorMessage(orders.query.error)}</p>
-  }
-
   return (
     <div>
-      <h2 className="mb-6 font-display text-[28px] font-medium">My orders</h2>
+      <h2 className="mb-6 font-display text-[28px] font-medium tracking-[-0.02em]">My orders</h2>
 
-      {orders.orders.length === 0 ? (
+      {initialLoading ? (
+        <div role="status" aria-live="polite" aria-label="Loading orders">
+          <OrderListSkeleton />
+        </div>
+      ) : orders.query.isError ? (
+        <p className="text-danger">{apiErrorMessage(orders.query.error)}</p>
+      ) : orders.orders.length === 0 ? (
         <p className="text-muted">You have not placed any orders yet.</p>
       ) : (
         <ul
           className={cn(
             'divide-y divide-line rounded-[12px] border border-line transition-opacity',
-            pageRefetching && 'pointer-events-none opacity-50',
+            pageRefetching && 'opacity-80',
           )}
         >
           {orders.orders.map((order) => (

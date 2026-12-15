@@ -58,7 +58,9 @@ function CartOwnerProvider({ ownerKey, children }: { ownerKey: string; children:
     setLines((current) => current.filter((entry) => entry.productId !== productId))
   }, [])
 
-  const clear = useCallback(() => setLines([]), [])
+  const clear = useCallback(() => {
+    setLines((current) => (current.length === 0 ? current : []))
+  }, [])
 
   const value = useMemo((): CartContextValue => {
     const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0)

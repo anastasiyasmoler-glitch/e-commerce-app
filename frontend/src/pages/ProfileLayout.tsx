@@ -1,5 +1,5 @@
 import { LogOut, Package, Sparkles, User } from 'lucide-react'
-import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, Link } from 'react-router-dom'
 import { useLogout } from '@/hooks/useLogout'
 import { useProfile } from '@/hooks/useProfile'
 import { paths } from '@/paths'
@@ -11,21 +11,21 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
-import { ContentLoader } from '@/components/ui/loading-screen'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 
 function profileNavClass({ isActive }: { isActive: boolean }) {
-  return cn(buttonVariants({ variant: isActive ? 'secondary' : 'ghost' }), 'justify-start')
+  return cn(
+    'flex h-8 w-full min-w-0 items-center justify-start gap-1.5 rounded-lg px-2.5 text-left text-sm font-medium',
+    isActive ? 'bg-secondary text-secondary-foreground' : 'hover:bg-brand-soft hover:text-brand',
+  )
 }
 
 export function ProfileLayout() {
   const profile = useProfile()
   const logout = useLogout()
-  const location = useLocation()
-  const ordersSection = location.pathname.startsWith(paths.orders)
   const profileLoading = profile.isPending || profile.isLoading
 
   if (profile.isError || (!profileLoading && !profile.data)) {
@@ -38,8 +38,8 @@ export function ProfileLayout() {
   }
 
   return (
-    <Container className="py-8">
-      <Breadcrumb className="mb-4">
+    <Container className="pb-4">
+      <Breadcrumb className="mt-6">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
@@ -48,50 +48,40 @@ export function ProfileLayout() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            {ordersSection ? (
-              <BreadcrumbLink asChild>
-                <Link to={paths.profile}>Profile</Link>
-              </BreadcrumbLink>
-            ) : (
-              <BreadcrumbPage>Profile</BreadcrumbPage>
-            )}
+            <BreadcrumbPage>Profile</BreadcrumbPage>
           </BreadcrumbItem>
-          {ordersSection ? (
-            <>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>My orders</BreadcrumbPage>
-              </BreadcrumbItem>
-            </>
-          ) : null}
         </BreadcrumbList>
       </Breadcrumb>
-      <div className="mb-8">
-        <h1 className="font-display text-[36px] font-medium">Profile</h1>
-      </div>
-      <div className="grid gap-10 lg:grid-cols-[240px_1fr]">
-        <nav className="flex flex-col gap-1">
-          <NavLink to={paths.profile} end className={profileNavClass}>
-            <User /> Profile
-          </NavLink>
-          <NavLink to={paths.orders} className={profileNavClass}>
-            <Package /> My orders
-          </NavLink>
-          <NavLink to={paths.assistant} className={profileNavClass}>
-            <Sparkles /> AI Assistant
-          </NavLink>
-          <Separator className="my-2" />
-          <Button
-            type="button"
-            variant="ghost"
-            className="justify-start"
-            onClick={() => void logout.mutateAsync()}
-            disabled={logout.isPending}
-          >
-            <LogOut /> Sign out
-          </Button>
-        </nav>
-        {profileLoading ? <ContentLoader label="Loading profile…" /> : <Outlet />}
+
+      <div className="mt-4 flex flex-col items-stretch gap-8 md:flex-row md:items-start md:gap-10">
+        <aside className="w-full shrink-0 md:sticky md:top-[88px] md:w-[260px] md:min-w-[260px] md:max-w-[260px] md:self-start">
+          <h1 className="mb-4 font-display text-[36px] font-medium tracking-[-0.02em]">Profile</h1>
+          <nav className="flex w-[260px] max-w-full flex-col gap-1">
+            <NavLink to={paths.profile} end className={profileNavClass}>
+              <User /> Profile
+            </NavLink>
+            <NavLink to={paths.orders} className={profileNavClass}>
+              <Package /> My orders
+            </NavLink>
+            <NavLink to={paths.assistant} className={profileNavClass}>
+              <Sparkles /> AI Assistant
+            </NavLink>
+            <Separator className="my-2" />
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => void logout.mutateAsync()}
+              disabled={logout.isPending}
+            >
+              <LogOut /> Sign out
+            </Button>
+          </nav>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          <Outlet />
+        </div>
       </div>
     </Container>
   )

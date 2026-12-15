@@ -1,8 +1,12 @@
 import { Store } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useSelectedStore } from '@/catalog/useSelectedStore'
+import { paths } from '@/paths'
 
 export function StoreSelector() {
   const { stores, selectedStore, selectStore, isPending } = useSelectedStore()
+  const navigate = useNavigate()
+  const location = useLocation()
 
   if (isPending) {
     return (
@@ -29,6 +33,12 @@ export function StoreSelector() {
           const store = stores.find((item) => item.id === id)
           if (store) {
             selectStore(store)
+            const onCategorySlug =
+              location.pathname.startsWith(`${paths.catalog}/`) &&
+              location.pathname.length > paths.catalog.length + 1
+            if (onCategorySlug) {
+              navigate(`${paths.catalog}${location.search}`, { replace: true })
+            }
           }
         }}
         aria-label="Select store"

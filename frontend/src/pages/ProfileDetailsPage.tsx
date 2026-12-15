@@ -7,13 +7,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-error'
 import { PhoneField } from '@/components/ui/phone-field'
+import { ContentLoader } from '@/components/ui/loading-screen'
 import { Trash2 } from 'lucide-react'
 
 export function ProfileDetailsPage() {
   const profile = useProfilePage()
 
-  if (!profile.me) {
-    return null
+  if (profile.detailsLoading) {
+    return <ContentLoader label="Loading profile…" />
+  }
+
+  if (profile.detailsError || !profile.me) {
+    return (
+      <p className="text-[15px] text-muted">Profile details could not be loaded. Try signing in again.</p>
+    )
   }
 
   return (

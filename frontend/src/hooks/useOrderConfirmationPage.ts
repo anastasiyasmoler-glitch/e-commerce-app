@@ -31,16 +31,16 @@ export function useOrderConfirmationPage() {
   const validId = Number.isFinite(orderId) && orderId > 0
   const session = useSession()
   const profile = useProfile()
-  const cart = useCart()
+  const { clear: clearCart } = useCart()
   const queryClient = useQueryClient()
 
   useEffect(() => {
     if (!returnedFromStripe) {
       return
     }
-    cart.clear()
+    clearCart()
     clearCheckoutSessionStorage()
-  }, [returnedFromStripe, cart])
+  }, [returnedFromStripe, clearCart])
 
   const query = useQuery({
     queryKey: orderKeys.detail(validId ? orderId : 0),
