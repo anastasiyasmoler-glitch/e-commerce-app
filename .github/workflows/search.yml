@@ -175,7 +175,7 @@ jobs:
             type=raw,value=latest
             type=sha,prefix=
 
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: search
           file: search/Dockerfile
