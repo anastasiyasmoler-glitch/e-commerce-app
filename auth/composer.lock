@@ -1988,16 +1988,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.11",
+            "version": "2.10.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "6b3e51fc89ef73ae5f0178ebe4e426492c230c07"
+                "reference": "a5f8f142e6c17e01da2a1df5b4da00488cc77f47"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/6b3e51fc89ef73ae5f0178ebe4e426492c230c07",
-                "reference": "6b3e51fc89ef73ae5f0178ebe4e426492c230c07",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/a5f8f142e6c17e01da2a1df5b4da00488cc77f47",
+                "reference": "a5f8f142e6c17e01da2a1df5b4da00488cc77f47",
                 "shasum": ""
             },
             "require": {
@@ -2091,7 +2091,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-01T12:13:14+00:00"
+            "time": "2026-12-10T23:24:15+00:00"
         },
         {
             "name": "league/config",
@@ -7080,16 +7080,16 @@
         },
         {
             "name": "tymon/jwt-auth",
-            "version": "2.3.0",
+            "version": "2.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tymondesigns/jwt-auth.git",
-                "reference": "6c70930a92710d97e8e52b182fca2176097f33be"
+                "reference": "99e8f24cf96bfb6d847597c6a80713879a0a19c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tymondesigns/jwt-auth/zipball/6c70930a92710d97e8e52b182fca2176097f33be",
-                "reference": "6c70930a92710d97e8e52b182fca2176097f33be",
+                "url": "https://api.github.com/repos/tymondesigns/jwt-auth/zipball/99e8f24cf96bfb6d847597c6a80713879a0a19c1",
+                "reference": "99e8f24cf96bfb6d847597c6a80713879a0a19c1",
                 "shasum": ""
             },
             "require": {
@@ -7154,7 +7154,7 @@
                 "issues": "https://github.com/tymondesigns/jwt-auth/issues",
                 "source": "https://github.com/tymondesigns/jwt-auth"
             },
-            "time": "2026-03-06T09:50:45+00:00"
+            "time": "2026-10-24T15:03:54+00:00"
         },
         {
             "name": "vlucas/phpdotenv",
