@@ -45,6 +45,9 @@ services:
       OPENSEARCH_URL: http://opensearch:9200
       KAFKA_BROKERS: kafka:9092
       KAFKA_CONSUMER_GROUP: search-service-group
+      KAFKA_SASL_ENABLED: ${KAFKA_SASL_ENABLED:-true}
+      KAFKA_SASL_USERNAME: ${KAFKA_SASL_USERNAME:-ecommerce}
+      KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:-local-kafka-sasl-password}
       REDIS_ADDR: redis:6379
       CACHE_ENABLED: "true"
       FUZZY_SEARCH: "true"
@@ -75,6 +78,9 @@ services:
       OPENSEARCH_URL: http://opensearch:9200
       KAFKA_BROKERS: kafka:9092
       KAFKA_CONSUMER_GROUP: search-service-group
+      KAFKA_SASL_ENABLED: ${KAFKA_SASL_ENABLED:-true}
+      KAFKA_SASL_USERNAME: ${KAFKA_SASL_USERNAME:-ecommerce}
+      KAFKA_SASL_PASSWORD: ${KAFKA_SASL_PASSWORD:-local-kafka-sasl-password}
       KAFKA_CONSUMER_DLQ_TOPIC: search.consumer.dlq
       KAFKA_CONSUMER_MAX_ATTEMPTS: "10"
       METRICS_ADDR: ":9091"

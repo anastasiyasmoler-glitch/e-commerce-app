@@ -176,12 +176,19 @@ func (c *Client) PatchProductAvailability(ctx context.Context, productID string,
 		doc["catalog_version"] = catalogVersion
 	}
 
+	upsert := map[string]any{
+		"id":        productID,
+		"available": available,
+		"deleted":   false,
+	}
+	if catalogVersion > 0 {
+		upsert["catalog_version"] = catalogVersion
+	}
+
 	payload := map[string]any{
-		"doc": doc,
-		"doc_as_upsert": map[string]any{
-			"id":        productID,
-			"available": available,
-		},
+		"doc":           doc,
+		"upsert":        upsert,
+		"doc_as_upsert": true,
 	}
 
 	body, err := json.Marshal(payload)

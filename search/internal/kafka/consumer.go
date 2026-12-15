@@ -3,7 +3,10 @@ package kafka
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"log/slog"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -91,6 +94,24 @@ func kafkaDialer() *kafka.Dialer {
 	return &kafka.Dialer{}
 }
 
+func isFetchRetriable(err error) bool {
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return true
+	}
+
+	msg := err.Error()
+
+	return strings.Contains(msg, "EOF") ||
+		strings.Contains(msg, "connection refused") ||
+		strings.Contains(msg, "broken pipe") ||
+		strings.Contains(msg, "use of closed network connection")
+}
+
 func (c *Consumer) Run(ctx context.Context, handle MessageHandler) error {
 	for {
 		if ctx.Err() != nil {
@@ -99,6 +120,16 @@ func (c *Consumer) Run(ctx context.Context, handle MessageHandler) error {
 
 		message, err := c.reader.FetchMessage(ctx)
 		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if isFetchRetriable(err) {
+				slog.Warn("kafka fetch failed, retrying", "err", err)
+				time.Sleep(time.Second)
+
+				continue
+			}
+
 			return err
 		}
 
