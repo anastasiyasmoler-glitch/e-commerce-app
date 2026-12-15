@@ -36,11 +36,11 @@ fi
 if command -v docker >/dev/null 2>&1; then
   case "$MODE" in
     lint)
-      docker run --rm -v "${ROOT}/search:/src" -v go-mod-cache:/go/pkg/mod -w /src golang:1.24 \
+      docker run --rm -v "${ROOT}/search:/src" -v go-mod-cache:/go/pkg/mod -w /src golang:1.25 \
         sh -c 'test -z "$(gofmt -l .)" && go vet ./...'
       ;;
     test)
-      docker run --rm -v "${ROOT}/search:/src" -v go-mod-cache:/go/pkg/mod -w /src golang:1.24 \
+      docker run --rm -v "${ROOT}/search:/src" -v go-mod-cache:/go/pkg/mod -w /src golang:1.25 \
         go test ./... -count=1
       ;;
   esac

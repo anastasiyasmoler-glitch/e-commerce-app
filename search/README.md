@@ -12,7 +12,7 @@ Go HTTP service indexing catalog Kafka events into OpenSearch. Serves public sea
 
 | Component | Technology |
 | --- | --- |
-| Runtime | Go 1.24 |
+| Runtime | Go 1.25 |
 | Search engine | OpenSearch 2.x |
 | Cache | Redis |
 | Messaging | Kafka consumer and producer |
