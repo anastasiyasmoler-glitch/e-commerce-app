@@ -4,9 +4,6 @@ services:
     ports: !reset []
   redis:
     ports: !reset []
-  mail:
-    ports:
-      - "8025:8025"
   nginx:
     ports:
       - "80:80"
